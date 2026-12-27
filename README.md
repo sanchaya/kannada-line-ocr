@@ -1,0 +1,69 @@
+# Kannada line OCR: a small trainable recognizer
+
+A small CRNN + CTC model (about 2.2 million parameters) that reads one line of printed Kannada.
+It learns from synthetic lines: Kannada text drawn in Karnata and modern Kannada fonts, then roughened
+to look like old print (ink spread, blur, uneven paper, noise, skew, JPEG). It trains on a Mac's GPU,
+on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract on the same test lines.
+
+## Results so far
+| round | where | lines seen | character errors on the 16 test pages |
+|---|---|---|---|
+| Tesseract best `kan` | | | 4.6% |
+| 1 (50 minutes, Karnata + modern fonts) | 4-core CPU | 110,624 | 11.1% |
+
+## What it uses
+- **Text:** classical Kannada texts from Sanchaya's classical-kannada repository (CC BY-SA 4.0), fetched by `setup.sh`.
+- **Fonts:** `fonts/karnata` (Karnata GTN, F Kittel, Bandipur, German and Wesleyan Mission Press, from fonts.sanchaya.net),
+  `fonts/modern` (Noto Sans/Serif Kannada, Lohit, Gubbi, Navilu), `fonts/dynasty` (Kadamba, Chalukya, Hoysala, Ganga; for later rounds).
+- **Test pages:** 16 pages of the MILE-IISc Kannada OCR benchmark (`pages.txt`), read as ground-truth line crops.
+  They are used only for scoring, never for training.
+- **Comparison:** Tesseract 5 with the `tessdata_best` Kannada model (`kan`), run on the same crops with `--psm 7`.
+
+## Run it on a Mac (Apple silicon, uses the GPU)
+1. Install the tools once: `brew install python@3.12 git tesseract libraqm`
+2. Unzip this folder, open Terminal in it, and run the setup (about 5 minutes, downloads PyTorch and the data):
+   ```
+   PYTHON=python3.12 bash setup.sh
+   ```
+   The last line should say `Mac GPU (MPS): True`.
+   If it stops with "Pillow cannot shape Kannada", run the command it prints, then `bash setup.sh` again.
+3. Train for 60 minutes and score:
+   ```
+   bash train.sh 60
+   ```
+4. Run the same command again to keep training. It resumes from `ckpt/last.pt`, so rounds add up.
+   To start over, delete the `ckpt` folder.
+5. Score only: `bash score.sh` (writes `score.json`).
+
+Train on other fonts by naming the folders: `bash train.sh 60 fonts/karnata,fonts/modern,fonts/dynasty`.
+On a Mac, `train.sh` uses batch 64 and 6 workers drawing lines. If the GPU waits on the drawing
+(`top` shows Python at full CPU), try `WORKERS=8 bash train.sh 60`; if memory runs short, `BATCH=32 bash train.sh 60`.
+
+## Run it on Linux or another CPU machine
+Same steps: `bash setup.sh`, then `bash train.sh 60`. Install `tesseract-ocr` with apt for the comparison score.
+On a CPU, keep `WORKERS=1` (the default there) so the cores train rather than draw.
+
+## Run it on GitHub Actions
+The workflow `.github/workflows/train.yml` runs one round when started from the Actions tab
+(**Train Kannada line OCR**, **Run workflow**). It:
+1. installs Tesseract and CPU-only PyTorch, and runs `setup.sh`;
+2. downloads `last.pt` from the release named `model`, if there is one (tick **fresh** to start a new model);
+3. trains for the chosen minutes (default 320; a job may run at most 6 hours), then scores;
+4. uploads `last.pt`, `score.json` and `history.csv` to the `model` release, and writes the score in the run summary
+   and the release notes.
+
+Start it again to continue from where the last run stopped. Free Actions minutes are unlimited on public repositories;
+private repositories use the account's monthly minutes, and their runners have fewer cores.
+
+## Read a line with a trained model
+`.venv/bin/python read_line.py line1.png line2.png` prints the text of each cropped line image.
+The model reads one line at a time, not a whole page.
+
+## Files
+| file | what it does |
+|---|---|
+| `synth.py` | text sampling, line drawing with Kannada shaping, old-print roughening; `python synth.py CORPUS FONTDIR...` writes samples to `out/samples` |
+| `train.py` | the model and training loop; picks CUDA, then the Mac GPU (MPS), then CPU; saves every 10 minutes and at the end |
+| `read_line.py` | reads line images with a checkpoint |
+| `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
+| `setup.sh`, `train.sh`, `score.sh` | the commands above |

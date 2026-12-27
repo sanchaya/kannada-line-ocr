@@ -1,0 +1,67 @@
+name: Train Kannada line OCR
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Training minutes (a job may run 6 hours; keep this at 330 or less)
+        default: '320'
+      fonts:
+        description: Font folders, comma-separated
+        default: fonts/karnata,fonts/modern
+      fresh:
+        description: Start a new model instead of resuming the last one
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: train
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MINUTES: ${{ inputs.minutes }}
+      FONTS: ${{ inputs.fonts }}
+      FRESH: ${{ inputs.fresh }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Tesseract and Python packages
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr libraqm0
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          bash setup.sh
+      - name: Fetch the last checkpoint
+        run: |
+          mkdir -p ckpt
+          if [ "$FRESH" != true ]; then gh release download model --pattern last.pt --pattern history.csv --dir ckpt || echo "No earlier checkpoint: starting a new model."; fi
+      - name: Train and score
+        run: BATCH=32 WORKERS=1 bash train.sh "$MINUTES" "$FONTS"
+      - name: Publish checkpoint and score
+        if: always() && hashFiles('ckpt/last.pt') != ''
+        run: |
+          [ -f score.json ] || bash score.sh
+          .venv/bin/python - <<'PY'
+          import json, os, datetime
+          s = json.load(open('score.json')); m = s.get('model', {}); t = s.get('tesseract', {})
+          row = f"{datetime.date.today()},{os.environ['GITHUB_RUN_ID']},{m.get('step')},{m.get('lines_seen')},{m.get('cer')},{t.get('cer')},{m.get('fonts')}\n"
+          h = 'ckpt/history.csv'
+          if not os.path.exists(h):
+              open(h, 'w').write('date,run,step,lines_seen,model_cer,tesseract_cer,fonts\n')
+          open(h, 'a').write(row)
+          notes = (f"Character error rate on {s['lines']} lines of {s['pages']} MILE-IISc test pages (lower is better)\n\n"
+                   f"| model | Tesseract best kan |\n|---|---|\n| {m.get('cer')}% | {t.get('cer')}% |\n\n"
+                   f"Step {m.get('step')}, {m.get('lines_seen')} synthetic lines seen, fonts {m.get('fonts')}.\n\n"
+                   "History:\n\n```\n" + open(h).read() + "```\n")
+          open('notes.md', 'w').write(notes)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(notes)
+          PY
+          gh release view model >/dev/null 2>&1 || gh release create model --title "Latest model" --notes "Rolling checkpoint"
+          gh release upload model ckpt/last.pt ckpt/history.csv score.json --clobber
+          gh release edit model --notes-file notes.md

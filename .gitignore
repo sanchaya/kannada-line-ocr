@@ -1,0 +1,6 @@
+.venv/
+data/
+ckpt/
+out/
+score.json
+__pycache__/

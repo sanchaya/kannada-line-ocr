@@ -1,0 +1,143 @@
+"""Train a small CRNN + CTC Kannada line recognizer on synthetic lines. Runs on CPU, Apple silicon (MPS) or CUDA.
+Resumes from --ckpt if it exists, stops after --minutes and saves.
+Usage: python train.py --corpus DIR --fonts fonts/karnata,fonts/modern --minutes 60 --ckpt ckpt/last.pt
+"""
+import argparse, glob, os, random, time
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.utils.data import IterableDataset, DataLoader, get_worker_info
+import synth
+
+
+class CRNN(nn.Module):
+    def __init__(self, nclass, hidden=192):
+        super().__init__()
+
+        def block(i, o, pool):
+            return [nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(True)] + ([nn.MaxPool2d(pool)] if pool else [])
+
+        # height 40 -> 20 -> 10 -> 5 -> 2 -> 1; width / 4
+        self.cnn = nn.Sequential(*block(1, 32, 2), *block(32, 64, 2), *block(64, 128, None), *block(128, 128, (2, 1)),
+                                 *block(128, 192, (2, 1)), nn.Conv2d(192, 256, (2, 1)), nn.ReLU(True))
+        self.rnn = nn.LSTM(256, hidden, num_layers=2, bidirectional=True, batch_first=True, dropout=0.1)
+        self.fc = nn.Linear(2 * hidden, nclass)
+
+    def forward(self, x):  # x [B, 1, 40, W] -> [B, W/4, nclass]
+        f = self.cnn(x).squeeze(2).transpose(1, 2)
+        return self.fc(self.rnn(f)[0])
+
+
+class Lines(IterableDataset):
+    def __init__(self, corpus_dir, font_dirs, seed):
+        self.corpus_dir, self.font_dirs, self.seed = corpus_dir, font_dirs, seed
+
+    def __iter__(self):
+        wi = get_worker_info()
+        rng = random.Random(self.seed * 1000 + (wi.id if wi else 0))
+        corpus = synth.Corpus(sorted(glob.glob(self.corpus_dir + '/*.txt')), set(synth.charset()))
+        fonts = synth.Fonts(self.font_dirs)
+        while True:
+            x, t, _ = synth.sample(corpus, fonts, rng)
+            yield x, t
+
+
+def collate(batch):
+    w = -(-max(x.shape[1] for x, _ in batch) // 64) * 64  # round up so the Mac GPU sees few distinct shapes
+    xs = torch.zeros(len(batch), 1, synth.HEIGHT, w)
+    for i, (x, _) in enumerate(batch):
+        xs[i, 0, :, :x.shape[1]] = torch.from_numpy(x)
+    return xs, [t for _, t in batch]
+
+
+def device():
+    if torch.cuda.is_available():
+        return torch.device('cuda')
+    if torch.backends.mps.is_available():
+        return torch.device('mps')
+    return torch.device('cpu')
+
+
+def decode(logits, chars):
+    out = []
+    for seq in logits.argmax(-1).tolist():
+        prev, s = 0, []
+        for k in seq:
+            if k != prev and k != 0:
+                s.append(chars[k])
+            prev = k
+        out.append(''.join(s))
+    return out
+
+
+def load(path, dev):
+    ck = torch.load(path, map_location='cpu', weights_only=False)
+    model = CRNN(len(ck['chars']))
+    model.load_state_dict(ck['model'])
+    return model.to(dev).eval(), ck
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--corpus', required=True)
+    ap.add_argument('--fonts', default='fonts/karnata,fonts/modern')
+    ap.add_argument('--minutes', type=float, default=60)
+    ap.add_argument('--ckpt', default='ckpt/last.pt')
+    ap.add_argument('--batch', type=int, default=32)
+    ap.add_argument('--lr', type=float, default=5e-4)
+    ap.add_argument('--workers', type=int, default=2)
+    a = ap.parse_args()
+    dev = device()
+    chars = synth.charset()
+    idx = {c: i for i, c in enumerate(chars)}
+    model = CRNN(len(chars)).to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    step, seen = 0, 0
+    if os.path.exists(a.ckpt):
+        ck = torch.load(a.ckpt, map_location='cpu', weights_only=False)
+        assert ck['chars'] == chars, 'charset changed; start a new checkpoint'
+        model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
+        step, seen = ck['step'], ck['seen']
+        print(f'resumed at step {step} ({seen} lines seen)', flush=True)
+    print(f'device {dev}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M parameters', flush=True)
+
+    def save():
+        os.makedirs(os.path.dirname(a.ckpt) or '.', exist_ok=True)
+        torch.save({'model': model.state_dict(), 'opt': opt.state_dict(), 'step': step, 'seen': seen, 'chars': chars,
+                    'fonts': a.fonts}, a.ckpt + '.tmp')
+        os.replace(a.ckpt + '.tmp', a.ckpt)  # never leave a half-written checkpoint
+
+    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=step + 1), batch_size=a.batch, collate_fn=collate,
+                    num_workers=a.workers, persistent_workers=a.workers > 0)
+    ctc = nn.CTCLoss(zero_infinity=True)
+    t0 = last_save = time.time()
+    run_loss = None
+    model.train()
+    for xs, texts in dl:
+        logits = model(xs.to(dev))
+        # CTC on CPU: MPS has no CTC kernel, and it is cheap next to the network
+        lp = logits.float().log_softmax(-1).transpose(0, 1).cpu()
+        targets = torch.tensor([idx[c] for t in texts for c in t])
+        loss = ctc(lp, targets, torch.full((len(texts),), lp.shape[0], dtype=torch.long),
+                   torch.tensor([len(t) for t in texts]))
+        opt.zero_grad(); loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 5)
+        opt.step()
+        step += 1; seen += len(texts)
+        run_loss = loss.item() if run_loss is None else 0.98 * run_loss + 0.02 * loss.item()
+        if step % 100 == 0:
+            el = time.time() - t0
+            print(f'step {step} loss {run_loss:.3f} {seen} lines {el / 60:.1f} min  e.g. {texts[0]!r} -> '
+                  f'{decode(logits[:1].detach(), chars)[0]!r}', flush=True)
+        if time.time() - last_save > 600:
+            save(); last_save = time.time()
+        if time.time() - t0 > a.minutes * 60:
+            break
+    save()
+    print(f'saved {a.ckpt} at step {step}', flush=True)
+
+
+if __name__ == '__main__':
+    m = CRNN(len(synth.charset()))
+    assert m(torch.zeros(2, 1, synth.HEIGHT, 120)).shape == (2, 30, len(synth.charset()))  # shape self-check
+    main()
