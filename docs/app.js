@@ -1,0 +1,234 @@
+// Kannada line OCR in the browser: find lines on a page, read each with the ONNX model.
+const H = 40, MAX_W = 1200;  // must match synth.HEIGHT and synth.to_input
+const params = new URLSearchParams(location.search);
+const MODEL_DIR = (params.get('model') || 'model').replace(/[^\w\-./]/g, '');
+ort.env.wasm.numThreads = 1;
+let session, meta;
+const $ = id => document.getElementById(id);
+
+async function loadModel() {
+  meta = await (await fetch(`${MODEL_DIR}/model.json`)).json();
+  session = await ort.InferenceSession.create(`${MODEL_DIR}/model.onnx`, { executionProviders: ['wasm'] });
+  const fmt = n => n == null ? '?' : Number(n).toLocaleString('en-IN');
+  $('model').innerHTML =
+    `<div>Model: <b>${meta.name || 'step ' + fmt(meta.step)}</b>, trained on ${fmt(meta.lines_seen)} synthetic lines ` +
+    `(${(meta.fonts || '').replace(/fonts\//g, '').split(/[,;]/).map(f => f[0].toUpperCase() + f.slice(1)).join(' + ')} fonts), exported ${meta.exported}.</div>` +
+    (meta.cer != null ? `<div>On the ${meta.pages} MILE-IISc test pages it gets <span class="num">${meta.cer}%</span> of characters wrong` +
+      (meta.tesseract_cer != null ? `; Tesseract's best Kannada model gets <span class="num">${meta.tesseract_cer}%</span>.` : '.') + '</div>' : '');
+}
+
+// ---------- image helpers (grey Uint8Array + width/height) ----------
+function toGrey(canvas) {
+  const { width: w, height: h } = canvas, d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const g = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = (d[4 * i] * 299 + d[4 * i + 1] * 587 + d[4 * i + 2] * 114) / 1000;
+  return { g, w, h };
+}
+
+function otsu(g) {
+  const hist = new Float64Array(256);
+  for (const v of g) hist[v]++;
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let wB = 0, sB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = g.length - wB; if (!wF) break;
+    sB += i * hist[i];
+    const d = sB / wB - (sum - sB) / wF, v = wB * wF * d * d;
+    if (v > best) { best = v; t = i; }
+  }
+  return t;
+}
+
+// Area-average resample along one axis (like cv2.INTER_AREA); src is Float32Array [rows][n]
+function area1d(src, rows, n, m) {
+  const out = new Float32Array(rows * m), s = n / m;
+  for (let j = 0; j < m; j++) {
+    const a = j * s, b = a + s;
+    for (let r = 0; r < rows; r++) {
+      let acc = 0;
+      for (let k = Math.floor(a); k < Math.min(Math.ceil(b), n); k++) acc += src[r * n + k] * (Math.min(b, k + 1) - Math.max(a, k));
+      out[r * m + j] = acc / s;
+    }
+  }
+  return out;
+}
+const transpose = (a, r, c) => { const o = new Float32Array(r * c); for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) o[j * r + i] = a[i * c + j]; return o; };
+
+// Grey crop -> float32 [40, W], ink high, as synth.to_input
+function toInput(g, w, h) {
+  const w2 = Math.max(8, Math.min(MAX_W, Math.round(w * H / h)));
+  let a = area1d(Float32Array.from(g), h, w, w2);           // h x w2
+  a = transpose(area1d(transpose(a, h, w2), w2, h, H), w2, H); // H x w2
+  const s = Float32Array.from(a).sort(), pct = p => { const x = p / 100 * (s.length - 1), i = Math.floor(x); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (x - i); };
+  const lo = pct(2), hi = pct(98), den = Math.max(hi - lo, 1);
+  for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, (hi - a[i]) / den));
+  return { data: a, w: w2 };
+}
+
+async function readLine(g, w, h) {
+  const x = toInput(g, w, h);
+  const out = await session.run({ image: new ort.Tensor('float32', x.data, [1, 1, H, x.w]) });
+  const [, T, C] = out.logits.dims, L = out.logits.data;
+  let prev = 0, s = '';
+  for (let t = 0; t < T; t++) {
+    let k = 0; for (let c = 1; c < C; c++) if (L[t * C + c] > L[t * C + k]) k = c;
+    if (k !== prev && k !== 0) s += meta.chars[k];
+    prev = k;
+  }
+  return s;
+}
+
+// ---------- page layout ----------
+function skewAngle({ g, w, h }, t) {
+  const f = Math.max(1, Math.ceil(w / 1000)), pts = [];
+  for (let y = 0; y < h; y += f) for (let x = 0; x < w; x += f) if (g[y * w + x] < t) pts.push(x, y);
+  let best = 0, bestScore = -1;
+  for (let deg = -5; deg <= 5.001; deg += 0.25) {
+    const r = deg * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), bins = new Map();
+    for (let i = 0; i < pts.length; i += 2) { const b = Math.round((pts[i + 1] * cs - pts[i] * sn) / f); bins.set(b, (bins.get(b) || 0) + 1); }
+    const keys = [...bins.keys()].sort((a, b) => a - b);
+    let sc = 0; for (let i = 1; i < keys.length; i++) { const d = bins.get(keys[i]) - (keys[i] - keys[i - 1] === 1 ? bins.get(keys[i - 1]) : 0); sc += d * d; }
+    if (sc > bestScore) { bestScore = sc; best = deg; }
+  }
+  return best;
+}
+
+function rotate(canvas, deg) {
+  const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.translate(c.width / 2, c.height / 2); x.rotate(-deg * Math.PI / 180); x.drawImage(canvas, -c.width / 2, -c.height / 2);
+  return c;
+}
+
+function findLines({ g, w, h }, t) {
+  const ink = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) ink[i] = g[i] < t;
+  // drop scanner borders: columns or rows that are mostly ink
+  const col = new Float32Array(w), row = new Float32Array(h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { col[x]++; row[y]++; }
+  for (let x = 0; x < w; x++) if (col[x] > 0.5 * h) for (let y = 0; y < h; y++) if (ink[y * w + x]) { ink[y * w + x] = 0; row[y]--; }
+  const minInk = Math.max(2, 0.003 * w);
+  let runs = [];
+  for (let y = 0, s = -1; y <= h; y++) {
+    const on = y < h && row[y] > minInk && row[y] < 0.6 * w;
+    if (on && s < 0) s = y;
+    if (!on && s >= 0) { runs.push([s, y]); s = -1; }
+  }
+  for (let i = 1; i < runs.length; i++) if (runs[i][0] - runs[i - 1][1] <= 2) { runs[i - 1][1] = runs[i][1]; runs.splice(i--, 1); }
+  const hs = runs.map(r => r[1] - r[0]).filter(x => x >= 8).sort((a, b) => a - b);
+  if (!hs.length) return [];
+  const med = hs[hs.length >> 1];
+  // fold thin bands (dots, vowel signs, subscript consonants) into the nearest line
+  for (let i = 0; i < runs.length; i++) {
+    const [a, b] = runs[i]; if (b - a >= 0.45 * med || runs.length < 2) continue;
+    const up = i > 0 ? a - runs[i - 1][1] : 1e9, dn = i < runs.length - 1 ? runs[i + 1][0] - b : 1e9;
+    if (Math.min(up, dn) > 0.6 * med) continue;
+    if (up <= dn) runs[i - 1][1] = b; else runs[i + 1][0] = a;
+    runs.splice(i--, 1);
+  }
+  // split bands that hold two or more touching lines at the lightest rows
+  const out = [];
+  for (const [a, b] of runs) {
+    const k = Math.round((b - a) / med);
+    if (k < 2 || (b - a) < 1.7 * med) { out.push([a, b]); continue; }
+    let s = a;
+    for (let j = 1; j < k; j++) {
+      const c = a + Math.round(j * (b - a) / k), r = Math.round(med * 0.3);
+      let m = c; for (let y = c - r; y <= c + r; y++) if (row[y] < row[m]) m = y;
+      out.push([s, m]); s = m;
+    }
+    out.push([s, b]);
+  }
+  return out.filter(([a, b]) => b - a >= 0.3 * med).map(([a, b]) => {
+    let l = w, r = 0;
+    for (let y = a; y < b; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < l) l = x; if (x > r) r = x; }
+    const p = Math.max(4, Math.round(0.15 * (b - a)));
+    return [Math.max(0, l - p), Math.max(0, a - p), Math.min(w, r + p + 1), Math.min(h, b + p)];
+  }).filter(([l, , r]) => r > l);
+}
+
+function crop({ g, w }, [l, t, r, b]) {
+  const cw = r - l, ch = b - t, o = new Uint8Array(cw * ch);
+  for (let y = 0; y < ch; y++) o.set(g.subarray((t + y) * w + l, (t + y) * w + r), y * cw);
+  return { g: o, w: cw, h: ch };
+}
+
+function cropURL(canvas, [l, t, r, b]) {
+  const c = document.createElement('canvas'); c.width = r - l; c.height = b - t;
+  c.getContext('2d').drawImage(canvas, l, t, r - l, b - t, 0, 0, r - l, b - t);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+// canvas -> [{box, text, src}]; exposed for tests
+async function ocrCanvas(canvas, mode, onProgress = () => {}) {
+  let grey = toGrey(canvas), t = otsu(grey.g), boxes;
+  if (mode === 'line') {
+    boxes = [[0, 0, grey.w, grey.h]];  // the whole image is the line, as in training and scoring
+  } else {
+    const deg = skewAngle(grey, t);
+    if (Math.abs(deg) >= 0.25) { canvas = rotate(canvas, deg); grey = toGrey(canvas); t = otsu(grey.g); }
+    boxes = findLines(grey, t);
+  }
+  const res = [];
+  for (let i = 0; i < boxes.length; i++) {
+    onProgress(i, boxes.length);
+    const c = crop(grey, boxes[i]);
+    res.push({ box: boxes[i], text: await readLine(c.g, c.w, c.h), src: cropURL(canvas, boxes[i]) });
+  }
+  return res;
+}
+window.ocrCanvas = ocrCanvas;
+
+// ---------- UI ----------
+async function fileToCanvas(file) {
+  const c = document.createElement('canvas');
+  if (/\.tiff?$/i.test(file.name) || file.type === 'image/tiff') {
+    const buf = await file.arrayBuffer(), ifd = UTIF.decode(buf)[0];
+    UTIF.decodeImage(buf, ifd);
+    c.width = ifd.width; c.height = ifd.height;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(UTIF.toRGBA8(ifd)), ifd.width, ifd.height), 0, 0);
+  } else {
+    const img = await createImageBitmap(file);
+    c.width = img.width; c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+  }
+  const s = Math.min(1, 3500 / Math.max(c.width, c.height));  // shortcut: very large scans are scaled down for speed
+  if (s === 1) return c;
+  const d = document.createElement('canvas'); d.width = Math.round(c.width * s); d.height = Math.round(c.height * s);
+  const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, d.width, d.height);
+  return d;
+}
+
+let lastText = '';
+async function run(file) {
+  if (!session) return;
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  $('status').textContent = 'Reading the image…'; $('out').hidden = true;
+  try {
+    const t0 = performance.now(), canvas = await fileToCanvas(file);
+    const res = await ocrCanvas(canvas, mode, (i, n) => { $('status').textContent = `Reading line ${i + 1} of ${n}…`; });
+    const ol = $('lines'); ol.innerHTML = '';
+    for (const r of res) {
+      const li = document.createElement('li'), img = new Image(), p = document.createElement('div');
+      img.src = r.src; img.alt = 'line image'; p.className = 't'; p.lang = 'kn'; p.textContent = r.text || '—';
+      li.append(img, p); ol.append(li);
+    }
+    lastText = res.map(r => r.text).join('\n');
+    $('count').textContent = `${res.length} line${res.length === 1 ? '' : 's'} found`;
+    $('status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.` + (res.length ? '' : ' No text lines found; try Single line.');
+    $('out').hidden = false;
+  } catch (e) {
+    $('status').textContent = `Couldn't read that image: ${e.message}`;
+  }
+}
+
+$('file').addEventListener('change', e => e.target.files[0] && run(e.target.files[0]));
+const drop = $('drop');
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); e.dataTransfer.files[0] && run(e.dataTransfer.files[0]); });
+$('copy').addEventListener('click', () => navigator.clipboard.writeText(lastText));
+$('save').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lastText], { type: 'text/plain' })); a.download = 'kannada-ocr.txt'; a.click();
+});
+loadModel().catch(e => { $('model').textContent = `Couldn't load the model: ${e.message}`; });

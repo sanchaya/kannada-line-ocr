@@ -52,12 +52,24 @@ The workflow `.github/workflows/train.yml` runs one round when started from the 
 4. uploads `last.pt`, `score.json` and `history.csv` to the `model` release, and writes the score in the run summary
    and the release notes.
 
-Start it again to continue from where the last run stopped. Free Actions minutes are unlimited on public repositories;
-private repositories use the account's monthly minutes, and their runners have fewer cores.
+Start it again to continue from where the last run stopped. Standard runners are free on public repositories;
+private repositories use the account's monthly allowance ($12, about 2,000 Linux minutes on the free plan).
 
 ## Read a line with a trained model
 `.venv/bin/python read_line.py line1.png line2.png` prints the text of each cropped line image.
 The model reads one line at a time, not a whole page.
+
+## Test page in the browser
+`docs/` is a GitHub Pages site: upload a scanned page or a single line and the model reads it in the browser
+with ONNX Runtime Web. On a page it straightens the scan, finds the lines by their row profile and reads each.
+It handles one column of text.
+
+To show a newer model, export it and commit `docs/model/`:
+```
+.venv/bin/pip install onnx onnxruntime
+.venv/bin/python export_onnx.py ckpt/last.pt score.json
+```
+Put other models in their own folder under `docs/` and open the page with `?model=FOLDER` to compare them.
 
 ## Files
 | file | what it does |
@@ -66,4 +78,6 @@ The model reads one line at a time, not a whole page.
 | `train.py` | the model and training loop; picks CUDA, then the Mac GPU (MPS), then CPU; saves every 10 minutes and at the end |
 | `read_line.py` | reads line images with a checkpoint |
 | `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
+| `export_onnx.py` | writes `docs/model/model.onnx` and `model.json` (characters, step, score) for the test page |
+| `docs/` | the browser test page |
 | `setup.sh`, `train.sh`, `score.sh` | the commands above |

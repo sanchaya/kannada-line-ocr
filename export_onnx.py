@@ -1,0 +1,34 @@
+"""Export a checkpoint to ONNX for the browser test page.
+
+python export_onnx.py ckpt/last.pt [score.json] -> docs/model/model.onnx + docs/model/model.json
+"""
+import json, os, sys, datetime
+import numpy as np
+import torch
+from train import load
+
+ckpt = sys.argv[1] if len(sys.argv) > 1 else 'ckpt/last.pt'
+score = sys.argv[2] if len(sys.argv) > 2 else 'score.json'
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'model')
+os.makedirs(out, exist_ok=True)
+
+model, ck = load(ckpt, 'cpu')
+x = torch.rand(1, 1, 40, 320)
+torch.onnx.export(model, x, os.path.join(out, 'model.onnx'), input_names=['image'], output_names=['logits'],
+                  dynamic_axes={'image': {3: 'width'}, 'logits': {1: 'steps'}}, opset_version=17, dynamo=False)
+
+meta = {'chars': ck['chars'], 'step': ck.get('step'), 'lines_seen': ck.get('seen'), 'fonts': ck.get('fonts'),
+        'exported': str(datetime.date.today())}
+if os.path.exists(score):
+    s = json.load(open(score))
+    meta.update(cer=s.get('model', {}).get('cer'), tesseract_cer=s.get('tesseract', {}).get('cer'),
+                pages=s.get('pages'), lines=s.get('lines'))
+json.dump(meta, open(os.path.join(out, 'model.json'), 'w'), ensure_ascii=False)
+
+# self-check: ONNX Runtime gives the same logits as PyTorch at another width
+import onnxruntime as ort
+x = torch.rand(1, 1, 40, 512)
+ref = model(x).detach().numpy()
+got = ort.InferenceSession(os.path.join(out, 'model.onnx')).run(None, {'image': x.numpy()})[0]
+assert np.abs(ref - got).max() < 1e-3, np.abs(ref - got).max()
+print('wrote', out, 'max diff', float(np.abs(ref - got).max()))
