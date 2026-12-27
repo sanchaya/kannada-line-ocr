@@ -8,8 +8,13 @@ on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |
 |---|---|---|---|
-| Tesseract best `kan` | | | 4.6% |
+| Tesseract best `kan` | | | 4.6% (4.75% with Ubuntu's Tesseract on Actions) |
 | 1 (50 minutes, Karnata + modern fonts) | 4-core CPU | 110,624 | 11.1% |
+| 2 (320 minutes, Karnata + modern fonts) | GitHub Actions | 446,848 | **4.27%** |
+
+Whole pages read with `read_page.py` (round 2): 4.6% character errors on the 14 test pages that are fully transcribed.
+The latest checkpoint is in the [model release](https://github.com/sanchaya/kannada-line-ocr/releases/tag/model);
+put its `last.pt` in `ckpt/` to read with it or to train on from it.
 
 ## What it uses
 - **Text:** classical Kannada texts from Sanchaya's classical-kannada repository (CC BY-SA 4.0), fetched by `setup.sh`.
@@ -55,9 +60,14 @@ The workflow `.github/workflows/train.yml` runs one round when started from the 
 Start it again to continue from where the last run stopped. Standard runners are free on public repositories;
 private repositories use the account's monthly allowance ($12, about 2,000 Linux minutes on the free plan).
 
-## Read a line with a trained model
+## Read whole pages
+`.venv/bin/python read_page.py page1.png page2.tif` prints the text of each page, line by line in reading order.
+It straightens the scan (up to 5°), finds the lines by their row profile, and reads each line with the model.
+Add `--boxes` to print each line's position, and `--ckpt` to choose a checkpoint (default `ckpt/last.pt`).
+It handles one column of text; crop two-column pages into columns first. Pictures and tables are read as text.
+
+## Read single lines
 `.venv/bin/python read_line.py line1.png line2.png` prints the text of each cropped line image.
-The model reads one line at a time, not a whole page.
 
 ## Test page in the browser
 `docs/` is a GitHub Pages site: upload a scanned page or a single line and the model reads it in the browser
@@ -76,6 +86,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 |---|---|
 | `synth.py` | text sampling, line drawing with Kannada shaping, old-print roughening; `python synth.py CORPUS FONTDIR...` writes samples to `out/samples` |
 | `train.py` | the model and training loop; picks CUDA, then the Mac GPU (MPS), then CPU; saves every 10 minutes and at the end |
+| `read_page.py` | reads whole pages: straightens, finds lines, reads each |
 | `read_line.py` | reads line images with a checkpoint |
 | `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
 | `export_onnx.py` | writes `docs/model/model.onnx` and `model.json` (characters, step, score) for the test page |
