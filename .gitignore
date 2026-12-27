@@ -4,3 +4,5 @@ ckpt/
 out/
 score.json
 __pycache__/
+fonts/extra/
+mac/

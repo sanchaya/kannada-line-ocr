@@ -15,7 +15,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/01.png",
-  "text": "ವರ್ಣಸಂಕರಣದರ್"
+  "text": "ಖಂ ಡಿಸಿ Govt."
  },
  {
   "file": "KarnataGTN-Bold.ttf",
@@ -24,7 +24,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/02.png",
-  "text": "ಪ್ರಭಾಕರವಿಮಾನದೊಳ್ ಮನೋರಥಾವಾಪ್ತದಿವ್ಯಭೋಗಂ"
+  "text": "ನುಣ್ದನಿಯದೆತ್ತಂ ಗೋರಿಯಂ"
  },
  {
   "file": "KarnataGTN-Regular.ttf",
@@ -33,7 +33,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/03.png",
-  "text": "ತದ್ಗಿರಿ ಯಂ"
+  "text": "ಪಱೆ"
  },
  {
   "file": "KarnataGermanMissionPressTypeface.ttf",
@@ -42,7 +42,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/04.png",
-  "text": "ಈ ತಿರ್ಕತಿನ್ನೋ ಜಂಗುಮಾ"
+  "text": "ಪೆತ್ತ ತಾಯನು ಪೆಸರೆನಿಸುವುದಿಳೆಯೊಳ?"
  },
  {
   "file": "KarnataWesleyanMissionPress.ttf",
@@ -51,7 +51,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/05.png",
-  "text": "ಮಂತ್ರಿ, ಸಕಲ"
+  "text": "ಕನದಂ ಕಣ್ಗಿಳಿದಾಯ್ತು ತತ್ಸಮಯದೊಳ್"
  },
  {
   "file": "Gubbi.ttf",
@@ -60,7 +60,7 @@
   "licence": "GNU GPL",
   "trained": true,
   "image": "train/06.png",
-  "text": "ಸೋಣೆಯೆಂಬ ತೊಱೆಯ ತಡಿಯ"
+  "text": "ಕೊಟ್ಟು ಈಗ ರಾಜ ಬೊಪ್ಪಗಣ್ಣಪುರ ಬುಟ್ಟು ನನ್ನ"
  },
  {
   "file": "Lohit-Kannada.ttf",
@@ -69,7 +69,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/07.png",
-  "text": "ಕಂ॥ ಪರಿದಿೞಿದಂತಕನೊಳ್ ಪಾ ರ್ವರ"
+  "text": "ಲಿಂಗಪ್ಪನ ಯೋಚನೆ"
  },
  {
   "file": "Navilu.ttf",
@@ -78,7 +78,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/08.png",
-  "text": "ಬಯ್ತಿಟ್ಟ,"
+  "text": "ರತಿವರ್ಮಂಗಂ ಕನಕಶ್ರೀಗಂ"
  },
  {
   "file": "NotoSansKannada-Bold.ttf",
@@ -87,7 +87,7 @@
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/09.png",
-  "text": "ಪಸಿದಿರ್ದು ಬೆದಬೆದ ಬೆಂದಿನಿಬರ್ ಕಟ್ಟಿಕೊಳ್ವ"
+  "text": "ಪಯೋಯುಗ್ಮದಿಂದಂ ಪಯೋಜಾಯತಾಕ್ಷೀ"
  },
  {
   "file": "NotoSansKannada-Regular.ttf",
@@ -119,7 +119,7 @@
  {
   "file": "AnekKannada-Regular.ttf",
   "name": "Anek Kannada",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/13.png",
@@ -128,83 +128,137 @@
  {
   "file": "Badami-Regular.ttf",
   "name": "Badami",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
   "image": "train/14.png",
   "text": "ಮಠದ ಹಿಂಭಾಗಕ್ಕೆ ಮರೆಯಾಗು ದೊಡ್ಡಮ್ಮ ತಾಯಿ"
  },
  {
-  "file": "HindMysuru-Regular.otf",
-  "name": "Hind Mysuru",
-  "group": "Open (added round 3)",
+  "file": "Benne-Regular.ttf",
+  "name": "Benne",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
-  "trained": true,
+  "trained": false,
   "image": "train/15.png",
   "text": "ಜೋಗಿವಡೆ ಮೊದಲೆಡೆಯಣ ದಟ್ಟೈಸಿದುರಿಯ"
  },
  {
-  "file": "Hubballi-Regular.ttf",
-  "name": "Hubballi",
-  "group": "Open (added round 3)",
+  "file": "Devama.ttf",
+  "name": "Devama",
+  "group": "Open",
+  "licence": "not stated in the font",
+  "trained": false,
+  "image": "train/16.png",
+  "text": "ನೋಡೆ ಕಳುಹಿದ"
+ },
+ {
+  "file": "HindMysuru-Regular.otf",
+  "name": "Hind Mysuru",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
-  "image": "train/16.png",
-  "text": "ಯಶೋನಿಧಿಯಾದೆ ಯಾದೊಡೇಂ"
+  "image": "train/17.png",
+  "text": "ದೊಡನೆ ವಿಷಾಕರದೊಳೊಗೆದನೆಂಬುದೆ ತಥ್ಯಂ"
+ },
+ {
+  "file": "Hubballi-Regular.ttf",
+  "name": "Hubballi",
+  "group": "Open",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/18.png",
+  "text": "ತಾ ನುಡಿದೊಡಬಲ್ ಕುೞ್ಬದು ಸುಖಂ"
+ },
+ {
+  "file": "Kaveri-Bold.ttf",
+  "name": "Kaveri Bold",
+  "group": "Open",
+  "licence": "SIL OFL 1.1",
+  "trained": false,
+  "image": "train/19.png",
+  "text": "ಬೆಳೆಯಡಗಿ ಕ್ಷಾಮದ ವಿಲಯಕಾಲದೊಳನ್ನವಿಲ್ಲದೆ."
+ },
+ {
+  "file": "Kaveri-Regular.ttf",
+  "name": "Kaveri",
+  "group": "Open",
+  "licence": "SIL OFL 1.1",
+  "trained": false,
+  "image": "train/20.png",
+  "text": "ಮೂಲೋ ಕಕ್ಕೊಜನೆನಿಸುವಜನಂ!"
  },
  {
   "file": "Kedage-b.ttf",
   "name": "Kedage Bold",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "GNU GPL",
   "trained": true,
-  "image": "train/17.png",
-  "text": "ತುಂ"
+  "image": "train/21.png",
+  "text": "ನಳಿನಿಗಳಿವು ರೂಪುಗೊಂಡು ಸುರಿದಪುವೆನೆ ಕಂ"
  },
  {
   "file": "Kedage-n.ttf",
   "name": "Kedage",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "GNU GPL",
   "trained": true,
-  "image": "train/18.png",
-  "text": "ವಿಕ್ರಿಯಾ ಗುಣಸಂಪನ್ನನುಮಾಗಿರ್ಪನಂ. ಇತ್ತ"
+  "image": "train/22.png",
+  "text": "ನಂದನ."
  },
  {
   "file": "Kolar-Regular.otf",
   "name": "Kolar",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
-  "image": "train/19.png",
-  "text": "ಗನ್ನಂದನಮಣಿಗೆ ಭಕ್ತಿಭರಚರಿತಮನಂ;"
+  "image": "train/23.png",
+  "text": "ಹರಹರಾ ಶ್ರೀ ಚೆನ್ನಸೋಮೇಶ್ವರ"
  },
  {
   "file": "Malige-n.ttf",
   "name": "Mallige",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "GNU GPL",
   "trained": true,
-  "image": "train/20.png",
-  "text": "ಪ್ರಜಾಪತಿ ಮಹೀಪತಿ ೮೪೭ ಮಂದಿರಮಂ ತದುರ್ವರೇ"
+  "image": "train/24.png",
+  "text": "ದಡಿಗವೆಣಂಗಳನೆ ಮೆಟ್ಟಿ ನಡೆಯುತ್ತಿರ್ದನ್"
+ },
+ {
+  "file": "Nanni-Regular.ttf",
+  "name": "Nanni",
+  "group": "Open",
+  "licence": "SIL OFL 1.1",
+  "trained": false,
+  "image": "train/25.png",
+  "text": "ವಿಷಯುದ,"
  },
  {
   "file": "SakalBharati.ttf",
   "name": "SakalBharati",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
-  "image": "train/21.png",
-  "text": "ಕೇಳ್ದು"
+  "image": "train/26.png",
+  "text": "ಏಗೋ ಯ"
+ },
+ {
+  "file": "Sampige.ttf",
+  "name": "Sampige",
+  "group": "Open",
+  "licence": "SIL OFL 1.1",
+  "trained": false,
+  "image": "train/27.png",
+  "text": "ಮಿಕ್ಕಳಿಪಿ ಕೊಳಲೊಡಂ ಕೆಟ್ಟುಪೋಕುಂ ನಿತಾಂತಂ"
  },
  {
   "file": "TiroKannada-Regular.ttf",
   "name": "Tiro Kannada",
-  "group": "Open (added round 3)",
+  "group": "Open",
   "licence": "SIL OFL 1.1",
   "trained": true,
-  "image": "train/22.png",
-  "text": "॥ ಮಾಲೆಯ ಮೇಲೆ ತುಂಬಿಗಳ ಮಾಲೆ ತೆಱಂಬೊಳೆದಾಡೆ"
+  "image": "train/28.png",
+  "text": "ಸಂಪ್ರತಿಗಂ"
  },
  {
   "file": "Chalukya-Vijayaditya.ttf",
@@ -212,8 +266,8 @@
   "group": "Dynasty",
   "licence": "not stated in the font",
   "trained": false,
-  "image": "train/23.png",
-  "text": "ಮಹಾರಾಜಾಧಿರಾಜಪರಮೇಶ್ವರನ್ ಪರಮಭಟ್ಟಾರಕನ್ ।"
+  "image": "train/29.png",
+  "text": "ಭೂಕಾಂತೆಯೆನಲ್ಕೆ ನೀಲವಸನಪ್ರಚ್ಛನ್ನ ಪರ್ಯಂಕಮಂ"
  },
  {
   "file": "Gangga Marasimha.ttf",
@@ -221,8 +275,8 @@
   "group": "Dynasty",
   "licence": "not stated in the font",
   "trained": false,
-  "image": "train/24.png",
-  "text": "ದೊಡ್ಡವ್ರು ಕಪ್ಪುಧೂಳ್ತ ಉರುಬುದ್ರೊ ಆಗ"
+  "image": "train/30.png",
+  "text": "ಪಕ್ಕದೆ ಪಲಂಬರುಂಬೆರಸು ತಪಂಬಟ್ಟಂ ಮತ್ತೆ"
  },
  {
   "file": "Hoysala-Regular.ttf",
@@ -230,8 +284,8 @@
   "group": "Dynasty",
   "licence": "not stated in the font",
   "trained": false,
-  "image": "train/25.png",
-  "text": "ನಿನ್ನಾನಿನಿತನ್"
+  "image": "train/31.png",
+  "text": "೬೯ ॥ ಎಂದೊಡೆ ಭರತೇಶ್ವರನಾ"
  },
  {
   "file": "Kadamba-Kakusthavarman.ttf",
@@ -239,7 +293,304 @@
   "group": "Dynasty",
   "licence": "not stated in the font",
   "trained": false,
-  "image": "train/26.png",
-  "text": "ಗಿರಿದುರ್ಗಮಂ"
+  "image": "train/32.png",
+  "text": "ಜೈನದೀಕ್ಷೆಯಂ"
+ },
+ {
+  "file": "NUDI UNI 01E BOLD.ttf",
+  "name": "NudiUni01e Bold",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/33.png",
+  "text": "ಪೊರೆಯಾಗೆ ಸಂಜನಿತ ಕಾಮಶಿಳೀಮುಖಪಾತದಿಂ ರಸಂ"
+ },
+ {
+  "file": "NUDI UNI 01E.ttf",
+  "name": "NudiUni01e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/34.png",
+  "text": "ಜಸಮನುಪಾರ್ಜಿಸ ದಧಮನದೇತರ್ಕೆ ಬಾರ್ತೆ"
+ },
+ {
+  "file": "NUDI UNI 01K.ttf",
+  "name": "NudiUni01k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/35.png",
+  "text": "ದುರ್ಗಂಧಮವರ ಮೆಯ್ಯ ನಿಸರ್ಗಾ ತ್ತನುಪಮ ಘಾತಿಯ:"
+ },
+ {
+  "file": "NUDI UNI 02E.ttf",
+  "name": "NudiUni02e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/36.png",
+  "text": "ಯೋಗಿಯಿರ್ಪವೋಲ್"
+ },
+ {
+  "file": "NUDI UNI 02K.ttf",
+  "name": "NudiUni02k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/37.png",
+  "text": "೨೫೪ ॥ ಕರುಣಿಸದೆ ಬೇಟಕಾಱರ?"
+ },
+ {
+  "file": "NUDI UNI 03E.ttf",
+  "name": "NudiUni03e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/38.png",
+  "text": "ಪೋಕುಮೆನೆ); ಮೂಱನೆಯು"
+ },
+ {
+  "file": "NUDI UNI 03K.ttf",
+  "name": "NudiUni03k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/39.png",
+  "text": "ನಾರಿಯರಂಗದೊಳ್ ಪುದಿದ ಜಾರರೆನಿಪ್ಪವರೋಡಿಯೋಡಿ"
+ },
+ {
+  "file": "NUDI UNI 04E.ttf",
+  "name": "NudiUni04e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/40.png",
+  "text": "ಕೂಡಿದೊಡೆ ನೋಡಲಾಱದೆ ಪೂರ್ವಾಂ । ಗನೆ"
+ },
+ {
+  "file": "NUDI UNI 04K.ttf",
+  "name": "NudiUni04k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/41.png",
+  "text": "ಸತ್ಯ"
+ },
+ {
+  "file": "NUDI UNI 06E.ttf",
+  "name": "NudiUni06e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/42.png",
+  "text": "ಪುಳಿಂದೀ ರತಘರ್ಮಸ್ವೇದವಿಚ್ಛೇದನಪಟು"
+ },
+ {
+  "file": "NUDI UNI 06K.ttf",
+  "name": "NudiUni06k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/43.png",
+  "text": "ತ್ರಿಲೋಕ ಶಿಖರ ಶೇಖರಂಗಷ್ಟಾಂಗಮೆಱಗಿ"
+ },
+ {
+  "file": "NUDI UNI 07E.ttf",
+  "name": "NudiUni07e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/44.png",
+  "text": "ವಸನಾಶನಪಾನಸುರತಶಯನಾದಿಗಳಂ ॥ ೫೫ ॥ ಕಟ್ಟಿದ"
+ },
+ {
+  "file": "NUDI UNI 07K.ttf",
+  "name": "NudiUni07k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/45.png",
+  "text": "ಕಾಂತಾನಿವಾಸಂ ತರದೊಳ್ ಶ್ವಾನಂಗೆ ಹೀ ಹಂದಿಗೆ"
+ },
+ {
+  "file": "NUDI UNI 08E.ttf",
+  "name": "NudiUni08e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/46.png",
+  "text": "ಚರಣ ಕಮಲ"
+ },
+ {
+  "file": "NUDI UNI 08K.ttf",
+  "name": "NudiUni08k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/47.png",
+  "text": "ಸಿದ್ಧಯ್ಯ ॥ ಮುತ್ತು"
+ },
+ {
+  "file": "NUDI UNI 09E.ttf",
+  "name": "NudiUni09e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/48.png",
+  "text": "ಪಿಡಿದಳ್ ಜಿನಜನನಿಗಮರಸತಿ ಮತ್ತೊರ್ವಳ್ ॥;"
+ },
+ {
+  "file": "NUDI UNI 09K.ttf",
+  "name": "NudiUni09k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/49.png",
+  "text": "ಬಚ್ಚಿಸಿದಂತೆಡೆಯೊಳ್ ಪ್ರಯಾಣದಿಂ"
+ },
+ {
+  "file": "NUDI UNI 10E.ttf",
+  "name": "NudiUni10e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/50.png",
+  "text": "ಮೋಡಿ ಮಸ್ತಪಗಾರರ ಬಳಿಗೆ ಗುರುವು"
+ },
+ {
+  "file": "NUDI UNI 10K.ttf",
+  "name": "NudiUni10k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/51.png",
+  "text": "ಸ್ವರ್ಗಪೂಜ್ಯಂ ನರರಿನ್ನೇವಣ್ಣಿ ಪರ್"
+ },
+ {
+  "file": "NUDI UNI ananth 05E.ttf",
+  "name": "NudiUniAnanth05e",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/52.png",
+  "text": "ಮುಖರುಚಿಯ ಚಂದ್ರಕಬಳದ ಚೆಲ್ವಂ ॥ ೩೦ ॥ ವ.ಅಂತಾ,"
+ },
+ {
+  "file": "NUDI UNI ananth 05K.ttf",
+  "name": "NudiUniAnanth05k",
+  "group": "Nudi (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/53.png",
+  "text": "ತಾಪಸನಂ ದಾ ಪಕ್ಕಿಗಸುವಡಗಿದುದು ॥ ೩೪ ॥"
+ },
+ {
+  "file": "PRABI.TTF",
+  "name": "Praja Bold Italic",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/54.png",
+  "text": "ನೆಂಬ ಮಗಂಗೆ ರಾಜ್ಯಮಂ ಕೊಟ್ಟು,"
+ },
+ {
+  "file": "PRABN.TTF",
+  "name": "Praja Bold",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/55.png",
+  "text": "ಕೊಡುತೇನಿ ಇವರು"
+ },
+ {
+  "file": "PRADI.TTF",
+  "name": "Praja_Demi Demi Italic",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/56.png",
+  "text": "ಕಂದಾ ಒಂಟೋಗು ನನ ಮಗು ಯಾವತಕಾರು"
+ },
+ {
+  "file": "PRADN.TTF",
+  "name": "Praja_Demi",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/57.png",
+  "text": "ದೆನೊ ರಾಗೋದಯಮೆನ್ನ ನೋವದೆಳದೊಯ್ದೇಂ"
+ },
+ {
+  "file": "PRALI.TTF",
+  "name": "Praja_Light Italic",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/58.png",
+  "text": "ಗರುಡ ಗಂಧರ್ವ ಯಕ್ಷರಾಕ್ಷಸ ಭೂತ ಪಿಶಾಚ ಭೇದದಿಂ"
+ },
+ {
+  "file": "PRALN.TTF",
+  "name": "Praja_Light",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/59.png",
+  "text": "ಇಪ್ಪತ್ತು ನಾಲ್ಕು ಕಂಡ್ಗ"
+ },
+ {
+  "file": "PRAMI.TTF",
+  "name": "Praja Italic",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/60.png",
+  "text": "ಹೆತ್ತ ಮಗನ ಯಾರು ತಾನೇ ಕೊಟ್ಟರಪ್ಪ ಎಂದರು"
+ },
+ {
+  "file": "PRAMN.TTF",
+  "name": "Praja",
+  "group": "Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/61.png",
+  "text": "ವೈಷಮ್ಯಮಾದುದೆಸೆ"
+ },
+ {
+  "file": "Kuvempu_Praja1.ttf",
+  "name": "Kuvempu_Praja1",
+  "group": "Kuvempu Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/62.png",
+  "text": "ರ್ದೆನೊ ಮೇಣ್ ನಿದ್ರೆಯೊಳಿರ್ದೆನೋ"
+ },
+ {
+  "file": "Kuvempu_Praja2.ttf",
+  "name": "Kuvempu_Praja2",
+  "group": "Kuvempu Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/63.png",
+  "text": "ನಾನು ಮಗನ ಕೊಲ್ಲಬಹುದಾ ಎಂದು ಅವನು ಮಗನ ಮೊಕವಾ"
+ },
+ {
+  "file": "Kuvempu_Praja3.ttf",
+  "name": "Kuvempu_Praja3",
+  "group": "Kuvempu Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/64.png",
+  "text": "ಪೋಗಿಂಗೆನಗಕ್ಕ"
+ },
+ {
+  "file": "Kuvempu_Praja4.ttf",
+  "name": "Kuvempu_Praja4",
+  "group": "Kuvempu Praja, pre-Unicode (fetched)",
+  "licence": "OFL in Sanchaya's font list; the font file doesn't say",
+  "trained": false,
+  "image": "train/65.png",
+  "text": "ತ್ತೊಗೆದತ್ತರ್ಣವವೀಚಿನರ್ತನನಟಂ ಬಿಂಬಂ"
  }
 ]

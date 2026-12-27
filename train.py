@@ -80,34 +80,38 @@ def load(path, dev):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--corpus', required=True)
-    ap.add_argument('--fonts', default='fonts/karnata,fonts/modern,fonts/open')
+    ap.add_argument('--fonts', default='fonts/karnata,fonts/modern,fonts/open,fonts/dynasty:1,fonts/extra/nudi:4,fonts/extra/praja:3,fonts/extra/kuvempu-praja:1')
     ap.add_argument('--minutes', type=float, default=60)
     ap.add_argument('--ckpt', default='ckpt/last.pt')
     ap.add_argument('--batch', type=int, default=32)
     ap.add_argument('--lr', type=float, default=5e-4)
     ap.add_argument('--workers', type=int, default=2)
+    ap.add_argument('--seed', type=int, help='seed for drawing lines (default: the step); give each machine its own')
+    ap.add_argument('--branch', action='store_true', help='keep the base of a checkpoint that is still being trained apart (Mac kit)')
     a = ap.parse_args()
     dev = device()
     chars = synth.charset()
     idx = {c: i for i, c in enumerate(chars)}
     model = CRNN(len(chars)).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-    step, seen = 0, 0
+    step, seen, base, base_seen = 0, 0, 0, 0
     if os.path.exists(a.ckpt):
         ck = torch.load(a.ckpt, map_location='cpu', weights_only=False)
         assert ck['chars'] == chars, 'charset changed; start a new checkpoint'
         model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
         step, seen = ck['step'], ck['seen']
+        # base: the shared checkpoint this one grew from; merge.py averages only checkpoints with the same base
+        base, base_seen = (ck.get('base', step), ck.get('base_seen', seen)) if a.branch else (step, seen)
         print(f'resumed at step {step} ({seen} lines seen)', flush=True)
     print(f'device {dev}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M parameters', flush=True)
 
     def save():
         os.makedirs(os.path.dirname(a.ckpt) or '.', exist_ok=True)
         torch.save({'model': model.state_dict(), 'opt': opt.state_dict(), 'step': step, 'seen': seen, 'chars': chars,
-                    'fonts': a.fonts}, a.ckpt + '.tmp')
+                    'fonts': a.fonts, 'base': base, 'base_seen': base_seen}, a.ckpt + '.tmp')
         os.replace(a.ckpt + '.tmp', a.ckpt)  # never leave a half-written checkpoint
 
-    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=step + 1), batch_size=a.batch, collate_fn=collate,
+    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1), batch_size=a.batch, collate_fn=collate,
                     num_workers=a.workers, persistent_workers=a.workers > 0)
     ctc = nn.CTCLoss(zero_infinity=True)
     t0 = last_save = time.time()

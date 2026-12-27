@@ -116,3 +116,14 @@ img, canvas, svg { max-width: 100%; }
   #score th, #score td { padding: .3rem .4rem; font-size: .85rem; }
   #score td.num { font-size: 1rem; }
 }
+
+/* The image being read: fits the screen width, scrolls inside its own box when tall */
+.view { max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.view figure { position: relative; margin: 0; }
+.view canvas { display: block; width: 100%; height: auto; }
+.view svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.view rect { fill: transparent; stroke: #ac317d; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
+.view rect:hover { fill: rgba(172, 49, 125, .08); }
+.view rect.on { fill: rgba(172, 49, 125, .18); stroke-width: 3; }
+ol.page li { cursor: pointer; }
+ol.page li.on { background: #f6e9f2; }

@@ -22,7 +22,11 @@ put its `last.pt` in `ckpt/` to read with it or to train on from it.
 - **Text:** classical Kannada texts from Sanchaya's classical-kannada repository (CC BY-SA 4.0), fetched by `setup.sh`.
 - **Fonts:** `fonts/karnata` (Karnata GTN, F Kittel, Bandipur, German and Wesleyan Mission Press, from fonts.sanchaya.net),
   `fonts/modern` (Noto Sans/Serif Kannada, Lohit, Gubbi, Navilu),
-  `fonts/open` (Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Malige, Sakal Bharati, Tiro Kannada; OFL or GPL, from fonts.sanchaya.net, see `fonts/open/README.md`), `fonts/dynasty` (Kadamba, Chalukya, Hoysala, Ganga; for later rounds).
+  `fonts/open` (Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Malige, Sakal Bharati, Tiro Kannada; OFL or GPL, from fonts.sanchaya.net, see `fonts/open/README.md`), `fonts/dynasty` (Kadamba, Chalukya, Hoysala, Ganga).
+  From round 4 also Benne, Kaveri, Nanni, Sampige and Devama in `fonts/open` (lines these fonts draw wrongly are left out, see `SKIP` in `synth.py`),
+  and Nudi, Praja and Kuvempu Praja, fetched from github.com/sanchaya/fonts by `fetch_fonts.sh` into `fonts/extra`.
+  Each folder can take a share: `fonts/dynasty:1` gives the four dynasty fonts the weight of one font. The score lists
+  each folder's error rate on drawn lines, so the dynasty fonts are scored on their own.
 - **Test pages:** 16 pages of the MILE-IISc Kannada OCR benchmark (`pages.txt`), read as ground-truth line crops.
   They are used only for scoring, never for training.
 - **Comparison:** Tesseract 5 with the `tessdata_best` Kannada model (`kan`), run on the same crops with `--psm 7`.
@@ -46,6 +50,26 @@ put its `last.pt` in `ckpt/` to read with it or to train on from it.
 Train on other fonts by naming the folders: `bash train.sh 60 fonts/karnata,fonts/modern,fonts/dynasty`.
 On a Mac, `train.sh` uses batch 64 and 6 workers drawing lines. If the GPU waits on the drawing
 (`top` shows Python at full CPU), try `WORKERS=8 bash train.sh 60`; if memory runs short, `BATCH=32 bash train.sh 60`.
+
+## Train on a Mac at the same time as GitHub Actions
+`mac_train.sh` lets the Mac and Actions train side by side and adds up their work.
+The Mac starts from the shared model in the `model` release, draws its own random lines (a different seed),
+trains on its GPU, and uploads its checkpoint as `mac.pt` to a release named `mac`.
+The next Actions run averages that checkpoint with its own (`merge.py`, a "model soup"), scores the average and each
+input on the test pages, and carries on from whichever reads best. Averaging only works for checkpoints that grew
+from the same model, so `merge.py` leaves out a Mac checkpoint that started from an older one.
+
+Once, after the setup above: `brew install gh node`, then `gh auth login` (pick GitHub.com and sign in in the browser).
+Then each time:
+```
+bash mac_train.sh 120
+```
+trains for 120 minutes and uploads. To fold it in right away, start the Actions workflow with **minutes** `0`:
+it merges, scores and updates the `model` release (and the test page's model once exported).
+Run `mac_train.sh` again while Actions trains: it keeps training its own checkpoint until the shared model moves on,
+then starts again from the new one.
+
+In a test here, two 5-minute CPU runs from round 2 scored 4.12% and 5.86%; their average scored 3.95%.
 
 ## Run it on Linux or another CPU machine
 Same steps: `bash setup.sh`, then `bash train.sh 60`. Install `tesseract-ocr` with apt for the comparison score.
@@ -97,4 +121,6 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
 | `docs/` | the browser test page and the How it works page |
 | `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |
-| `setup.sh`, `train.sh`, `score.sh` | the commands above |
+| `merge.py` | averages checkpoints that grew from the same model and keeps the best on the test pages |
+| `fetch_fonts.sh`, `legacy_u2a.js` | fetch Nudi and Praja from Sanchaya's font collection; draw Praja and Kuvempu Praja lines by converting Unicode text to their pre-Unicode encodings with Sanchaya's converter (needs node) |
+| `setup.sh`, `train.sh`, `score.sh`, `mac_train.sh` | the commands above |

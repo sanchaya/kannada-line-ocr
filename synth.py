@@ -51,33 +51,75 @@ class Corpus:
         return norm(s)
 
 
+CONJ = '[ಕ-ಹೞ]್[ಕ-ಹೞ]'
+# Fonts that draw some conjuncts or vowel signs wrongly: lines with those are drawn in another font,
+# so a label never disagrees with its picture
+SKIP = {'Benne': re.compile(f'{CONJ}್[ಕ-ಹೞ]'),                       # three-consonant stacks such as ಸ್ತ್ರೀ
+        'Kaveri': re.compile(f'{CONJ}್[ಕ-ಹೞ]|್ರ'),                    # stacks, and the ra sign
+        'Nanni': re.compile(f'{CONJ}|ರ್[ಕ-ಹೞ]|ೌ'),                    # any conjunct, ra before a consonant, au sign
+        'Devama': re.compile(f'{CONJ}|[ಱೞ೦-೯]')}                        # its conjuncts don't form; no rra, llla or digits
+
+
+def to_devanagari(s):
+    """Devama keeps its Kannada letters at Devanagari code points."""
+    return ''.join(chr(ord(c) - 0x380) if 0x0C80 <= ord(c) < 0x0D00 else c for c in s)
+
+
+def legacy_bytes(s):
+    """Legacy-font ASCII: bytes 0x80-0x9F sit at their Windows-1252 code points in the font's cmap."""
+    return ''.join(bytes([ord(c)]).decode('cp1252', 'ignore') or c if 0x80 <= ord(c) < 0xA0 else c for c in s)
+
+
 class Fonts:
+    """Font folders, each written as FOLDER or FOLDER:WEIGHT. A folder is picked by weight (default: its number of
+    font files), then a font in it. A folder with pairs.tsv holds pre-Unicode fonts: its lines come from that file
+    (Unicode label, legacy ASCII to draw), made by fetch_fonts.sh."""
+
     def __init__(self, folders):
-        self.items = []
-        for f in folders:
-            for p in sorted(glob.glob(os.path.join(f, '*.[ot]tf'))):
-                cmap = set(TTFont(p, fontNumber=0).getBestCmap())
-                self.items.append((p, cmap))
+        self.groups, self.items = [], []
+        for spec in folders:
+            f, _, w = spec.partition(':')
+            items = [(p, set(TTFont(p, fontNumber=0).getBestCmap())) for p in sorted(glob.glob(os.path.join(f, '*.[oOtT][tT][fF]')))]
+            pairs = os.path.join(f, 'pairs.tsv')
+            pairs = [l.rstrip('\n').split('\t') for l in open(pairs, encoding='utf-8')] if os.path.exists(pairs) else None
+            if items:
+                self.groups.append((float(w) if w else len(items), items, pairs))
+                self.items += items
         assert self.items, f'no fonts in {folders}'
 
     def pick(self, rng, text):
+        """(font path, label, text to draw, layout language or None for plain layout), or None."""
         for _ in range(10):
-            p, cmap = rng.choice(self.items)
-            if all(ord(c) in cmap or c == ' ' for c in text):
-                return p
+            _, items, pairs = rng.choices(self.groups, weights=[g[0] for g in self.groups])[0]
+            p, cmap = rng.choice(items)
+            name, label, lang = os.path.basename(p), text, 'kn'
+            if pairs:
+                label, drawn = rng.choice(pairs)
+                drawn, lang = legacy_bytes(drawn), None
+            elif name.startswith('Devama'):
+                drawn, lang = to_devanagari(text), 'hi'
+            else:
+                drawn = text
+            if any(name.startswith(k) and r.search(label) for k, r in SKIP.items()):
+                continue
+            if all(ord(c) in cmap or c == ' ' for c in drawn):
+                return p, label, drawn, lang
         return None
 
 
 _font_cache = {}
 
 
-def render(text, path, size):
-    key = (path, size)
-    font = _font_cache.get(key) or _font_cache.setdefault(key, ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.RAQM))
-    l, t, r, b = font.getbbox(text, language='kn')
+def render(text, path, size, lang='kn'):
+    """Draw one line in black on white. lang None means plain layout, for pre-Unicode fonts."""
+    key = (path, size, lang is None)
+    font = _font_cache.get(key) or _font_cache.setdefault(key, ImageFont.truetype(
+        path, size, layout_engine=ImageFont.Layout.BASIC if lang is None else ImageFont.Layout.RAQM))
+    kw = {'language': lang} if lang else {}
+    l, t, r, b = font.getbbox(text, **kw)
     pad = size // 3
     img = Image.new('L', (r - l + 2 * pad, b - t + 2 * pad), 255)
-    ImageDraw.Draw(img).text((pad - l, pad - t), text, font=font, fill=0, language='kn')
+    ImageDraw.Draw(img).text((pad - l, pad - t), text, font=font, fill=0, **kw)
     return np.asarray(img)
 
 
@@ -127,12 +169,13 @@ def to_input(a, max_w=1200):
 def sample(corpus, fonts, rng):
     while True:
         text = corpus.sample(rng)
-        path = text and fonts.pick(rng, text)
-        if path:
+        got = text and fonts.pick(rng, text)
+        if got:
             break
+    path, text, drawn, lang = got
     # justified print has wide word gaps; the label keeps single spaces
-    drawn = re.sub(' ', lambda _: ' ' * rng.choice([1, 1, 2, 3, 4]), text)
-    a = render(drawn, path, rng.randint(28, 56))
+    drawn = re.sub(' ', lambda _: ' ' * rng.choice([1, 1, 2, 3, 4]), drawn)
+    a = render(drawn, path, rng.randint(28, 56), lang)
     if rng.random() < 0.5:  # extra margin so real crops with loose boxes look familiar
         p = rng.randint(2, 12)
         a = np.pad(a, ((p, p), (p, p)), constant_values=255)

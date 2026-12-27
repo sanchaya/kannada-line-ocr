@@ -2,7 +2,7 @@
 Usage: python evaluate.py --data MILE_DIR --ckpt ckpt/last.pt [--tesseract kan] [--pages pages.txt] [--out score.json]
 Character error rate (CER) = edit distance / ground-truth length, over all lines.
 """
-import argparse, json, os, subprocess, tempfile, xml.etree.ElementTree as ET
+import argparse, glob, json, os, random, subprocess, tempfile, xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
@@ -43,6 +43,15 @@ def tesseract(img, lang, tessdata):
     return synth.norm(r.stdout)
 
 
+def read_all(model, chars, lines, dev):
+    hyps = []
+    with torch.no_grad():
+        for _, _, im in lines:
+            x = torch.from_numpy(synth.to_input(np.asarray(im)))[None, None].to(dev)
+            hyps.append(synth.norm(decode(model(x).cpu(), chars)[0]))
+    return hyps
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', required=True)
@@ -52,6 +61,8 @@ def main():
     ap.add_argument('--tessdata', help='folder holding kan.traineddata (tessdata_best)')
     ap.add_argument('--out', default='score.json')
     ap.add_argument('--show', type=int, default=5, help='print this many sample lines')
+    ap.add_argument('--groups', help='also score drawn lines per font folder, e.g. fonts/karnata,fonts/dynasty (needs --corpus)')
+    ap.add_argument('--corpus', help='text folder for --groups')
     a = ap.parse_args()
     pages = open(a.pages).read().split()
     lines = list(crops(a.data, pages))
@@ -64,14 +75,24 @@ def main():
     if a.ckpt:
         dev = device()
         model, ck = load(a.ckpt, dev)
-        hyps = []
-        with torch.no_grad():
-            for _, _, im in lines:
-                x = torch.from_numpy(synth.to_input(np.asarray(im)))[None, None].to(dev)
-                hyps.append(synth.norm(decode(model(x).cpu(), ck['chars'])[0]))
+        hyps = read_all(model, ck['chars'], lines, dev)
         res['model'] = {'cer': cer(hyps), 'step': ck['step'], 'lines_seen': ck['seen'], 'fonts': ck['fonts']}
         for (p, g, _), h in list(zip(lines, hyps))[:a.show]:
             print(f'{p}\n  truth: {g}\n  model: {h}')
+        if a.groups:  # drawn lines, not scans: how well each font group is learned, not a real-page score
+            corpus = synth.Corpus(sorted(glob.glob(a.corpus + '/*.txt')), set(synth.charset()))
+            res['groups'] = {}
+            for spec in a.groups.split(','):
+                folder = spec.split(':')[0]
+                if not glob.glob(folder + '/*.*'):
+                    continue
+                rng, fonts, err, n = random.Random(12345), synth.Fonts([folder]), 0, 0
+                with torch.no_grad():
+                    for _ in range(200):
+                        x, t, _ = synth.sample(corpus, fonts, rng)
+                        h = synth.norm(decode(model(torch.from_numpy(x)[None, None].to(dev)).cpu(), ck['chars'])[0])
+                        err, n = err + Levenshtein.distance(h, t), n + len(t)
+                res['groups'][folder] = round(100 * err / n, 2)
     if a.tesseract:
         with ThreadPoolExecutor(os.cpu_count()) as ex:
             th = list(ex.map(lambda l: tesseract(l[2], a.tesseract, a.tessdata), lines))

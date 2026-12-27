@@ -10,11 +10,15 @@ from fontTools.ttLib import TTFont
 import synth
 from read_page import skew_angle, rotate, find_lines
 
-GROUPS = {'karnata': 'Karnata revival', 'modern': 'Modern', 'open': 'Open (added round 3)', 'dynasty': 'Dynasty'}
-TRAINED = {'karnata', 'modern', 'open'}
+GROUPS = {'karnata': 'Karnata revival', 'modern': 'Modern', 'open': 'Open', 'dynasty': 'Dynasty',
+          'extra/nudi': 'Nudi (fetched)', 'extra/praja': 'Praja, pre-Unicode (fetched)', 'extra/kuvempu-praja': 'Kuvempu Praja, pre-Unicode (fetched)'}
+TRAINED = {'karnata', 'modern', 'open'}  # what the model on the test page saw; the rest join in round 4
+NEW = {'Benne-Regular.ttf', 'Kaveri-Regular.ttf', 'Kaveri-Bold.ttf', 'Nanni-Regular.ttf', 'Sampige.ttf', 'Devama.ttf'}
 
 
 def licence(path):
+    if '/extra/' in path:  # fetched at training time, not kept in this repo
+        return "OFL in Sanchaya's font list; the font file doesn't say"
     n = TTFont(path, fontNumber=0)['name']
     s = ' '.join((n.getDebugName(i) or '') for i in (0, 13))
     if 'Open Font License' in s:
@@ -63,13 +67,13 @@ if __name__ == '__main__':
     os.makedirs('docs/train', exist_ok=True); os.makedirs('docs/sample', exist_ok=True)
     fonts = []
     for g in GROUPS:
-        for p in sorted(glob.glob(f'fonts/{g}/*.[ot]tf')):
-            f = synth.Fonts([os.path.dirname(p)]); f.items = [it for it in f.items if it[0] == p]
+        for p in sorted(glob.glob(f'fonts/{g}/*.[oOtT][tT][fF]')):
+            f = synth.Fonts([os.path.dirname(p)]); f.groups = [(1, [it], pr) for _, its, pr in f.groups for it in its if it[0] == p]
             x, text, _ = synth.sample(corpus, f, rng)
             img = f'train/{len(fonts):02d}.png'
             cv2.imwrite('docs/' + img, ((1 - x) * 255).astype(np.uint8))
             fonts.append({'file': os.path.basename(p), 'name': family(p), 'group': GROUPS[g], 'licence': licence(p),
-                          'trained': g in TRAINED, 'image': img, 'text': text})
+                          'trained': g in TRAINED and os.path.basename(p) not in NEW, 'image': img, 'text': text})
             print(fonts[-1]['name'], '|', fonts[-1]['licence'], '|', text)
     json.dump(fonts, open('docs/train/fonts.json', 'w'), ensure_ascii=False, indent=1)
     a, lines = page(corpus, 'fonts/modern/NotoSerifKannada-Regular.ttf', rng)

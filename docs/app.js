@@ -178,6 +178,7 @@ async function ocrCanvas(canvas, mode, onProgress = () => {}) {
     const c = crop(grey, boxes[i]);
     res.push({ box: boxes[i], ...(await readLine(c.g, c.w, c.h)), src: cropURL(canvas, boxes[i]) });
   }
+  res.canvas = canvas;  // straightened, so the boxes fit it
   return res;
 }
 window.ocrCanvas = ocrCanvas;
@@ -209,11 +210,53 @@ const pageConf = lines => { const n = lines.reduce((a, l) => a + l.text.length, 
 // one line per row, its confidence at the right; low ones marked
 function showLines(el, lines) {
   el.innerHTML = '';
-  for (const l of lines) {
+  lines.forEach((l, i) => {
     const li = document.createElement('li'), t = document.createElement('span'), c = document.createElement('span');
     t.textContent = l.text || '—'; c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
     li.append(t, c); el.append(li);
-  }
+    li.addEventListener('click', () => select(el.id === 'ours' ? i : nearest(l.box), true));
+  });
+}
+
+// ---------- the image being read, with its line boxes ----------
+function showImage(canvas) {
+  const fig = $('view-fig'), svg = $('view-boxes');
+  fig.querySelector('canvas')?.remove(); fig.prepend(canvas);
+  svg.setAttribute('viewBox', `0 0 ${canvas.width} ${canvas.height}`); svg.innerHTML = '';
+  $('view').hidden = false;
+}
+function showBoxes(res) {
+  const svg = $('view-boxes'), ns = 'http://www.w3.org/2000/svg';
+  showImage(res.canvas);
+  res.forEach((r, i) => {
+    const [l, t, rr, b] = r.box, el = document.createElementNS(ns, 'rect');
+    Object.entries({ x: l, y: t, width: rr - l, height: b - t, 'data-i': i }).forEach(([k, v]) => el.setAttribute(k, v));
+    const tip = document.createElementNS(ns, 'title'); tip.textContent = r.text; el.append(tip);
+    el.addEventListener('click', () => select(i, false));
+    svg.append(el);
+  });
+}
+// the Tesseract line whose middle is nearest this box's middle (its lines don't come in the same order or number)
+function nearest(box) {
+  if (!box || !ours?.res) return -1;
+  const y = (box[1] + box[3]) / 2;
+  let best = -1, d = Infinity;
+  ours.res.forEach((r, i) => { const e = Math.abs((r.box[1] + r.box[3]) / 2 - y); if (e < d) { d = e; best = i; } });
+  return best;
+}
+function select(i, fromText) {
+  if (i < 0 || !ours?.res) return;
+  const box = ours.res[i].box, y = (box[1] + box[3]) / 2;
+  document.querySelectorAll('#view-boxes rect, ol.page li').forEach(e => e.classList.remove('on'));
+  const rect = document.querySelector(`#view-boxes rect[data-i="${i}"]`); rect?.classList.add('on');
+  const mine = $('ours').children[i]; mine?.classList.add('on');
+  let tl = null, d = Infinity;  // Tesseract line at the same height
+  (tess?.lines || []).forEach((l, j) => { if (l.box) { const e = Math.abs((l.box[1] + l.box[3]) / 2 - y); if (e < d) { d = e; tl = $('tess').children[j]; } } });
+  if (!tl && tess) tl = $('tess').children[i];
+  tl?.classList.add('on');
+  const near = { block: 'nearest', behavior: 'smooth' };
+  if (fromText) rect && $('view-fig').parentElement.scrollTo({ top: Math.max(0, rect.getBoundingClientRect().top - $('view-fig').getBoundingClientRect().top - 40), behavior: 'smooth' });
+  else { mine?.scrollIntoView(near); tl?.scrollIntoView(near); }
 }
 
 async function tesseract(canvas, mode, id) {
@@ -228,11 +271,11 @@ async function tesseract(canvas, mode, id) {
     const { data } = await tessWorker.recognize(canvas, {}, { text: true, blocks: true });
     if (id !== runId) return;
     let lines = (data.blocks || []).flatMap(b => b.paragraphs || []).flatMap(p => p.lines || [])
-      .map(l => ({ text: (l.text || '').trim(), conf: l.confidence })).filter(l => l.text);
+      .map(l => ({ text: (l.text || '').trim(), conf: l.confidence, box: l.bbox && [l.bbox.x0, l.bbox.y0, l.bbox.x1, l.bbox.y1] })).filter(l => l.text);
     if (!lines.length) lines = data.text.split('\n').map(t => t.trim()).filter(Boolean).map(text => ({ text, conf: null }));
     tessText = lines.map(l => l.text).join('\n');
     showLines($('tess'), lines);
-    tess = { time: secs(t0), conf: Math.round(data.confidence ?? pageConf(lines)), n: lines.length, load };
+    tess = { time: secs(t0), conf: Math.round(data.confidence ?? pageConf(lines)), n: lines.length, load, lines };
     $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${tess.n} lines in ${tess.time} s, confidence ${tess.conf}%.` + (load ? ` Loading it took ${load} s the first time.` : '');
     score();
   } catch (e) {
@@ -246,6 +289,7 @@ async function run(file) {
   $('status').textContent = 'Reading the image…'; $('out').hidden = true; ours = tess = null; $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
   try {
     const t0 = performance.now(), canvas = await fileToCanvas(file);
+    showImage(canvas);
     const res = await ocrCanvas(canvas, mode, (i, n) => { $('status').textContent = `Reading line ${i + 1} of ${n}…`; });
     if (id !== runId) return;
     const ol = $('lines'); ol.innerHTML = '';
@@ -256,13 +300,14 @@ async function run(file) {
     }
     lastText = res.map(r => r.text).join('\n');
     showLines($('ours'), res);
-    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length };
+    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length, res };
+    showBoxes(res);
     $('ours-meta').textContent = `${meta.name || 'Model'}: ${ours.n} line${ours.n === 1 ? '' : 's'} in ${ours.time} s, confidence ${ours.conf}%.` + (res.length ? '' : ' No text lines found; try Single line.');
     $('count').textContent = `Each line it found, beside its text (${res.length})`;
     $('status').textContent = '';
     $('out').hidden = false;
     score();
-    tesseract(canvas, mode, id);
+    tesseract(res.canvas, mode, id);  // the straightened page, so its lines line up with the boxes
   } catch (e) {
     $('status').textContent = `Couldn't read that image: ${e.message}`;
   }
@@ -308,7 +353,7 @@ fetch('train/fonts.json').then(r => r.json()).then(fonts => {
     tr.innerHTML = '<td><img alt=""></td><td></td><td></td><td></td>';
     const [a, b, c, d] = tr.children;
     a.firstChild.src = f.image; a.firstChild.alt = 'Training line in ' + f.name; a.title = f.text;
-    b.textContent = f.name; c.textContent = f.group + (f.trained ? '' : ' (not used yet)'); d.textContent = f.licence;
+    b.textContent = f.name; c.textContent = f.group + (f.trained ? '' : ' (from the next round)'); d.textContent = f.licence;
     tb.append(tr);
   }
   $('font-count').textContent = fonts.filter(f => f.trained).length;
