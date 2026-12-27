@@ -19,7 +19,8 @@ put its `last.pt` in `ckpt/` to read with it or to train on from it.
 ## What it uses
 - **Text:** classical Kannada texts from Sanchaya's classical-kannada repository (CC BY-SA 4.0), fetched by `setup.sh`.
 - **Fonts:** `fonts/karnata` (Karnata GTN, F Kittel, Bandipur, German and Wesleyan Mission Press, from fonts.sanchaya.net),
-  `fonts/modern` (Noto Sans/Serif Kannada, Lohit, Gubbi, Navilu), `fonts/dynasty` (Kadamba, Chalukya, Hoysala, Ganga; for later rounds).
+  `fonts/modern` (Noto Sans/Serif Kannada, Lohit, Gubbi, Navilu),
+  `fonts/open` (Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Malige, Sakal Bharati, Tiro Kannada; OFL or GPL, from fonts.sanchaya.net, see `fonts/open/README.md`), `fonts/dynasty` (Kadamba, Chalukya, Hoysala, Ganga; for later rounds).
 - **Test pages:** 16 pages of the MILE-IISc Kannada OCR benchmark (`pages.txt`), read as ground-truth line crops.
   They are used only for scoring, never for training.
 - **Comparison:** Tesseract 5 with the `tessdata_best` Kannada model (`kan`), run on the same crops with `--psm 7`.

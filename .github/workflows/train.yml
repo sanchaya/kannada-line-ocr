@@ -7,7 +7,7 @@ on:
         default: '320'
       fonts:
         description: Font folders, comma-separated
-        default: fonts/karnata,fonts/modern
+        default: fonts/karnata,fonts/modern,fonts/open
       fresh:
         description: Start a new model instead of resuming the last one
         type: boolean

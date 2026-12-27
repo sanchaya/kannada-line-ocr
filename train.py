@@ -80,7 +80,7 @@ def load(path, dev):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--corpus', required=True)
-    ap.add_argument('--fonts', default='fonts/karnata,fonts/modern')
+    ap.add_argument('--fonts', default='fonts/karnata,fonts/modern,fonts/open')
     ap.add_argument('--minutes', type=float, default=60)
     ap.add_argument('--ckpt', default='ckpt/last.pt')
     ap.add_argument('--batch', type=int, default=32)

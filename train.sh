@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 MIN=${1:-60}
-FONTS=${2:-fonts/karnata,fonts/modern}
+FONTS=${2:-fonts/karnata,fonts/modern,fonts/open}
 if [ "$(uname)" = Darwin ]; then
   BATCH=${BATCH:-64}; WORKERS=${WORKERS:-6}   # Apple silicon: GPU trains, CPU cores draw the lines
 else
