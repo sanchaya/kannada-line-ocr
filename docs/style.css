@@ -105,3 +105,14 @@ details ol { margin-top: .75rem !important; }
   .stats { grid-template-columns: 1fr 1fr; } .flow { flex-direction: column; } .flow .arrow { transform: rotate(90deg); }
   .twocol { grid-template-columns: 1fr; } .bar-row { grid-template-columns: 1fr 3.5rem; } .bar-row .track { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Phones: nothing wider than the screen; only a wide table scrolls, inside its own box */
+img, canvas, svg { max-width: 100%; }
+#score { overflow-x: auto; }
+#lines li > *, .cols > * { min-width: 0; }
+#lines .t, ol.page li > span:first-child, pre { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 700px) {
+  #lines li { grid-template-columns: minmax(0, 1fr); }
+  #score th, #score td { padding: .3rem .4rem; font-size: .85rem; }
+  #score td.num { font-size: 1rem; }
+}
