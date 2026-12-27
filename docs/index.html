@@ -14,7 +14,7 @@
   <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
   <div>
     <h1>ಕನ್ನಡ ಸಾಲು ಓದುಗ <span>Kannada line OCR test</span></h1>
-    <p>Upload a scanned page or a single line. The model runs in your browser, so the image never leaves your computer.</p>
+    <p>Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
   </div>
 </header>
 
@@ -35,12 +35,28 @@
   </section>
 
   <section id="out" hidden>
-    <div class="bar">
-      <h2 id="count"></h2>
-      <button id="copy">Copy text</button>
-      <button id="save">Download .txt</button>
+    <div class="cols">
+      <div class="card">
+        <div class="bar"><h2>Sanchaya model</h2><button id="copy">Copy</button><button id="save">Download .txt</button></div>
+        <p class="sub" id="ours-meta"></p>
+        <ol class="page" id="ours" lang="kn"></ol>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>Tesseract.js (<code>kan</code>)</h2><button id="copy-tess">Copy</button></div>
+        <p class="sub" id="tess-meta">Waiting…</p>
+        <ol class="page" id="tess" lang="kn"></ol>
+      </div>
     </div>
-    <ol id="lines"></ol>
+    <div class="card" id="rate">
+      <label for="truth"><strong>Check the reading:</strong> paste the correct text of this page to see how many characters each engine got wrong.</label>
+      <textarea id="truth" rows="4" lang="kn" placeholder="ಸರಿಯಾದ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ / paste the correct text here"></textarea>
+      <p id="score"></p>
+      <p class="sub">The percentage beside each line is that engine's own confidence. The two engines measure confidence differently, so compare their error rates on pasted text, not their confidences. Lines under 80% are marked.</p>
+    </div>
+    <details class="card" id="linebox">
+      <summary id="count"></summary>
+      <ol id="lines"></ol>
+    </details>
   </section>
 </main>
 
@@ -53,6 +69,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

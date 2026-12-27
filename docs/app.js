@@ -70,13 +70,16 @@ async function readLine(g, w, h) {
   const x = toInput(g, w, h);
   const out = await session.run({ image: new ort.Tensor('float32', x.data, [1, 1, H, x.w]) });
   const [, T, C] = out.logits.dims, L = out.logits.data;
-  let prev = 0, s = '';
+  let prev = 0, s = '', pSum = 0, n = 0;
   for (let t = 0; t < T; t++) {
     let k = 0; for (let c = 1; c < C; c++) if (L[t * C + c] > L[t * C + k]) k = c;
-    if (k !== prev && k !== 0) s += meta.chars[k];
+    if (k !== prev && k !== 0) {
+      let z = 0; for (let c = 0; c < C; c++) z += Math.exp(L[t * C + c] - L[t * C + k]);
+      s += meta.chars[k]; pSum += 1 / z; n++;  // softmax probability of the character it chose
+    }
     prev = k;
   }
-  return s;
+  return { text: s, conf: n ? 100 * pSum / n : 0 };
 }
 
 // ---------- page layout ----------
@@ -173,7 +176,7 @@ async function ocrCanvas(canvas, mode, onProgress = () => {}) {
   for (let i = 0; i < boxes.length; i++) {
     onProgress(i, boxes.length);
     const c = crop(grey, boxes[i]);
-    res.push({ box: boxes[i], text: await readLine(c.g, c.w, c.h), src: cropURL(canvas, boxes[i]) });
+    res.push({ box: boxes[i], ...(await readLine(c.g, c.w, c.h)), src: cropURL(canvas, boxes[i]) });
   }
   return res;
 }
@@ -199,28 +202,91 @@ async function fileToCanvas(file) {
   return d;
 }
 
-let lastText = '';
+let lastText = '', tessText = '', tessWorker, runId = 0;
+const secs = t0 => ((performance.now() - t0) / 1000).toFixed(1);
+const pageConf = lines => { const n = lines.reduce((a, l) => a + l.text.length, 0); return n ? lines.reduce((a, l) => a + l.conf * l.text.length, 0) / n : 0; };
+
+// one line per row, its confidence at the right; low ones marked
+function showLines(el, lines) {
+  el.innerHTML = '';
+  for (const l of lines) {
+    const li = document.createElement('li'), t = document.createElement('span'), c = document.createElement('span');
+    t.textContent = l.text || '—'; c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
+    li.append(t, c); el.append(li);
+  }
+}
+
+async function tesseract(canvas, mode, id) {
+  $('tess-meta').textContent = 'Loading Tesseract and its Kannada model…'; $('tess').innerHTML = ''; tessText = '';
+  try {
+    const t0 = performance.now();
+    if (!tessWorker) tessWorker = await Tesseract.createWorker('kan', 1, {
+      logger: m => { if (id === runId && m.status === 'recognizing text') $('tess-meta').textContent = `Reading… ${Math.round(m.progress * 100)}%`; },
+    });
+    await tessWorker.setParameters({ tessedit_pageseg_mode: mode === 'line' ? '7' : '3' });
+    const { data } = await tessWorker.recognize(canvas, {}, { text: true, blocks: true });
+    if (id !== runId) return;
+    let lines = (data.blocks || []).flatMap(b => b.paragraphs || []).flatMap(p => p.lines || [])
+      .map(l => ({ text: (l.text || '').trim(), conf: l.confidence })).filter(l => l.text);
+    if (!lines.length) lines = data.text.split('\n').map(t => t.trim()).filter(Boolean).map(text => ({ text, conf: null }));
+    tessText = lines.map(l => l.text).join('\n');
+    showLines($('tess'), lines);
+    $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${lines.length} lines in ${secs(t0)} s, confidence ${Math.round(data.confidence ?? pageConf(lines))}%.`;
+    score();
+  } catch (e) {
+    if (id === runId) $('tess-meta').textContent = `Tesseract couldn't run: ${e.message || e}`;
+  }
+}
+
 async function run(file) {
   if (!session) return;
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  $('status').textContent = 'Reading the image…'; $('out').hidden = true;
+  const id = ++runId, mode = document.querySelector('input[name=mode]:checked').value;
+  $('status').textContent = 'Reading the image…'; $('out').hidden = true; $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
   try {
     const t0 = performance.now(), canvas = await fileToCanvas(file);
     const res = await ocrCanvas(canvas, mode, (i, n) => { $('status').textContent = `Reading line ${i + 1} of ${n}…`; });
+    if (id !== runId) return;
     const ol = $('lines'); ol.innerHTML = '';
     for (const r of res) {
       const li = document.createElement('li'), img = new Image(), p = document.createElement('div');
-      img.src = r.src; img.alt = 'line image'; p.className = 't'; p.lang = 'kn'; p.textContent = r.text || '—';
+      img.src = r.src; img.alt = 'line image'; p.className = 't'; p.lang = 'kn'; p.textContent = (r.text || '—') + `  (${Math.round(r.conf)}%)`;
       li.append(img, p); ol.append(li);
     }
     lastText = res.map(r => r.text).join('\n');
-    $('count').textContent = `${res.length} line${res.length === 1 ? '' : 's'} found`;
-    $('status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.` + (res.length ? '' : ' No text lines found; try Single line.');
+    showLines($('ours'), res);
+    $('ours-meta').textContent = `${meta.name || 'Model'}: ${res.length} line${res.length === 1 ? '' : 's'} in ${secs(t0)} s, confidence ${Math.round(pageConf(res))}%.` + (res.length ? '' : ' No text lines found; try Single line.');
+    $('count').textContent = `Each line it found, beside its text (${res.length})`;
+    $('status').textContent = '';
     $('out').hidden = false;
+    score();
+    tesseract(canvas, mode, id);
   } catch (e) {
     $('status').textContent = `Couldn't read that image: ${e.message}`;
   }
 }
+
+// ---------- scoring against pasted correct text ----------
+const normText = t => t.normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/\|/g, '।').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+function lev(a, b) {
+  a = [...a]; b = [...b];
+  let prev = new Uint32Array(b.length + 1).map((_, j) => j), cur = new Uint32Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return prev[b.length];
+}
+const cer = (hyp, ref) => 100 * lev(normText(hyp), ref) / Math.max(1, [...ref].length);
+function score() {
+  const ref = normText($('truth').value);
+  if (!ref) { $('score').innerHTML = ''; return; }
+  const cell = h => h ? `<span class="num">${cer(h, ref).toFixed(1)}%</span>` : '…';
+  $('score').innerHTML = `Characters wrong against your text (${[...ref].length} characters, lower is better): ` +
+    `Sanchaya model ${cell(lastText)} · Tesseract ${cell(tessText)}`;
+}
+$('truth').addEventListener('input', () => { clearTimeout(score.t); score.t = setTimeout(score, 300); });
+window.cer = cer;
 
 $('file').addEventListener('change', e => e.target.files[0] && run(e.target.files[0]));
 const drop = $('drop');
@@ -228,6 +294,7 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
 drop.addEventListener('drop', e => { e.preventDefault(); e.dataTransfer.files[0] && run(e.dataTransfer.files[0]); });
 $('copy').addEventListener('click', () => navigator.clipboard.writeText(lastText));
+$('copy-tess').addEventListener('click', () => navigator.clipboard.writeText(tessText));
 $('save').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lastText], { type: 'text/plain' })); a.download = 'kannada-ocr.txt'; a.click();
 });

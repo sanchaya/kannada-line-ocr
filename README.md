@@ -72,7 +72,8 @@ It handles one column of text; crop two-column pages into columns first. Picture
 ## Test page in the browser
 `docs/` is a GitHub Pages site: upload a scanned page or a single line and the model reads it in the browser
 with ONNX Runtime Web. On a page it straightens the scan, finds the lines by their row profile and reads each.
-It handles one column of text.
+It handles one column of text. Tesseract.js (Tesseract's Kannada model) reads the same image beside it.
+Each line shows that engine's own confidence, and pasting the correct text shows the character error rate for both.
 
 To show a newer model, export it and commit `docs/model/`:
 ```
