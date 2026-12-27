@@ -1,0 +1,245 @@
+[
+ {
+  "file": "Karnata F Kittel.otf",
+  "name": "Karnata F Kittel",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/00.png",
+  "text": "ಮುಂತಿಟ್ಟು ಭೀಮಾರ್ಜುನ ನಕುಲ ಸಹದೇವರುಂ"
+ },
+ {
+  "file": "KarnataBandipur.ttf",
+  "name": "Karnata Bandipur",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/01.png",
+  "text": "ವರ್ಣಸಂಕರಣದರ್"
+ },
+ {
+  "file": "KarnataGTN-Bold.ttf",
+  "name": "Karnata GTN Bold",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/02.png",
+  "text": "ಪ್ರಭಾಕರವಿಮಾನದೊಳ್ ಮನೋರಥಾವಾಪ್ತದಿವ್ಯಭೋಗಂ"
+ },
+ {
+  "file": "KarnataGTN-Regular.ttf",
+  "name": "Karnata GTN",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/03.png",
+  "text": "ತದ್ಗಿರಿ ಯಂ"
+ },
+ {
+  "file": "KarnataGermanMissionPressTypeface.ttf",
+  "name": "Karnata German Mission Press",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/04.png",
+  "text": "ಈ ತಿರ್ಕತಿನ್ನೋ ಜಂಗುಮಾ"
+ },
+ {
+  "file": "KarnataWesleyanMissionPress.ttf",
+  "name": "Karnata Wesleyan Mission Press",
+  "group": "Karnata revival",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/05.png",
+  "text": "ಮಂತ್ರಿ, ಸಕಲ"
+ },
+ {
+  "file": "Gubbi.ttf",
+  "name": "Gubbi",
+  "group": "Modern",
+  "licence": "GNU GPL",
+  "trained": true,
+  "image": "train/06.png",
+  "text": "ಸೋಣೆಯೆಂಬ ತೊಱೆಯ ತಡಿಯ"
+ },
+ {
+  "file": "Lohit-Kannada.ttf",
+  "name": "Lohit Kannada",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/07.png",
+  "text": "ಕಂ॥ ಪರಿದಿೞಿದಂತಕನೊಳ್ ಪಾ ರ್ವರ"
+ },
+ {
+  "file": "Navilu.ttf",
+  "name": "Navilu",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/08.png",
+  "text": "ಬಯ್ತಿಟ್ಟ,"
+ },
+ {
+  "file": "NotoSansKannada-Bold.ttf",
+  "name": "Noto Sans Kannada Bold",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/09.png",
+  "text": "ಪಸಿದಿರ್ದು ಬೆದಬೆದ ಬೆಂದಿನಿಬರ್ ಕಟ್ಟಿಕೊಳ್ವ"
+ },
+ {
+  "file": "NotoSansKannada-Regular.ttf",
+  "name": "Noto Sans Kannada",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/10.png",
+  "text": "ನಿಜಕರುಣವಣಂಪೊರ್ದದ"
+ },
+ {
+  "file": "NotoSerifKannada-Bold.ttf",
+  "name": "Noto Serif Kannada Bold",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/11.png",
+  "text": "ದೊಡ್ಡವರು ಒಂದೊಂದೆಜ್ಜೆ ಒಂದೊಂದೆಜ್ಜೆ"
+ },
+ {
+  "file": "NotoSerifKannada-Regular.ttf",
+  "name": "Noto Serif Kannada",
+  "group": "Modern",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/12.png",
+  "text": "ಗದ್ಗದೋಚ್ಚಾರಿತ ಜಪಮುಪಸಂಜಾತರೋಮಾಂಚಮಾಕುಂ"
+ },
+ {
+  "file": "AnekKannada-Regular.ttf",
+  "name": "Anek Kannada",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/13.png",
+  "text": "ಮುಚ್ಚಿ ಮು ದ್ರಿಸಿ ತಾಂ ದಿವ್ಯವಿಹಾರದಿಂದೆ,"
+ },
+ {
+  "file": "Badami-Regular.ttf",
+  "name": "Badami",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/14.png",
+  "text": "ಮಠದ ಹಿಂಭಾಗಕ್ಕೆ ಮರೆಯಾಗು ದೊಡ್ಡಮ್ಮ ತಾಯಿ"
+ },
+ {
+  "file": "HindMysuru-Regular.otf",
+  "name": "Hind Mysuru",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/15.png",
+  "text": "ಜೋಗಿವಡೆ ಮೊದಲೆಡೆಯಣ ದಟ್ಟೈಸಿದುರಿಯ"
+ },
+ {
+  "file": "Hubballi-Regular.ttf",
+  "name": "Hubballi",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/16.png",
+  "text": "ಯಶೋನಿಧಿಯಾದೆ ಯಾದೊಡೇಂ"
+ },
+ {
+  "file": "Kedage-b.ttf",
+  "name": "Kedage Bold",
+  "group": "Open (added round 3)",
+  "licence": "GNU GPL",
+  "trained": true,
+  "image": "train/17.png",
+  "text": "ತುಂ"
+ },
+ {
+  "file": "Kedage-n.ttf",
+  "name": "Kedage",
+  "group": "Open (added round 3)",
+  "licence": "GNU GPL",
+  "trained": true,
+  "image": "train/18.png",
+  "text": "ವಿಕ್ರಿಯಾ ಗುಣಸಂಪನ್ನನುಮಾಗಿರ್ಪನಂ. ಇತ್ತ"
+ },
+ {
+  "file": "Kolar-Regular.otf",
+  "name": "Kolar",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/19.png",
+  "text": "ಗನ್ನಂದನಮಣಿಗೆ ಭಕ್ತಿಭರಚರಿತಮನಂ;"
+ },
+ {
+  "file": "Malige-n.ttf",
+  "name": "Mallige",
+  "group": "Open (added round 3)",
+  "licence": "GNU GPL",
+  "trained": true,
+  "image": "train/20.png",
+  "text": "ಪ್ರಜಾಪತಿ ಮಹೀಪತಿ ೮೪೭ ಮಂದಿರಮಂ ತದುರ್ವರೇ"
+ },
+ {
+  "file": "SakalBharati.ttf",
+  "name": "SakalBharati",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/21.png",
+  "text": "ಕೇಳ್ದು"
+ },
+ {
+  "file": "TiroKannada-Regular.ttf",
+  "name": "Tiro Kannada",
+  "group": "Open (added round 3)",
+  "licence": "SIL OFL 1.1",
+  "trained": true,
+  "image": "train/22.png",
+  "text": "॥ ಮಾಲೆಯ ಮೇಲೆ ತುಂಬಿಗಳ ಮಾಲೆ ತೆಱಂಬೊಳೆದಾಡೆ"
+ },
+ {
+  "file": "Chalukya-Vijayaditya.ttf",
+  "name": "Chalukya vijaydity",
+  "group": "Dynasty",
+  "licence": "not stated in the font",
+  "trained": false,
+  "image": "train/23.png",
+  "text": "ಮಹಾರಾಜಾಧಿರಾಜಪರಮೇಶ್ವರನ್ ಪರಮಭಟ್ಟಾರಕನ್ ।"
+ },
+ {
+  "file": "Gangga Marasimha.ttf",
+  "name": "GANGGA",
+  "group": "Dynasty",
+  "licence": "not stated in the font",
+  "trained": false,
+  "image": "train/24.png",
+  "text": "ದೊಡ್ಡವ್ರು ಕಪ್ಪುಧೂಳ್ತ ಉರುಬುದ್ರೊ ಆಗ"
+ },
+ {
+  "file": "Hoysala-Regular.ttf",
+  "name": "Hoysala",
+  "group": "Dynasty",
+  "licence": "not stated in the font",
+  "trained": false,
+  "image": "train/25.png",
+  "text": "ನಿನ್ನಾನಿನಿತನ್"
+ },
+ {
+  "file": "Kadamba-Kakusthavarman.ttf",
+  "name": "Kakusthavarman",
+  "group": "Dynasty",
+  "licence": "not stated in the font",
+  "trained": false,
+  "image": "train/26.png",
+  "text": "ಗಿರಿದುರ್ಗಮಂ"
+ }
+]

@@ -202,7 +202,7 @@ async function fileToCanvas(file) {
   return d;
 }
 
-let lastText = '', tessText = '', tessWorker, runId = 0;
+let lastText = '', tessText = '', tessWorker, runId = 0, ours = null, tess = null;
 const secs = t0 => ((performance.now() - t0) / 1000).toFixed(1);
 const pageConf = lines => { const n = lines.reduce((a, l) => a + l.text.length, 0); return n ? lines.reduce((a, l) => a + l.conf * l.text.length, 0) / n : 0; };
 
@@ -217,12 +217,13 @@ function showLines(el, lines) {
 }
 
 async function tesseract(canvas, mode, id) {
-  $('tess-meta').textContent = 'Loading Tesseract and its Kannada model…'; $('tess').innerHTML = ''; tessText = '';
+  $('tess-meta').textContent = 'Loading Tesseract and its Kannada model…'; $('tess').innerHTML = ''; tessText = ''; tess = null;
   try {
-    const t0 = performance.now();
+    const tl = performance.now(), fresh = !tessWorker;
     if (!tessWorker) tessWorker = await Tesseract.createWorker('kan', 1, {
       logger: m => { if (id === runId && m.status === 'recognizing text') $('tess-meta').textContent = `Reading… ${Math.round(m.progress * 100)}%`; },
     });
+    const load = fresh ? secs(tl) : null, t0 = performance.now();  // time to read, not counting the one-time model download
     await tessWorker.setParameters({ tessedit_pageseg_mode: mode === 'line' ? '7' : '3' });
     const { data } = await tessWorker.recognize(canvas, {}, { text: true, blocks: true });
     if (id !== runId) return;
@@ -231,7 +232,8 @@ async function tesseract(canvas, mode, id) {
     if (!lines.length) lines = data.text.split('\n').map(t => t.trim()).filter(Boolean).map(text => ({ text, conf: null }));
     tessText = lines.map(l => l.text).join('\n');
     showLines($('tess'), lines);
-    $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${lines.length} lines in ${secs(t0)} s, confidence ${Math.round(data.confidence ?? pageConf(lines))}%.`;
+    tess = { time: secs(t0), conf: Math.round(data.confidence ?? pageConf(lines)), n: lines.length, load };
+    $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${tess.n} lines in ${tess.time} s, confidence ${tess.conf}%.` + (load ? ` Loading it took ${load} s the first time.` : '');
     score();
   } catch (e) {
     if (id === runId) $('tess-meta').textContent = `Tesseract couldn't run: ${e.message || e}`;
@@ -241,7 +243,7 @@ async function tesseract(canvas, mode, id) {
 async function run(file) {
   if (!session) return;
   const id = ++runId, mode = document.querySelector('input[name=mode]:checked').value;
-  $('status').textContent = 'Reading the image…'; $('out').hidden = true; $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
+  $('status').textContent = 'Reading the image…'; $('out').hidden = true; ours = tess = null; $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
   try {
     const t0 = performance.now(), canvas = await fileToCanvas(file);
     const res = await ocrCanvas(canvas, mode, (i, n) => { $('status').textContent = `Reading line ${i + 1} of ${n}…`; });
@@ -254,7 +256,8 @@ async function run(file) {
     }
     lastText = res.map(r => r.text).join('\n');
     showLines($('ours'), res);
-    $('ours-meta').textContent = `${meta.name || 'Model'}: ${res.length} line${res.length === 1 ? '' : 's'} in ${secs(t0)} s, confidence ${Math.round(pageConf(res))}%.` + (res.length ? '' : ' No text lines found; try Single line.');
+    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length };
+    $('ours-meta').textContent = `${meta.name || 'Model'}: ${ours.n} line${ours.n === 1 ? '' : 's'} in ${ours.time} s, confidence ${ours.conf}%.` + (res.length ? '' : ' No text lines found; try Single line.');
     $('count').textContent = `Each line it found, beside its text (${res.length})`;
     $('status').textContent = '';
     $('out').hidden = false;
@@ -279,20 +282,41 @@ function lev(a, b) {
 }
 const cer = (hyp, ref) => 100 * lev(normText(hyp), ref) / Math.max(1, [...ref].length);
 function score() {
-  const ref = normText($('truth').value);
-  if (!ref) { $('score').innerHTML = ''; return; }
-  const cell = h => h ? `<span class="num">${cer(h, ref).toFixed(1)}%</span>` : '…';
-  $('score').innerHTML = `Characters wrong against your text (${[...ref].length} characters, lower is better): ` +
-    `Sanchaya model ${cell(lastText)} · Tesseract ${cell(tessText)}`;
+  const ref = normText($('truth').value), n = [...ref].length;
+  const row = (name, r, text) => `<tr><th>${name}</th><td>${r ? r.n : '…'}</td><td>${r ? r.time + ' s' : '…'}</td><td>${r ? r.conf + '%' : '…'}</td>` +
+    (ref ? `<td class="num">${r ? cer(text, ref).toFixed(1) + '%' : '…'}</td>` : '') + '</tr>';
+  $('score').innerHTML = `<table><tr><th></th><th>Lines</th><th>Time to read</th><th>Own confidence</th>${ref ? `<th>Characters wrong (of ${n})</th>` : ''}</tr>` +
+    row('Sanchaya model', ours, lastText) + row('Tesseract.js', tess, tessText) + '</table>' +
+    (ref ? '' : '<p class="sub">Paste the correct text above to add the characters each engine got wrong.</p>');
 }
 $('truth').addEventListener('input', () => { clearTimeout(score.t); score.t = setTimeout(score, 300); });
 window.cer = cer;
 
-$('file').addEventListener('change', e => e.target.files[0] && run(e.target.files[0]));
+$('file').addEventListener('change', e => { $('truth').value = ''; e.target.files[0] && run(e.target.files[0]); });
+$('sample').addEventListener('click', async () => {
+  const [img, txt] = await Promise.all([fetch('sample/page.jpg').then(r => r.blob()), fetch('sample/page.txt').then(r => r.text())]);
+  document.querySelector('input[name=mode][value=page]').checked = true;
+  $('truth').value = txt;  // its correct text, so both error rates show at once
+  run(new File([img], 'sample-page.jpg', { type: 'image/jpeg' }));
+});
+
+// ---------- what it was trained on ----------
+fetch('train/fonts.json').then(r => r.json()).then(fonts => {
+  const tb = $('fonts');
+  for (const f of fonts) {
+    const tr = document.createElement('tr'); if (!f.trained) tr.className = 'unused';
+    tr.innerHTML = '<td><img alt=""></td><td></td><td></td><td></td>';
+    const [a, b, c, d] = tr.children;
+    a.firstChild.src = f.image; a.firstChild.alt = 'Training line in ' + f.name; a.title = f.text;
+    b.textContent = f.name; c.textContent = f.group + (f.trained ? '' : ' (not used yet)'); d.textContent = f.licence;
+    tb.append(tr);
+  }
+  $('font-count').textContent = fonts.filter(f => f.trained).length;
+});
 const drop = $('drop');
 ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
-drop.addEventListener('drop', e => { e.preventDefault(); e.dataTransfer.files[0] && run(e.dataTransfer.files[0]); });
+drop.addEventListener('drop', e => { e.preventDefault(); $('truth').value = ''; e.dataTransfer.files[0] && run(e.dataTransfer.files[0]); });
 $('copy').addEventListener('click', () => navigator.clipboard.writeText(lastText));
 $('copy-tess').addEventListener('click', () => navigator.clipboard.writeText(tessText));
 $('save').addEventListener('click', () => {

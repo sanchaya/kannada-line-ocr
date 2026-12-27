@@ -5,6 +5,8 @@ It learns from synthetic lines: Kannada text drawn in Karnata and modern Kannada
 to look like old print (ink spread, blur, uneven paper, noise, skew, JPEG). It trains on a Mac's GPU,
 on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract on the same test lines.
 
+Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
+
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |
 |---|---|---|---|
@@ -92,5 +94,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `read_line.py` | reads line images with a checkpoint |
 | `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
 | `export_onnx.py` | writes `docs/model/model.onnx` and `model.json` (characters, step, score) for the test page |
-| `docs/` | the browser test page |
+| `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
+| `docs/` | the browser test page and the How it works page |
+| `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |
 | `setup.sh`, `train.sh`, `score.sh` | the commands above |

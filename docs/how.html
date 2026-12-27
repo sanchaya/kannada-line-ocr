@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | Kannada line OCR · Sanchaya</title>
+<link rel="icon" href="img/sanchaya-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="how">
+<header>
+  <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
+  <div>
+    <h1>How it works <span>ಕನ್ನಡ ಸಾಲು ಓದುಗ, Kannada line OCR</span></h1>
+    <p>A Kannada OCR model small enough to run in a browser tab, trained for free on GitHub Actions from fonts and texts,
+    and now a little ahead of Tesseract. <a href="./">Try it on a page</a>.</p>
+  </div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="card"><b>8.9 MB</b><span>the whole model; runs on any CPU, no GPU or server</span></div>
+    <div class="card"><b>4.27%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
+    <div class="card"><b>0</b><span>real scans used for training: every line is drawn from a font</span></div>
+    <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
+  </section>
+
+  <section class="card">
+    <h2>1. The idea</h2>
+    <p>Tesseract is the usual open OCR for Kannada. The big neural OCR systems read better but need a GPU, a cloud service or a large download.
+    <a href="https://anthara.anuragwagh.com">Anthara</a> showed that a few-megabyte model can read Hindi, Marathi and English on a CPU.
+    Could Kannada get the same, built only from what Sanchaya already has: its fonts, its classical Kannada texts, and free compute?</p>
+    <p>Sanchaya's font collection includes the <b>Karnata revival fonts</b>, digital copies of 19th-century mission-press type.
+    No other OCR training set has them, and they are how this model can later learn the old books in Servants Of Knowledge's scans.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Teaching it with drawn lines</h2>
+    <p>Real scans with exact transcriptions are scarce, but fonts and text are plentiful. So a script makes every training example, and the label can never be wrong.</p>
+    <div class="flow">
+      <div class="step"><i>1</i><b>Take a few words</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>from Sanchaya's classical-kannada texts</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><i>2</i><b>Draw them in a font</b><img src="how/clean.png" alt="The words drawn cleanly in the Karnata German Mission Press font"><small>23 fonts, random size and spacing</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><i>3</i><b>Roughen like old print</b><img src="how/rough.png" alt="The same line blurred, darkened and noisy"><small>ink spread, blur, paper tone, noise, skew, JPEG</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><i>4</i><b>Learn line to text</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>the model's answer is checked against the words</small></div>
+    </div>
+    <p>A new line is drawn for every step of training, so the model never sees the same line twice. Round 2 saw 446,848 of them.
+    Some of the lines, one per font:</p>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Inside the model</h2>
+    <p>A CRNN with CTC: a standard design for reading a line of text, kept small. About 2.2 million numbers in all.</p>
+    <div class="arch">
+      <div class="layer in"><b>A text line</b><span>40 pixels high, any width</span></div>
+      <div class="layer cnn"><b>6 convolution blocks</b><span>find strokes and letter shapes; squeeze the height to 1, so each column covers 4 pixels</span></div>
+      <div class="layer rnn"><b>2 two-way LSTM layers</b><span>read the columns left to right and right to left, so a vowel sign is read with its consonant</span></div>
+      <div class="layer out"><b>195 symbols per column</b><span>Kannada letters and signs, digits, punctuation, Latin, and "nothing here"</span></div>
+      <div class="layer ctc"><b>CTC reading</b><span>keep the best symbol per column, merge repeats, drop the blanks: <span lang="kn" class="kn">ಕ ಕ – ನ ್ ್ ನ → ಕನ್ನ</span></span></div>
+    </div>
+    <p class="sub">Working in Unicode code points means vowel signs, viramas and subscript consonants come out in the right order with no extra rules.
+    Confidence is the probability the model gave each character it chose, averaged over the line.</p>
+  </section>
+
+  <section class="card twocol">
+    <div>
+      <h2>4. Finding the lines</h2>
+      <p>A whole page is cut into lines first, with simple image arithmetic and no learning:</p>
+      <ol class="steps">
+        <li>Turn the page black and white.</li>
+        <li>Try angles from −5° to 5° and keep the one where the rows of ink line up best.</li>
+        <li>Count the ink in every row; rows with ink make bands.</li>
+        <li>Join thin bands (vowel signs and subscripts that stand apart) to the nearest line; split bands twice as tall as a line.</li>
+        <li>Crop each band to its ink and read it.</li>
+      </ol>
+      <p class="sub">The same code runs in Python on a Mac and in JavaScript on the test page. It handles one column of text; two columns or tables need cropping first.</p>
+    </div>
+    <figure><img src="how/lines.jpg" alt="A sample page with a box drawn around each of its 22 lines"><figcaption>The sample page, straightened by 0.75°, with the 22 lines it found.</figcaption></figure>
+  </section>
+
+  <section class="card">
+    <h2>5. How it compares</h2>
+    <p>Characters wrong on the same 16 pages of the <a href="https://github.com/MILE-IISc/Kannada-OCR-test-images-with-ground-truth">MILE-IISc Kannada benchmark</a>,
+    each line read on its own. Shorter is better. The test pages are never used for training.</p>
+    <div class="bars">
+      <div class="bar-row"><span>IndicPhotoOCR</span><div class="track"><div class="fill other" style="width:100%"></div></div><b>41%</b></div>
+      <div class="bar-row"><span>Glyph matching (our first try, 8 pages)</span><div class="track"><div class="fill other" style="width:46.6%"></div></div><b>19.1%</b></div>
+      <div class="bar-row"><span>Our model, round 1</span><div class="track"><div class="fill ours light" style="width:27.1%"></div></div><b>11.1%</b></div>
+      <div class="bar-row"><span>EasyOCR</span><div class="track"><div class="fill other" style="width:17.1%"></div></div><b>7.0%</b></div>
+      <div class="bar-row"><span>Tesseract 5, best Kannada model</span><div class="track"><div class="fill tess" style="width:11.6%"></div></div><b>4.75%</b></div>
+      <div class="bar-row"><span>Our model, round 2</span><div class="track"><div class="fill ours" style="width:10.4%"></div></div><b>4.27%</b></div>
+    </div>
+    <p class="sub">Tesseract scored 4.6% on one machine and 4.75% on GitHub's; the 4.75% is from the same run as round 2.
+    Reading whole pages, round 2 gets 4.6% wrong on the 14 fully transcribed pages, against Tesseract's 5.6%.</p>
+  </section>
+
+  <section class="card">
+    <h2>6. The story so far</h2>
+    <ol class="timeline">
+      <li><b>Measure first</b>Tesseract, EasyOCR and IndicPhotoOCR scored on 16 MILE pages. Tesseract's 4.6% is the bar.</li>
+      <li><b>Glyph matching: did not work</b>Matching ink blobs against glyphs drawn from fonts got 19.1%, against Tesseract's 8.2% on the same pages. Kannada letters touch, overlap and break differently in every scan, so blobs don't line up with letters.</li>
+      <li><b>Round 1: 50 minutes on a CPU</b>The CRNN learns from 110,624 drawn lines: 11.1%.</li>
+      <li><b>Round 2: 320 minutes on GitHub Actions</b>446,848 lines: 4.27%, ahead of Tesseract's 4.75%. The test page goes live.</li>
+      <li><b>Whole pages</b>The line finder reads full pages, in the browser and on a Mac.</li>
+      <li class="now"><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Training now.</li>
+    </ol>
+  </section>
+
+  <section class="card twocol">
+    <div>
+      <h2>Good</h2>
+      <ul class="pc good">
+        <li>Small: runs on any CPU and in a browser tab.</li>
+        <li>Already a little better than Tesseract on modern print.</li>
+        <li>Training is free on a public repository, and every run is logged with its score.</li>
+        <li>Training data never runs out and has no copyright or privacy issues.</li>
+        <li>A new typeface is one font file in a folder.</li>
+        <li>About 1,000 lines of plain Python and JavaScript.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Not yet</h2>
+      <ul class="pc bad">
+        <li>It has never seen a real scan: no bleed-through, torn edges, curved pages or faded ink.</li>
+        <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
+        <li>One column of text only.</li>
+        <li>No dictionary: it reads letter by letter.</li>
+        <li>Its confidence and Tesseract's are worked out differently, so compare error rates instead.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>What next</h2>
+    <ol class="steps">
+      <li><b>Real scans:</b> fine-tune on checked line crops from Servants Of Knowledge's scans.</li>
+      <li><b>Old print:</b> score on 19th-century mission-press pages, the case the Karnata revival fonts are for.</li>
+      <li><b>Better line finding:</b> two columns, tables and headings.</li>
+      <li><b>A word corrector</b> from the classical-kannada word list, and word error rates too.</li>
+      <li><b>A bigger model if this one stops improving:</b> PaddleOCR's 5 MB Kannada recogniser tuned on the same lines, about 40 to 60 GPU hours.</li>
+    </ol>
+    <p>The full write-up, with every number and decision: <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">WRITEUP.md</a>.
+    Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.</p>
+  </section>
+</main>
+
+<footer><a href="./">Back to the test page</a></footer>
+<script>
+fetch('train/fonts.json').then(r => r.json()).then(fonts => {
+  for (const f of fonts.filter(f => f.trained)) {
+    const fig = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption');
+    img.src = f.image; img.alt = 'Training line in ' + f.name; img.title = f.text; cap.textContent = f.name;
+    fig.append(img, cap); document.getElementById('wall').append(fig);
+  }
+});
+</script>
+</body>
+</html>

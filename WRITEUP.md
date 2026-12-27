@@ -1,0 +1,173 @@
+# Kannada line OCR: how it was built
+
+A small Kannada OCR model that runs on an ordinary CPU, trained for free on GitHub Actions, and tested side by side
+with Tesseract in the browser. This is the record of what was tried, what worked, and what is next.
+
+- Test page: https://sanchaya.github.io/kannada-line-ocr/
+- Visual version of this write-up: https://sanchaya.github.io/kannada-line-ocr/how.html
+
+## 1. The idea
+
+Tesseract is the usual open OCR for Kannada, and its best Kannada model gets about 4.6% of characters wrong on
+clean modern print. The big neural OCR systems do better but need a GPU, a cloud service or a large download.
+
+[Anthara](https://anthara.anuragwagh.com) showed that a few-megabyte model can read Hindi, Marathi and English on a CPU and
+compare well against Tesseract. The question here was whether the same is possible for Kannada, using only things
+Sanchaya already has:
+
+- **Fonts:** Sanchaya's collection at fonts.sanchaya.net, including the Karnata revival fonts of 19th-century
+  mission-press type, which no other OCR training set has.
+- **Text:** Sanchaya's classical-kannada collection of texts (CC BY-SA 4.0).
+- **Compute:** GitHub Actions, free for public repositories, and a MacBook's GPU.
+
+The goal is a model that is small enough to run in a browser, beats Tesseract on modern print, and can later be taught
+the old printing styles in Servants Of Knowledge's scans.
+
+## 2. Measuring first
+
+Before building anything, existing Kannada OCR was scored on the same pages.
+
+**Test set:** 16 pages from the [MILE-IISc Kannada OCR benchmark](https://github.com/MILE-IISc/Kannada-OCR-test-images-with-ground-truth)
+(`pages.txt`), 300 dpi scans with word-level ground truth: modern books, Halegannada verse, letterpress pages,
+broken and merged characters. They are used only for scoring, never for training.
+
+**Measure:** character error rate (CER): edits needed to turn the output into the correct text, divided by the length of
+the correct text. Lower is better. "Line CER" reads each ground-truth line crop separately, which tests the recogniser alone.
+"Page CER" reads the whole page, which also tests line finding.
+
+| Engine | Line CER | Page CER | Notes |
+|---|---|---|---|
+| Tesseract 5, `tessdata_best` kan | **4.6%** | 5.9% (5.6% on 14 fully transcribed pages) | the bar to beat |
+| Tesseract 5, `tessdata_fast` kan | 4.8% | 6.0% | |
+| EasyOCR, Kannada | 7.0% | | 16 pages in 4 batches |
+| IndicPhotoOCR (PARSeq) | 41% | | made for photos of signs, not book pages |
+| Glyph matching against fonts (our experiment) | 19.1% | | 8 pages, Tesseract 8.2% on the same |
+
+PaddleOCR's Kannada model and IIIT-H's CRNN could not be scored here: their model files are hosted on sites this
+build machine cannot reach.
+
+## 3. First experiment: glyph matching (did not work)
+
+The first idea was CPU-only pattern matching with no neural network: cut each line into connected components (ink
+blobs), match each blob (or group of 1 to 3 blobs) against glyphs rendered from Kannada fonts, and rebuild the Unicode
+text from the best matches. As a by-product, the fonts that match best would identify the typeface.
+
+On 8 MILE pages it got **19.1%** CER (18.2% with adaptation to the page) against Tesseract's 8.2% on the same pages.
+On clean renders of known text it identified the font 17 times out of 17, but on real scans it voted "Gubbi" almost
+every time, so it was not a real typeface identifier either.
+
+Why it fell short: Kannada letters are built from a consonant, vowel signs and subscript consonants that touch,
+overlap or break apart differently in every typeface and every scan. Blob boundaries do not line up with characters,
+and rendered font glyphs do not look like worn metal type. A model that learns from whole lines handles both.
+The code is kept in the `kannada-glyph-match` package for font identification work.
+
+## 4. The concept: learn from drawn lines
+
+Real scans with exact transcriptions are scarce. Fonts and text are plentiful. So every training example is made by
+a script (`synth.py`):
+
+1. Take 1 to 8 words from the classical-kannada texts, sometimes with a number, a date or an English word mixed in.
+2. Pick a font that has every character needed and draw the words at a random size (28 to 56 px), with uneven word gaps
+   like justified print.
+3. Roughen it like old print: thicker or thinner ink, blur, uneven paper tone, noise, specks, a slight skew, JPEG damage.
+4. Scale to 40 px high. The label is the exact Unicode text (NFC), so it can never be wrong.
+
+An endless supply of such lines is drawn while training, so the model never sees the same line twice.
+
+## 5. Architecture
+
+**Recogniser (`train.py`):** a CRNN with CTC, about 2.2 million parameters (8.9 MB as ONNX).
+
+- Input: one text line, 40 px high, any width (up to 1200 px).
+- 6 convolution blocks shrink the height from 40 to 1 and the width by 4, so each output column covers 4 pixels.
+- 2 bidirectional LSTM layers (192 units each way) read the columns left to right and right to left.
+- A linear layer gives, for each column, a score for each of 195 symbols: the Kannada Unicode block, ASCII, dandas,
+  quotes and dashes, plus a "blank".
+- CTC loss trains it without knowing where each character sits in the line. Reading is greedy: take the best symbol
+  per column, merge repeats, drop blanks. Working in Unicode code points means vowel signs, viramas and subscripts come out
+  in the right order with no extra rules.
+- Confidence: for each character it outputs, the probability the model gave it; a line's confidence is the average.
+
+**Line finder (`read_page.py`, and the same code in `docs/app.js`):** classical row-profile segmentation, no learning.
+
+1. Otsu threshold to black and white.
+2. Straighten: try angles from -5 to 5 degrees and keep the one whose row ink profile is sharpest.
+3. Drop page-edge columns that are mostly ink (binding shadows).
+4. Rows with ink form bands; tiny gaps are closed; bands much thinner than the median (vowel signs and subscripts
+   that stand apart) are joined to the nearest line; bands much taller than the median are split at their thinnest rows.
+5. Each band is cropped to its ink, padded, and sent to the recogniser.
+
+It handles one column of text. Two-column pages and tables need cropping first.
+
+**Training (`.github/workflows/train.yml`):** a manual GitHub Actions workflow on a free 4-core Linux runner. It runs
+for up to 320 minutes, resumes from the checkpoint kept in the repo's `model` release, scores the result on the 16 test
+pages beside Tesseract, and saves the new checkpoint, score and history back to that release. The same scripts run on a
+Mac (`setup.sh`, `train.sh`, `score.sh`) and use its GPU through PyTorch MPS.
+
+**Browser test page (`docs/`):** the model is exported to ONNX (`export_onnx.py`, checked against PyTorch to 1e-5) and
+run with ONNX Runtime Web. Tesseract.js runs Tesseract's Kannada model beside it. Everything runs in the visitor's
+browser; no image is uploaded anywhere.
+
+## 6. Results so far
+
+| Round | Training | Lines seen | Line CER | Tesseract on the same machine |
+|---|---|---|---|---|
+| 1 | 50 minutes on a CPU, Karnata + modern fonts | 110,624 | 11.1% | 4.6% |
+| 2 | 320 minutes on GitHub Actions | 446,848 | **4.27%** | 4.75% |
+| 3 | 320 more minutes, 9 more open fonts (running) | | | |
+
+Round 2 is the first time the small model beat Tesseract on these pages. Reading whole pages with the line finder,
+round 2 gets 4.6% of characters wrong on the 14 fully transcribed pages, against Tesseract's 5.6% on the same pages.
+In the browser on one CPU thread it reads a 30-line page in about 3 to 4 seconds, close to Tesseract.js.
+
+Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
+
+- Karnata revival: Karnata F Kittel, Karnata Bandipur, Karnata GTN (regular and bold), Karnata German Mission Press,
+  Karnata Wesleyan Mission Press.
+- Modern: Noto Sans Kannada and Noto Serif Kannada (regular and bold), Lohit Kannada, Gubbi, Navilu.
+- Open, added in round 3: Anek Kannada, Badami, Hind Mysuru, Hubballi, Kedage (regular and bold), Kolar, Mallige,
+  Sakal Bharati, Tiro Kannada.
+- Not used yet: the dynasty fonts (Kadamba, Chalukya, Hoysala, Ganga), whose licence is not stated in the font files,
+  and which imitate inscriptions rather than printed books.
+
+Fonts on fonts.sanchaya.net that were left out of round 3: proprietary or "free for use" fonts without an open licence
+(Akshara Type Studio, Ek, Baraha, Lava, Kohinoor, November, October, Sama, Sandur, Shreelipi, Nirmala UI, Tunga, Raavi,
+KPRao, Prakashak, Murty (non-commercial), Sriraju (licence unknown), Ellara (all rights reserved)); Sampige (OFL on the
+site, "all rights reserved" in the font file); the Nudi and Praja files, which are pre-Unicode ASCII fonts; Devama (no
+Kannada characters mapped); Benne, Kaveri and Nanni, which drew some conjuncts wrongly with this rendering engine; and
+display, pixel and handwriting styles that books are not printed in.
+
+## 7. Pros
+
+- Small: 8.9 MB, runs on any CPU and in a browser tab, no GPU and no server.
+- Already slightly better than Tesseract's best Kannada model on modern print.
+- Training costs nothing on a public repository, and every run is logged with its score.
+- The training data has no copyright or privacy issues and never runs out: text and fonts in, lines out.
+- Adding a typeface is copying a font file into a folder. This is how the Karnata revival fonts can teach it 19th-century
+  mission-press type that no other OCR has seen.
+- Every part is plain and inspectable: about 1,000 lines of Python and JavaScript.
+
+## 8. Cons and limits
+
+- It has never seen a real scan. Drawn lines miss real damage: bleed-through, torn edges, curved pages, faded ink.
+- The scores come from 16 test pages, about 480 lines. That is enough to compare engines, not to promise a number on
+  other books.
+- The line finder is a simple profile method: one column only, and it can merge lines on tightly set or tilted pages.
+- Its own confidence (around 96%) is not comparable with Tesseract's (80 to 90%); the two are computed differently.
+  Compare error rates against correct text instead.
+- The sample page on the test page is drawn from a training font, so it flatters this model.
+- Greedy reading with no dictionary or language model: a word-level corrector could fix many of the remaining errors.
+- A GitHub Actions job stops at 6 hours, so long training takes several manual runs.
+
+## 9. What next
+
+1. **Real scans:** fine-tune on line crops from Servants Of Knowledge's scans with checked transcriptions (from
+   TrainOCR work or proofread Internet Archive OCR). Even a few thousand real lines usually help a model trained only on
+   drawn lines.
+2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
+   add a matching test set.
+3. **Better line finding:** handle two columns, tables and headings, or train a small line detector.
+4. **A word corrector:** use the classical-kannada word list to fix likely misreadings, and report word error rate too.
+5. **Bigger model if needed:** the plan written earlier recommends tuning PaddleOCR's 5 MB mobile Kannada recogniser on the
+   same drawn lines plus SOK scans, about 40 to 60 GPU hours, if this small model stops improving.
+6. **Dynasty fonts:** a separate model for inscription-style text, once their licence is clear.

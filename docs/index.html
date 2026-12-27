@@ -14,7 +14,7 @@
   <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
   <div>
     <h1>ಕನ್ನಡ ಸಾಲು ಓದುಗ <span>Kannada line OCR test</span></h1>
-    <p>Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
+    <p><a href="how.html">How it works</a>. Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
   </div>
 </header>
 
@@ -31,6 +31,7 @@
       <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
       <label><input type="radio" name="mode" value="line"> Single line</label>
     </div>
+    <p><button id="sample">Try a sample page</button> <small class="sub">A page drawn from our fonts with classical Kannada text, so it is not a real scan. It is drawn in a training font, so it flatters our model; the MILE test pages carry no licence to show here.</small></p>
     <p id="status"></p>
   </section>
 
@@ -50,7 +51,7 @@
     <div class="card" id="rate">
       <label for="truth"><strong>Check the reading:</strong> paste the correct text of this page to see how many characters each engine got wrong.</label>
       <textarea id="truth" rows="4" lang="kn" placeholder="ಸರಿಯಾದ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ / paste the correct text here"></textarea>
-      <p id="score"></p>
+      <div id="score"></div>
       <p class="sub">The percentage beside each line is that engine's own confidence. The two engines measure confidence differently, so compare their error rates on pasted text, not their confidences. Lines under 80% are marked.</p>
     </div>
     <details class="card" id="linebox">
@@ -58,10 +59,20 @@
       <ol id="lines"></ol>
     </details>
   </section>
+
+  <section class="card" id="training">
+    <h2>What the model learned from</h2>
+    <p>It has never seen a real scan. Every training line is drawn by a script: a few words of classical Kannada text from
+    <a href="https://github.com/sanchaya/classical-kannada">Sanchaya's classical-kannada collection</a> (CC BY-SA 4.0), set in one of these
+    <span id="font-count"></span> fonts at a random size, then roughened like old print (ink spread, blur, uneven paper, noise, slight skew, JPEG).
+    Each row shows one such line, exactly as the model sees it; hover for its text.</p>
+    <div class="scroll"><table><thead><tr><th>Training line</th><th>Font</th><th>Group</th><th>Licence</th></tr></thead><tbody id="fonts"></tbody></table></div>
+    <p class="sub">Fonts from Sanchaya's collection at fonts.sanchaya.net. Read <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">how it was built</a>.</p>
+  </section>
 </main>
 
 <footer>
-  A small CRNN line reader trained on lines drawn in the Karnata revival and modern Kannada fonts.
+  A small CRNN line reader trained on lines drawn in Kannada fonts. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">How it was built</a>.
   Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.
   Score on the <a href="https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth">MILE-IISc test pages</a>.
   The page finder handles one column of text; for two columns, crop each column first.
