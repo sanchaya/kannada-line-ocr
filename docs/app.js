@@ -413,7 +413,7 @@ async function pdfCanvas(file, n) {
 }
 async function fileToCanvas(file, n = 1) {
   if (isPDF(file)) return pdfCanvas(file, n);
-  $('pdf-pick').hidden = true;
+  if ($('pdf-pick')) $('pdf-pick').hidden = true;
   const c = document.createElement('canvas');
   if (/\.tiff?$/i.test(file.name) || file.type === 'image/tiff') {
     const buf = await file.arrayBuffer(), ifd = UTIF.decode(buf)[0];
@@ -454,10 +454,15 @@ function showLines(el, lines) {
 }
 
 // ---------- the image being read, with its line boxes ----------
+// The test page has the viewer with its divider; inscriptions.html shares this script with a plain viewer.
+const STUDIO = !!$('view-text');
 function showImage(canvas, title) {
   const fig = $('view-fig'), svg = $('view-boxes'), vb = `0 0 ${canvas.width} ${canvas.height}`;
   fig.querySelector('canvas')?.remove(); fig.prepend(canvas);
-  svg.setAttribute('viewBox', vb); svg.innerHTML = ''; $('view-text').setAttribute('viewBox', vb); $('view-text').innerHTML = '';
+  svg.setAttribute('viewBox', vb); svg.innerHTML = '';
+  $('view').hidden = false;
+  if (!STUDIO) return;
+  $('view-text').setAttribute('viewBox', vb); $('view-text').innerHTML = '';
   fig.style.setProperty('--aspect', canvas.width / canvas.height);  // fit the whole page on screen unless zoomed
   const was = $('view').classList.contains('empty');
   $('view').classList.remove('empty'); $('who').hidden = $('zoom').hidden = false;
@@ -468,7 +473,7 @@ function showImage(canvas, title) {
 // the text read from each line, drawn over the page where that line is, so the divider can wipe between the two
 function drawText() {
   const svg = $('view-text'), ns = 'http://www.w3.org/2000/svg', canvas = ours?.canvas;
-  if (!canvas) return;
+  if (!canvas || !STUDIO) return;
   const who = document.querySelector('input[name=who]:checked').value, lines = who === 'tess' && tess ? tess.lines : ours.res;
   svg.innerHTML = `<rect width="${canvas.width}" height="${canvas.height}" fill="#fff"/>`;
   lines.forEach((l, i) => {
@@ -536,7 +541,7 @@ async function tesseract(canvas, mode, id) {
     tessText = lines.map(l => l.text).join('\n');
     showLines($('tess'), lines);
     tess = { time: secs(t0), conf: Math.round(data.confidence ?? pageConf(lines)), n: lines.length, load, lines };
-    document.querySelector('input[name=who][value=tess]').disabled = !lines.some(l => l.box);
+    if (STUDIO) document.querySelector('input[name=who][value=tess]').disabled = !lines.some(l => l.box);
     summary();
     $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${tess.n} lines in ${tess.time} s, confidence ${tess.conf}%.` + (load ? ` Loading it took ${load} s the first time.` : '');
     score();
@@ -548,6 +553,7 @@ async function tesseract(canvas, mode, id) {
 const MAX_MB = 25;
 let pageNo = 1, pageTitle = '';
 function summary() {
+  if (!STUDIO) return;
   if (!ours) { $('summary').hidden = true; return; }
   const ms = n => Math.round(n * 1000).toLocaleString('en-IN') + ' ms';
   $('summary').hidden = false;
@@ -616,7 +622,7 @@ $('truth').addEventListener('input', () => { clearTimeout(score.t); score.t = se
 window.cer = cer;
 
 $('file').addEventListener('change', e => { $('truth').value = ''; e.target.files[0] && run(e.target.files[0]); });
-$('pdf-page').addEventListener('change', e => { $('truth').value = ''; pdfFile && run(pdfFile, +e.target.value); });
+if (STUDIO) $('pdf-page').addEventListener('change', e => { $('truth').value = ''; pdfFile && run(pdfFile, +e.target.value); });
 
 // ---------- examples: each with its checked text, so both error rates show at once ----------
 const EXAMPLES = [
@@ -625,7 +631,7 @@ const EXAMPLES = [
   { name: 'konkani', title: 'Konkani prose, open book', tags: ['Konkani', 'Two pages'] },
   { name: 'page', title: 'Classical Kannada, drawn from our fonts', tags: ['Kannada', 'Not a scan'] },
 ];
-for (const ex of EXAMPLES) {
+if (STUDIO) for (const ex of EXAMPLES) {
   const li = document.createElement('li'), b = document.createElement('button');
   b.className = 'example'; b.type = 'button';
   b.innerHTML = `<img src="sample/thumbs/${ex.name}.jpg" alt=""><span><b></b><small></small></span>`;
@@ -639,7 +645,7 @@ for (const ex of EXAMPLES) {
   });
   li.append(b); $('examples').append(li);
 }
-{  // palm leaves and stone need their own reader
+if (STUDIO) {  // palm leaves and stone need their own reader
   const li = document.createElement('li');
   li.innerHTML = '<a class="example" href="inscriptions.html"><img src="sample/thumbs/leaf-real.jpg" alt=""><span><b>Palm leaves and inscriptions</b><small>On their own page, with their own model</small></span></a>';
   $('examples').append(li);
@@ -647,6 +653,7 @@ for (const ex of EXAMPLES) {
 
 // ---------- the divider between the scan and its text ----------
 function setSplit(p) { p = Math.max(0, Math.min(100, p)); $('view-fig').style.setProperty('--split', p + '%'); $('split').value = p; }
+if (STUDIO) {
 $('split').addEventListener('input', e => setSplit(+e.target.value));
 $('grip').addEventListener('pointerdown', e => {
   e.preventDefault(); $('grip').setPointerCapture(e.pointerId);
@@ -656,6 +663,7 @@ $('grip').addEventListener('pointerdown', e => {
 });
 document.querySelectorAll('input[name=who]').forEach(r => r.addEventListener('change', drawText));
 $('zoom').addEventListener('click', () => { const z = $('view').classList.toggle('zoomed'); $('zoom').textContent = z ? 'Fit page' : 'Full width'; });
+}
 
 // ---------- what it was trained on ----------
 fetch('train/fonts.json').then(r => r.json()).then(fonts => {

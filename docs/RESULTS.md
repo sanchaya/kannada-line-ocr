@@ -1,0 +1,67 @@
+# Results
+
+Every score so far, newest first, with its date. Character error rate (CER) is the share of characters read wrong:
+lower is better. The [model card](MODEL.md) explains the model; the [training guide](TRAINING.md) shows how to
+score a model yourself.
+
+## Printed pages: the 16 MILE-IISc test pages
+
+The main test: 477 lines on 16 pages of the
+[MILE-IISc Kannada OCR benchmark](https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth), never used
+for training.
+
+| reader | CER | with the letter model | scored |
+|---|---|---|---|
+| **This model, round 2** | **4.27%** | **3.50%** | Dec 27, 2026 |
+| Tesseract 5, best Kannada model | 4.75% | | Dec 27, 2026 |
+| EasyOCR | 7.0% | | Dec 27, 2026 |
+| This model, round 1 (50 minutes on one computer) | 11.1% | | Dec 27, 2026 |
+| Glyph matching against fonts (8 pages) | 19.1% | | Dec 27, 2026 |
+| IndicPhotoOCR | 41% | | Dec 27, 2026 |
+
+![Scores on the 16 test pages](how/scores.svg)
+
+## Other printed sets
+
+Round 2, scored on Dec 28, 2026.
+
+| test set | lines | this model | with the letter model | Tesseract |
+|---|---|---|---|---|
+| the 16 test pages read whole, line finder included | 14 pages | **4.6%** | | 5.6% |
+| 234 other pages of MILE's main Kannada set | 7,795 | 5.42% | 4.48% | **3.93%** |
+| Sanskrit in Kannada script | 155 | 7.22% | 6.97% | **6.41%** |
+| Tulu | 345 | 2.84% | 4.01% | **2.52%** |
+| Konkani | 196 | **5.13%** | 5.47% | 6.14% |
+
+On the wider set of 234 pages Tesseract is still ahead: the 16 test pages flatter this model. A 30-minute trial on
+Dec 28 that mixed in real scanned lines took the 16 pages to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to
+3.39%, ahead of Tesseract on all four. The runs now training include those lines.
+
+## Inscriptions and palm leaves
+
+The experimental inscription model on the [inscriptions page](https://sanchaya.github.io/kannada-line-ocr/inscriptions.html),
+scored on Dec 28, 2026. Spaces are ignored. Most of these tests are drawn lines, not real photos; real photos with
+checked readings are still being gathered.
+
+| test | inscription model | print model | Tesseract |
+|---|---|---|---|
+| 90 drawn Halmidi lines (stone, leaf, rubbing), restored | **29.6%** | 49.4% | 60.1% |
+| the same, not restored | 53.2% | 57.9% | 61.1% |
+| published Halmidi hand copy, 15 lines, restored | 81.9% | 90.6% | 89.3% |
+| photo of the Halmidi stone, restored | 87.0% | 84.4% | 91.3% |
+
+Real stones and leaves are still mostly read wrong. The full notes are in [HERITAGE.md](../HERITAGE.md).
+
+## Training runs
+
+Each run on GitHub Actions trains for up to 320 minutes on a free computer and carries on from the run before.
+
+| run | network | finished | steps | lines seen | CER on the 16 pages |
+|---|---|---|---|---|---|
+| round 1 | LSTM | Dec 27, 2026 | | | 11.1% |
+| round 2 | LSTM | Dec 27, 2026 | 13,964 | 446,848 | 4.27% |
+| round 3 (more fonts) | LSTM | training, ends about 9:30 AM IST Dec 28 | | | |
+| transformer, first short run | transformer | Dec 28, 2026 | 1,745 | 55,840 | 9.18% |
+| transformer, full run | transformer | training, ends about 1 PM IST Dec 28 | | | |
+
+The live runs are on the repo's [Actions page](https://github.com/sanchaya/kannada-line-ocr/actions).

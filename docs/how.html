@@ -8,14 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js" defer></script>
 </head>
 <body class="how">
 <header>
-  <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
   <div>
     <h1>How it works <span>ಕನ್ನಡ ಸಾಲು ಓದುಗ, Kannada line OCR</span></h1>
     <p>A Kannada OCR model small enough to run in a browser tab, trained for free on GitHub Actions from fonts and texts,
-    and now a little ahead of Tesseract. <a href="./">Try it on a page</a> · <a href="model.html">Model card</a> · <a href="training.html">Training guide</a>.</p>
+    and now a little ahead of Tesseract. <a href="./">Try it on a page</a>.</p>
   </div>
 </header>
 
@@ -208,7 +208,7 @@
   </section>
 </main>
 
-<footer><a href="./">Back to the test page</a></footer>
+<footer></footer>
 <script>
 fetch('train/fonts.json').then(r => r.json()).then(fonts => {
   for (const f of fonts.filter(f => f.trained)) {

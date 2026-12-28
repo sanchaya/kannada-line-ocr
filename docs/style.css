@@ -205,3 +205,26 @@ button.quiet { background: #fff; color: var(--b); border: 1px solid var(--line);
 .compare td:nth-child(4), .compare thead th:nth-child(4) { background: #fcf6fa; font-weight: 600; }
 #ai .scroll { overflow-x: auto; }
 .doc th, .doc td, .compare th, .compare td { overflow-wrap: normal; min-width: 6.5em; }  /* whole words; a wide table scrolls in its box */
+
+/* The site menu (nav.js) and the page header under it: the same on every page */
+nav.site { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: .5rem max(1rem, calc((100% - 1100px) / 2 + 1rem)); background: #fff; border-bottom: 1px solid var(--line); }
+nav.site .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--b); font-weight: 600; margin-right: auto; }
+nav.site .brand img { height: 34px; display: block; }
+nav.site ul { list-style: none; display: flex; flex-wrap: wrap; gap: .15rem; margin: 0; padding: 0; }
+nav.site ul a { display: block; padding: .4rem .65rem; border-radius: 6px; text-decoration: none; color: var(--ink); font-size: .95rem; }
+nav.site ul a:hover { background: #f5f3f8; }
+nav.site ul a[aria-current="page"] { color: var(--a); background: #fcf6fa; font-weight: 600; }
+nav.site .menu-btn { display: none; background: #fff; color: var(--b); border: 1px solid var(--line); }
+header { padding: 1.25rem max(1rem, calc((100% - 1100px) / 2 + 1rem)); }
+header > div { max-width: 75ch; }
+footer { border-top: 1px solid var(--line); padding-top: 1rem; }
+footer p { margin: 0 0 .5rem; }
+footer .page-note { color: var(--ink); }
+@media (max-width: 900px) {
+  nav.site .menu-btn { display: block; }
+  nav.site ul { display: none; flex-direction: column; width: 100%; padding-bottom: .25rem; }
+  nav.site.open ul { display: flex; }
+  nav.site ul a { padding: .6rem .5rem; }
+}
+main a { overflow-wrap: anywhere; }  /* a long link never widens a phone page */

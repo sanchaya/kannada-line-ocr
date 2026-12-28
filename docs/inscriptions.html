@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js" defer></script>
 <style>
   .hal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
   .hal-grid figure { margin: 0; }
@@ -20,10 +21,9 @@
 </head>
 <body>
 <header>
-  <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
   <div>
     <h1>ಶಾಸನ ಮತ್ತು ತಾಳೆಗರಿ ಓದುಗ <span>Inscriptions and palm leaves</span></h1>
-    <p><a href="index.html">Printed pages</a> · <a href="how.html">How it works</a>. Upload a photo of a stone inscription, a rubbing (estampage) or a palm leaf. It is first restored to black letters on white, then read by Sanchaya's inscription model and by Tesseract, side by side. Everything runs in your browser, so the photo never leaves your computer.</p>
+    <p>Upload a photo of a stone inscription, a rubbing (estampage) or a palm leaf. It is first restored to black letters on white, then read by Sanchaya's inscription model and by Tesseract, side by side. Everything runs in your browser, so the photo never leaves your computer.</p>
   </div>
 </header>
 
@@ -174,12 +174,7 @@
   </section>
 </main>
 
-<footer>
-  A small CRNN line reader trained on lines drawn in Kannada fonts. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">How it was built</a>.
-  Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.
-  Score on the <a href="https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth">MILE-IISc test pages</a>.
-  The page finder handles one column of text; for two columns, crop each column first.
-</footer>
+<footer><p class="page-note">The page finder handles one column of text; for two columns, crop each column first.</p></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>

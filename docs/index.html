@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js" defer></script>
 </head>
 <body>
 <header>
-  <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
   <div>
     <h1>ಕನ್ನಡ ಸಾಲು ಓದುಗ <span>Kannada line OCR test</span></h1>
-    <p><a href="how.html">How it works</a> · <a href="model.html">Model card</a> · <a href="training.html">Training guide</a>. Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
+    <p>Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
   </div>
 </header>
 
@@ -107,12 +107,7 @@
   </section>
 </main>
 
-<footer>
-  A small CRNN line reader trained on lines drawn in Kannada fonts. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">How it was built</a>.
-  Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.
-  Score on the <a href="https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth">MILE-IISc test pages</a>.
-  The page finder removes frames and pictures and splits two columns; turn off Find columns if a page of verse is read out of order.
-</footer>
+<footer><p class="page-note">The page finder removes frames and pictures and splits two columns; turn off Find columns if a page of verse is read out of order.</p></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
