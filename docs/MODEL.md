@@ -92,6 +92,11 @@ the LSTM's 14.9% (7.8% against 13.3% with the letter model), so it is now traine
 5. **Word check:** every word is looked up in three word lists (Kittel's headwords from classicalkannada.org, words
    from the classical texts, and V. Krishna's Alar dictionary) with classicalkannada.org's own method; words in none
    are underlined to check first.
+   Correcting words from the lists automatically was tried on round 4 and left off. On the 16 test pages, 208 of the
+   271 wrong words still pass the lookup (it accepts any word whose stem is listed), and 142 of the 205 underlined
+   words are right. Changing an unsure underlined word to the one list word a letter away changed 5 words: 2 for the
+   better, 1 for the worse (2.29% to 2.285%). Choosing among nearby list words by the network's own score did no
+   better than 2.27%, and only with settings picked on those same pages.
 
 **Pages:** the test page and `read_page.py` straighten the scan, remove frames, rules and pictures, split columns,
 find the lines from the ink profile and read each. This part has no learning.
