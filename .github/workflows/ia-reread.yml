@@ -1,0 +1,62 @@
+# Re-reads sample pages of Servants Of Knowledge's Kannada books on the Internet Archive with our model and with
+# Tesseract, beside the Archive's own OCR, and keeps the results in the release "ia-reread". Nothing is sent to the Archive.
+# Only books with an open licence or from 1925 or before are picked, since their page pictures and text are kept in public.
+name: Re-read Internet Archive books
+on:
+  workflow_dispatch:
+    inputs:
+      books:
+        description: How many books to pick across the years (ignored when ids is given)
+        default: '8'
+      ids:
+        description: Archive identifiers to read instead, space-separated
+        default: ''
+      pages:
+        description: Pages to read from each book
+        default: '8'
+      ckpt:
+        description: Model checkpoint in the repo
+        default: seeds/lstm-r2r3.pt
+permissions:
+  contents: write
+concurrency:
+  group: ia-reread
+  cancel-in-progress: false
+jobs:
+  reread:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ia-reread
+      IDS: ${{ inputs.ids }}
+      BOOKS: ${{ inputs.books }}
+      PAGES: ${{ inputs.pages }}
+      CKPT: ${{ inputs.ckpt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Tesseract and Python packages
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr libraqm0
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          bash setup.sh
+      - name: List SOK's Kannada books
+        run: |
+          mkdir -p out/ia
+          python3 ia_books.py list out/ia/books.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$IDS" ]; then echo "$IDS" | tr ' ' '\n' > out/ia/ids.txt; else python3 ia_books.py pick out/ia/books.csv "$BOOKS" > out/ia/ids.txt; fi
+          echo "Books picked: $(tr '\n' ' ' < out/ia/ids.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read them
+        run: OMP_NUM_THREADS=4 .venv/bin/python ia_reread.py --ckpt "$CKPT" --pages "$PAGES" --out out/ia $(cat out/ia/ids.txt)
+      - name: Publish
+        if: always() && hashFiles('out/ia/books.csv') != ''
+        run: |
+          cd out/ia
+          [ -f summary.json ] && python3 -c "import json; [print(json.dumps(b, ensure_ascii=False)) for b in json.load(open('summary.json'))['books']]" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          zip -q -r "run-$GITHUB_RUN_ID.zip" . -x '*.zip'
+          gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --title "Internet Archive re-reads" --notes "Sample pages of Servants Of Knowledge's Kannada books on the Internet Archive, read by our model and Tesseract beside the Archive's own OCR. One zip per run: books.csv lists every Kannada book in the collection; ID.json holds each book's readings; ID_LEAF.jpg the pages read. Only books with an open licence or from 1925 or before."
+          gh release upload "$RELEASE" "run-$GITHUB_RUN_ID.zip" books.csv --clobber
