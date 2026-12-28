@@ -1,0 +1,57 @@
+{
+ "items": 90,
+ "ckpt/last.pt": {
+  "stone": {
+   "plain": 40.6,
+   "restored": 52.0
+  },
+  "leaf": {
+   "plain": 41.1,
+   "restored": 56.7
+  },
+  "rubbing": {
+   "plain": 92.0,
+   "restored": 39.4
+  },
+  "all": {
+   "plain": 57.9,
+   "restored": 49.4
+  }
+ },
+ "ckpt/heritage.pt": {
+  "stone": {
+   "plain": 39.7,
+   "restored": 30.9
+  },
+  "leaf": {
+   "plain": 27.1,
+   "restored": 33.7
+  },
+  "rubbing": {
+   "plain": 93.0,
+   "restored": 24.2
+  },
+  "all": {
+   "plain": 53.2,
+   "restored": 29.6
+  }
+ },
+ "tesseract": {
+  "stone": {
+   "plain": 69.9,
+   "restored": 60.4
+  },
+  "leaf": {
+   "plain": 56.7,
+   "restored": 64.0
+  },
+  "rubbing": {
+   "plain": 56.6,
+   "restored": 55.8
+  },
+  "all": {
+   "plain": 61.1,
+   "restored": 60.1
+  }
+ }
+}

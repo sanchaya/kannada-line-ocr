@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಶಾಸನ ಮತ್ತು ತಾಳೆಗರಿ ಓದುಗ | Inscriptions and palm leaves · Sanchaya</title>
+<link rel="icon" href="img/sanchaya-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .hal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .hal-grid figure { margin: 0; }
+  .hal-grid img { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .hal-grid figcaption, .hal-read { font-size: .9rem; }
+  .scroll { overflow-x: auto; }
+  table.hal { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  table.hal th, table.hal td { border-bottom: 1px solid var(--line); padding: .3rem .5rem; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <a href="https://sanchaya.org" class="logo"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"></a>
+  <div>
+    <h1>ಶಾಸನ ಮತ್ತು ತಾಳೆಗರಿ ಓದುಗ <span>Inscriptions and palm leaves</span></h1>
+    <p><a href="index.html">Printed pages</a> · <a href="how.html">How it works</a>. Upload a photo of a stone inscription, a rubbing (estampage) or a palm leaf. It is first restored to black letters on white, then read by Sanchaya's inscription model and by Tesseract, side by side. Everything runs in your browser, so the photo never leaves your computer.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="model">Loading the model…</section>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*,.tif,.tiff">
+      <strong>Choose a photo</strong> or drop it here
+      <small>PNG, JPEG, WebP or TIFF</small>
+    </label>
+    <div class="opts">
+      <label><input type="radio" name="kind" value="stone" checked> Stone: carved letters</label>
+      <label><input type="radio" name="kind" value="leaf"> Palm leaf: inked strokes</label>
+      <label><input type="radio" name="kind" value="rubbing"> Rubbing: light letters on dark</label>
+    </div>
+    <div class="opts">
+      <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
+      <label><input type="radio" name="mode" value="line"> Single line</label>
+      <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols"> Find columns</label>
+      <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
+    </div>
+    <p><button id="sample-ins">Try a sample</button> <select id="sample-kind"><option value="stone">stone</option><option value="leaf">palm leaf</option><option value="rubbing">rubbing</option></select>
+      <small class="sub">The first six lines of the Halmidi inscription, drawn in the Hoysala old-script font and made to look carved, inked on a leaf or rubbed. It is not a real photo, and the model was never trained on this text. Real photos with checked readings are still being gathered.</small>
+      <button id="sample" hidden></button></p>
+    <p id="status"></p>
+  </section>
+
+  <section class="card" id="photo" hidden>
+    <div class="bar"><h2>The photo</h2></div>
+    <p class="sub" id="photo-meta"></p>
+    <div class="view"><figure id="photo-fig"></figure></div>
+  </section>
+
+  <section class="card" id="view" hidden>
+    <div class="bar"><h2>Restored, and being read</h2></div>
+    <p class="sub" id="view-meta">Each box is a line the model found. Tap a box, or a line of text below, to see that line in both readings.</p>
+    <div class="view"><figure id="view-fig"><svg id="view-boxes" preserveAspectRatio="none"></svg></figure></div>
+  </section>
+
+  <section id="out" hidden>
+    <div class="cols">
+      <div class="card">
+        <div class="bar"><h2>Sanchaya inscription model</h2><button id="copy">Copy</button><button id="save">Download .txt</button></div>
+        <p class="sub" id="ours-meta"></p>
+        <ol class="page" id="ours" lang="kn"></ol>
+        <div class="fixbar"><button id="fixes">Download corrections</button> <label><input type="checkbox" id="fix-all"> with unchanged lines</label> <span id="fix-note" class="sub"></span></div>
+        <p class="sub">Tap a line to correct it. The download holds each line image with its right text, ready to train on. It stays on your device until you share it.</p>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>Tesseract.js (<code>kan</code>)</h2><button id="copy-tess">Copy</button></div>
+        <p class="sub" id="tess-meta">Waiting…</p>
+        <ol class="page" id="tess" lang="kn"></ol>
+      </div>
+    </div>
+    <div class="card" id="rate">
+      <label for="truth"><strong>Check the reading:</strong> paste the correct text of this page to see how many characters each engine got wrong.</label>
+      <textarea id="truth" rows="4" lang="kn" placeholder="ಸರಿಯಾದ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ / paste the correct text here"></textarea>
+      <div id="score"></div>
+      <p class="sub">The percentage beside each line is that engine's own confidence. The two engines measure confidence differently, so compare their error rates on pasted text, not their confidences. Lines under 80% are marked.</p>
+    </div>
+    <details class="card" id="linebox">
+      <summary id="count"></summary>
+      <ol id="lines"></ol>
+    </details>
+  </section>
+
+  <section class="card" id="halmidi">
+    <h2>The Halmidi inscription</h2>
+    <p>The Halmidi stone is the oldest known inscription in Kannada, cut under the Kadamba kings in about 450 CE at Halmidi, Belur taluk, Hassan district.
+    The reading below (its first ten lines) comes from <a href="https://github.com/vigneshbhatn/Ancient_Inscription_Reconstruction">vigneshbhatn/Ancient_Inscription_Reconstruction</a> on GitHub, which is under the MIT licence; the inscription itself is far out of copyright.
+    That file goes on with two lines from another work, which are left out here. The model was never trained on this text.</p>
+    <details><summary>The reading, lines 1 to 10</summary><ol lang="kn"><li>ಜಯತಿ ಶ್ರೀ ಪರಿಷ್ವರ್ಙ್ಗ ಶ್ಯಾರ್ಙ್ಗ ವ್ಯಾನತಿರ್ ಅಚ್ಯುತಃ ದಾನಕ್ಷೆರ್ ಯುಗಾನ್ತಾಗ್ನಿಃ</li><li>ಶಿಷ್ಟಾನಾನ್ತು ಸುದರ್ಶನಃ ನಮಃ ಶ್ರೀಮತ್ ಕದಂಬಪನ್ ತ್ಯಾಗ ಸಂಪನ್ನನ್</li><li>ಕಲಭೋಗನಾ ಅರಿ ಕಕುಸ್ಥಭಟ್ಟೋರನ್ ಆಳೆ ನರಿದಾವಿಳೆ ನಾಡುಳ್</li><li>ಮೃಗೇಶನಾಗೇಂದ್ರಾಭೀಳರ್ ಭ್ಭಟಹರಪ್ಪೋರ್ ಶ್ರೀ ಮೃಗೇಶ ನಾಗಾಹ್ವಯರ್</li><li>ಇರ್ವ್ವರಾ ಬಟರಿ ಕುಲಾಮಲ ವ್ಯೋಮತಾರಾಧಿನಾಥನ್ ಅಳಪ ಗಣ ಪಶುಪತಿಯಾ</li><li>ದಕ್ಷಿಣಾಪಥ ಬಹುಶತಹವನಾಹವದುಳ್ ಪಶುಪ್ರದಾನ ಶೌರ್ಯ್ಯೋದ್ಯಮ</li><li>ಭರಿತೋಂದಾನ ಪಶುಪತಿಯೆನ್ದು ಪೊಗೞೆಪ್ಪೊಟ್ಟಣ ಪಶುಪತಿ ನಾಮಧೇಯನ್</li><li>ಆಸರಕ್ಕೆಲ್ಲಭಟರಿಯಾ ಪ್ರೇಮಾಲಯಸುತನ್ಗೆ ಸೇನ್ದ್ರಕ ಬಣೋಭಯ ದೇಶದಾ</li><li>ವೀರಪುರುಷಸಮಕ್ಷದೆ ಕೇಕಯ ಪಲ್ಲವರಂ ಕಾದೆಱದು ಪೆತ್ತಜಯನಾ</li><li>ವಿಜ ಅರಸಂಗೆ ಬಾಳ್ಗೞ್ಚು ಪಲ್ಮಡಿಉಂ ಮೂಳಿವಳ್ಳಿಉಂ ಕೊಟ್ಟಾರ್</li></ol></details>
+
+    <h3>Drawn test lines, before and after the restore</h3>
+    <p><strong>These are not photos.</strong> We drew the first six lines in the Hoysala old-script font and made them look carved, inked on a leaf or rubbed, with the same script that makes the training lines.
+    They show what the restore does; they can't show how a real stone reads.</p>
+    <div class="hal-grid">
+      <figure><img src="sample/stone.jpg" alt="Drawn Halmidi lines made to look like carved stone" loading="lazy"><figcaption>Carved stone, as drawn</figcaption></figure>
+      <figure><img src="sample/stone-restored.png" alt="The same, restored" loading="lazy"><figcaption>Restored</figcaption></figure>
+      <figure><img src="sample/leaf.jpg" alt="Drawn Halmidi lines made to look like a palm leaf" loading="lazy"><figcaption>A palm leaf, as drawn</figcaption></figure>
+      <figure><img src="sample/leaf-restored.png" alt="The same, restored" loading="lazy"><figcaption>Restored</figcaption></figure>
+      <figure><img src="sample/rubbing.jpg" alt="Drawn Halmidi lines made to look like a rubbing" loading="lazy"><figcaption>A rubbing, as drawn</figcaption></figure>
+      <figure><img src="sample/rubbing-restored.png" alt="The same, restored" loading="lazy"><figcaption>Restored</figcaption></figure>
+    </div>
+    <p>What each engine reads from the restored stone sample (first words; the truth starts <span lang="kn">ಜಯತಿ ಶ್ರೀ ಪರಿಷ್ವರ್ಙ್ಗ ಶ್ಯಾರ್ಙ್ಗ ವ್ಯಾನತಿರ್ ಅಚ್ಯುತಃ ದಾನಕ್ಷೆರ್ …</span>):</p>
+    <ul class="hal-read" lang="kn">
+      <li><b>Inscription model:</b> ಜಯಲ ತ್ರೀ ಪರಿಷ್ಟ್ಣತ್ಯಾದ್ನಮ್ಯಾನನರ್ ಅವ್ೃಂರಃ ದಾನಕ್ಷೆರ್ ಯುಗಾನಾ್ಿ ಚಿಷ್ಟಾನಾನ್ತು ಸುದಭನಃ ನಮಃ ಶ್ರೀಮರ…</li>
+      <li><b>Print model:</b> ಇಯಲ ಏeತಿಱ್ತಗತ್nMy್ರalರsಕುಃ eag್e ಮುಗುತ್್ನ್ನ ೩್ತನಾತ್ತು Ba೩l4 ಎ54 ಕae 9aoೞ೬೩ ಏ್ 1 Nಂ್ಕುಽ ಶ ೩…</li>
+      <li><b>Tesseract:</b> ಜಯಂ 6) ಐಶಿಪ್ರಹ್ಠದದು ಸದ 3ರ ಅತುರ ದಾಪಿರ ಮುಕಿಸದ್ದಾ</li>
+    </ul>
+    <p>Character error rate, lower is better (spaces ignored, since carvers left few word gaps):</p>
+    <div class="scroll"><table class="hal">
+      <thead><tr><th></th><th>Inscription model</th><th>Print model</th><th>Tesseract</th></tr></thead>
+      <tbody>
+        <tr><td>90 drawn lines (10 lines, 3 looks, 3 draws each), restored</td><td><b>29.6%</b></td><td>49.4%</td><td>60.1%</td></tr>
+        <tr><td>the same, not restored</td><td>53.2%</td><td>57.9%</td><td>61.1%</td></tr>
+        <tr><td>drawn sample page: stone, restored</td><td><b>32.3%</b></td><td>85.7%</td><td>77.7%</td></tr>
+        <tr><td>drawn sample page: palm leaf, restored</td><td><b>13.3%</b></td><td>70.0%</td><td>69.3%</td></tr>
+        <tr><td>drawn sample page: rubbing, restored</td><td><b>9.7%</b></td><td>69.7%</td><td>67.0%</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Real Halmidi letters</h3>
+    <p>Two real images of the Halmidi stone were tried. They aren't shown here until we know where they come from and whether we may show them.</p>
+    <ul>
+      <li><b>A published hand copy with its reading:</b> the stone's letters drawn line by line, with the editor's modern Kannada reading printed under each line. Its 15 straight lines, cut out and scored against that reading.</li>
+      <li><b>A photo of the stone,</b> edge-enhanced so the carved letters show as light outlines. The restore turns the outlines black and drops most of the grain, but the letters stay hollow outlines, which no model here has seen. Scored on the whole body of the stone against the same reading.</li>
+    </ul>
+    <div class="scroll"><table class="hal">
+      <thead><tr><th></th><th>Inscription model</th><th>Print model</th><th>Tesseract</th></tr></thead>
+      <tbody>
+        <tr><td>hand copy, 15 lines, restored</td><td>81.9%</td><td>90.6%</td><td>89.3%</td></tr>
+        <tr><td>hand copy, not restored</td><td>82.8%</td><td>90.8%</td><td>90.8%</td></tr>
+        <tr><td>edge-enhanced photo, restored</td><td>87.0%</td><td>84.4%</td><td>91.3%</td></tr>
+      </tbody>
+    </table></div>
+    <p>So the restore works, and the model beats Tesseract on lines drawn in our fonts, but real 5th-century letters are still read wrongly: they look too different from any font we train on.
+    What would fix it is real lines with checked readings, like the hand copy above: a few hundred lines across periods would let us train on them, and the 15 lines above become the test set. See <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/HERITAGE.md">HERITAGE.md</a>.</p>
+  </section>
+
+  <section class="card" id="training">
+    <h2>What the inscription model learned from</h2>
+    <p>It has never seen a real inscription. It starts from the print model and goes on training on lines drawn by a script:
+    half are print lines as before, half are classical Kannada text set in the old-script fonts (Kadamba, Ganga, Chalukya, Hoysala and Karnata),
+    made to look carved in stone, rubbed, or incised and inked on a palm leaf, then restored the same way as your photo.
+    Labels are modern Kannada Unicode as epigraphists write it, with ಱ and ೞ kept, and mostly without spaces, since carvers rarely left word gaps.</p>
+    <p class="sub">See <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/HERITAGE.md">HERITAGE.md</a> for the steps, the scores and what real material would help.</p>
+    <table hidden><tbody id="fonts"></tbody></table><span id="font-count" hidden></span>
+  </section>
+</main>
+
+<footer>
+  A small CRNN line reader trained on lines drawn in Kannada fonts. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">How it was built</a>.
+  Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.
+  Score on the <a href="https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth">MILE-IISc test pages</a>.
+  The page finder handles one column of text; for two columns, crop each column first.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script>  // the inscription model unless the address names another
+  if (!new URLSearchParams(location.search).has('model')) history.replaceState(null, '', '?model=model-heritage' + location.hash);
+</script>
+<script src="lex.js"></script>
+<script src="app.js"></script>
+<script src="restore.js"></script>
+</body>
+</html>
