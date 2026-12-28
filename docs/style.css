@@ -228,3 +228,4 @@ footer .page-note { color: var(--ink); }
   nav.site ul a { padding: .6rem .5rem; }
 }
 main a { overflow-wrap: anywhere; }  /* a long link never widens a phone page */
+footer .orgs a { white-space: nowrap; }

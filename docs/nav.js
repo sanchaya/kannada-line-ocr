@@ -2,7 +2,7 @@
 (() => {
   const repo = 'https://github.com/sanchaya/kannada-line-ocr';
   const pages = [['./', 'Try it'], ['inscriptions.html', 'Inscriptions & palm leaves'], ['how.html', 'How it works'],
-                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results']];
+                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['about.html', 'About']];
   const here = location.pathname.split('/').pop() || './';
   const cur = here === 'index.html' ? './' : here;
   const nav = document.createElement('nav');
@@ -21,8 +21,9 @@
 
   const foot = document.querySelector('footer') || document.body.appendChild(document.createElement('footer'));
   const notes = [...foot.querySelectorAll('.page-note')];  // a page's own note stays, above the shared credits
-  foot.innerHTML = `<p>A project of <a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a>, with palm-leaf scans from
-    <a href="https://servantsofknowledge.in/">Servants Of Knowledge</a>. Code and models: <a href="${repo}">sanchaya/kannada-line-ocr</a>.</p>
+  foot.innerHTML = `<p class="orgs"><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a> · <a href="https://sanchifoundation.org">Sanchi Foundation</a> ·
+    <a href="https://servantsofknowledge.in/">Servants Of Knowledge</a> (palm-leaf scans) · <a href="about.html">About us</a> ·
+    <a href="${repo}">Code and models</a></p>
     <p>Training text: <a href="https://github.com/sanchaya/classical-kannada">Sanchaya's classical Kannada texts</a> (CC BY-SA 4.0).
     Scanned lines: MILE-IISc's Sanskrit, Tulu and Konkani sets (Apache 2.0). Test pages: the MILE-IISc Kannada benchmark, for scoring only.
     Fonts under their own open licences, listed in the <a href="model.html#licences">model card</a>.</p>
