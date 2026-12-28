@@ -36,19 +36,19 @@ The full read covers 37,302 books and about 3.15 million pages in 1,420 batches.
 
 ## Sizes
 
-From the first 12 batches (79 books, 30,908 pages):
+From the first 35 batches (490 books, 93,042 pages), built on 28 December 2026:
 
 | | |
 |---|---|
-| Lines read | 1.39 million |
-| Lines kept | 843,212 (61%), of which 85,191 flagged low |
-| Left out | low confidence 215,525 (16%), noise 177,898 (13%), page numbers 141,506 (10%), running heads 9,631 (0.7%) |
-| Words counted | 3.1 million, about 100 a page |
-| Distinct words | 738,000, of which 55,700 seen 5+ times in 3+ books |
-| Words found in the Kittel or Alar lists | 94% |
-| One batch's zip | 3 to 8 MB |
+| Lines read | 6.17 million |
+| Lines kept | 2.65 million (43%), of which 375,869 flagged low |
+| Left out | noise 1.50 million (24%), page numbers 1.00 million (16%), low confidence 1.00 million (16%), running heads 19,897 (0.3%) |
+| Words counted | 11.7 million, about 125 a page |
+| Distinct words | 1.59 million, of which 142,016 seen 5+ times in 3+ books |
+| Words found in the Kittel or Alar word lists | 93% |
+| One batch's zip | 3 to 10 MB |
 
-For the whole collection that comes to roughly 85 million lines and 300 million words, about 9 GB of zips. The search page shows the counts as they stand.
+Many lines left out as noise are English: these batches hold government gazettes and reports in English, which the model reads as Kannada-looking noise. For the whole collection the corpus comes to roughly 400 million words and about 10 GB of zips. The search page shows the counts as they stand.
 
 ## Licences
 
