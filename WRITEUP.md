@@ -104,7 +104,22 @@ run with a test line (69 paragraphs of three works) before training and before b
    that stand apart) are joined to the nearest line; bands much taller than the median are split at their thinnest rows.
 5. Each band is cropped to its ink, padded, and sent to the recogniser.
 
-It handles one column of text. Two-column pages and tables need cropping first.
+Page layout comes before step 3 (added after round 3):
+
+- **Frames, rules and pictures:** every connected piece of ink more than 6 letter-heights wide and tall, or a long
+  thin rule, is whited out. The letter height is the median height of the ink pieces. Two MILE pages print each verse
+  inside a ruled frame; the frame used to be read as lines of text. With it removed, whole-page errors on all 16 pages
+  fall from 8.1% to 5.2% (6.6% to 4.2% with the letter model), and the 14 fully transcribed pages are unchanged.
+- **Columns:** a recursive cut. A blank vertical band at least 2.5 letter-heights wide, with a fifth of the block on
+  each side, splits left from right; a blank horizontal band 2 letter-heights tall splits top from bottom, but only
+  where that lets a column split happen below it, so a one-column page stays one block. None of the 16 MILE pages is
+  split. Two MILE pages set side by side are read the same as each read alone (0.5% of characters differ). A page of
+  verse whose half-lines are set apart by a wide gap would be read as two columns; read_page.py has `--one-column`
+  and the test page a switch for that.
+- **Page numbers:** a first or last line that reads as digits and punctuation only, narrower than a quarter of the
+  page, is left out. Page numbers printed inside a running heading stay, as in the MILE transcriptions.
+
+Tables are still read row by row.
 
 **Training (`.github/workflows/train.yml`):** a manual GitHub Actions workflow on a free 4-core Linux runner. It runs
 for up to 320 minutes, resumes from the checkpoint kept in the repo's `model` release, scores the result on the 16 test
@@ -174,7 +189,7 @@ display, pixel and handwriting styles that books are not printed in.
 - It has never seen a real scan. Drawn lines miss real damage: bleed-through, torn edges, curved pages, faded ink.
 - The scores come from 16 test pages, about 480 lines. That is enough to compare engines, not to promise a number on
   other books.
-- The line finder is a simple profile method: one column only, and it can merge lines on tightly set or tilted pages.
+- The line finder is a simple profile method: it can merge lines on tightly set or tilted pages, and reads tables row by row.
 - Its own confidence (around 96%) is not comparable with Tesseract's (80 to 90%); the two are computed differently.
   Compare error rates against correct text instead.
 - The sample page on the test page is drawn from a training font, so it flatters this model.
@@ -188,7 +203,8 @@ display, pixel and handwriting styles that books are not printed in.
    drawn lines.
 2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
    add a matching test set.
-3. **Better line finding:** handle two columns, tables and headings, or train a small line detector.
+3. **Better line finding:** columns, frames and page numbers are handled; tables and curved lines are not. A small
+   line detector could be trained on drawn pages.
 4. **Words:** the letter model is in (3.50%). Next, flag words not in the classical-kannada lexicon beside the
    confidence, and report word error rate too.
 5. **Bigger model if needed:** the plan written earlier recommends tuning PaddleOCR's 5 MB mobile Kannada recogniser on the

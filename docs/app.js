@@ -177,7 +177,7 @@ function rotate(canvas, deg) {
   return c;
 }
 
-function findLines({ g, w, h }, t) {
+function findLines({ g, w, h }, t, pageMed) {
   const ink = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) ink[i] = g[i] < t;
   // drop scanner borders: columns or rows that are mostly ink
   const col = new Float32Array(w), row = new Float32Array(h);
@@ -193,7 +193,8 @@ function findLines({ g, w, h }, t) {
   for (let i = 1; i < runs.length; i++) if (runs[i][0] - runs[i - 1][1] <= 2) { runs[i - 1][1] = runs[i][1]; runs.splice(i--, 1); }
   const hs = runs.map(r => r[1] - r[0]).filter(x => x >= 8).sort((a, b) => a - b);
   if (!hs.length) return [];
-  const med = hs[hs.length >> 1];
+  if (pageMed === 'measure') return hs[hs.length >> 1];
+  const med = pageMed || hs[hs.length >> 1];
   // fold thin bands (dots, vowel signs, subscript consonants) into the nearest line
   for (let i = 0; i < runs.length; i++) {
     const [a, b] = runs[i]; if (b - a >= 0.45 * med || runs.length < 2) continue;
@@ -223,6 +224,104 @@ function findLines({ g, w, h }, t) {
   }).filter(([l, , r]) => r > l);
 }
 
+// ---------- page layout: frames, pictures, columns (same as read_page.py) ----------
+// remove ink pieces far bigger than a letter (frames, rules, pictures); returns the ink mask and letter height x
+function clean({ g, w, h }, t) {
+  const n = w * h, lab = new Int32Array(n).fill(-1), par = [];
+  const find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (g[i] >= t) continue;
+    let m = -1;
+    for (const j of [i - 1, i - w - 1, i - w, i - w + 1]) {
+      if (j < 0 || (j === i - 1 && x === 0) || (j === i - w - 1 && x === 0) || (j === i - w + 1 && x === w - 1) || lab[j] < 0) continue;
+      const r = find(lab[j]);
+      if (m < 0) m = r; else if (r !== m) { par[Math.max(r, m)] = Math.min(r, m); m = Math.min(r, m); }
+    }
+    if (m < 0) { m = par.length; par.push(m); }
+    lab[i] = m;
+  }
+  const k = par.length, x0 = new Int32Array(k).fill(w), x1 = new Int32Array(k), y0 = new Int32Array(k).fill(h), y1 = new Int32Array(k), area = new Int32Array(k);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (lab[i] < 0) continue;
+    const r = lab[i] = find(lab[i]);
+    area[r]++; if (x < x0[r]) x0[r] = x; if (x > x1[r]) x1[r] = x; if (y < y0[r]) y0[r] = y; if (y > y1[r]) y1[r] = y;
+  }
+  const hs = [];
+  for (let r = 0; r < k; r++) if (area[r] >= 15 && y1[r] - y0[r] + 1 >= 5) hs.push(y1[r] - y0[r] + 1);
+  hs.sort((a, b) => a - b);
+  const xh = hs.length ? (hs.length % 2 ? hs[hs.length >> 1] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2) : 20;
+  const big = new Uint8Array(k);
+  for (let r = 0; r < k; r++) {
+    if (!area[r]) continue;
+    const cw = x1[r] - x0[r] + 1, ch = y1[r] - y0[r] + 1;
+    big[r] = (cw > 6 * xh && ch > 6 * xh) || (cw > 30 * xh && ch < 0.6 * xh) || (ch > 15 * xh && cw < xh);
+  }
+  const ink = new Uint8Array(n), gone = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (lab[i] >= 0) { if (big[lab[i]]) gone[i] = 1; else ink[i] = 1; }
+  return { ink, gone, x: xh };
+}
+
+// white out the removed pieces, two pixels wider, in a copy of the grey page
+function whiteOut({ g, w, h }, gone) {
+  const a = new Uint8Array(w * h), o = Uint8Array.from(g);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (gone[y * w + x]) for (let d = -2; d <= 2; d++) if (x + d >= 0 && x + d < w) a[y * w + x + d] = 1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x]) for (let d = -2; d <= 2; d++) if (y + d >= 0 && y + d < h) o[(y + d) * w + x] = 255;
+  return { g: o, w, h };
+}
+
+// text blocks in reading order (recursive XY cut); [blocks, whether a column gutter was found]
+function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
+  let [l, t, r, b] = box;
+  const prof = (l, t, r, b) => {
+    const cols = new Int32Array(r - l), rows = new Int32Array(b - t);
+    for (let y = t; y < b; y++) for (let c = l; c < r; c++) if (ink[y * w + c]) { cols[c - l]++; rows[y - t]++; }
+    return [cols, rows];
+  };
+  let [cols, rows] = prof(l, t, r, b);
+  const first = a => a.findIndex(v => v > 0), last = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] > 0) return i; return -1; };
+  if (first(cols) < 0 || depth > 8) return [[], false];
+  [l, r, t, b] = [l + first(cols), l + last(cols) + 1, t + first(rows), t + last(rows) + 1];
+  [cols, rows] = prof(l, t, r, b);
+  const gap = (p, size, lo, hi) => {  // the widest blank run of at least size, with lo..hi of the extent on each side
+    let best = null;
+    for (let i = 0, s = -1; i <= p.length; i++) {
+      const v = i < p.length && p[i] <= 0;
+      if (v && s < 0) s = i;
+      if (!v && s >= 0) {
+        if (i - s >= size && s >= lo * p.length && p.length - i >= hi * p.length && (!best || i - s > best[1] - best[0])) best = [s, i];
+        s = -1;
+      }
+    }
+    return best;
+  };
+  let g = b - t > 4 * x ? gap(cols, Math.max(2.5 * x, 0.015 * w), 0.2, 0.2) : null;
+  if (g) {
+    const A = blocks(ink, w, h, x, [l, t, l + g[0], b], depth + 1), C = blocks(ink, w, h, x, [l + g[1], t, r, b], depth + 1);
+    return [A[0].concat(C[0]), true];
+  }
+  g = gap(rows, 2 * x, 0, 0);
+  if (g) {
+    const A = blocks(ink, w, h, x, [l, t, r, t + g[0]], depth + 1), C = blocks(ink, w, h, x, [l, t + g[1], r, b], depth + 1);
+    if (A[1] || C[1]) return [A[0].concat(C[0]), true];
+  }
+  return [[[l, t, r, b]], false];
+}
+
+const NUMBER = /^[\s0-9೦-೯.\-–—()\[\]|]+$/;
+
+// frames and pictures out, columns split, lines found in each: [boxes, cleaned grey page]
+function layout(grey, t, columns = true) {
+  const { ink, gone, x } = clean(grey, t);
+  grey = whiteOut(grey, gone);
+  const med = findLines(grey, t, 'measure'), bl = columns ? blocks(ink, grey.w, grey.h, x)[0] : [];
+  const boxes = [];
+  for (const [l, tp, r, b] of bl.length > 1 ? bl : [[0, 0, grey.w, grey.h]]) {
+    if (b - tp < 0.6 * x) continue;  // a thin block is a broken rule, not text
+    for (const [bl2, bt, br, bb] of findLines(crop(grey, [l, tp, r, b]), t, med)) boxes.push([bl2 + l, bt + tp, br + l, bb + tp]);
+  }
+  return [boxes, grey];
+}
+
 function crop({ g, w }, [l, t, r, b]) {
   const cw = r - l, ch = b - t, o = new Uint8Array(cw * ch);
   for (let y = 0; y < ch; y++) o.set(g.subarray((t + y) * w + l, (t + y) * w + r), y * cw);
@@ -236,21 +335,23 @@ function cropURL(canvas, [l, t, r, b]) {
 }
 
 // canvas -> [{box, text, src}]; exposed for tests
-async function ocrCanvas(canvas, mode, onProgress = () => {}) {
+async function ocrCanvas(canvas, mode, onProgress = () => {}, columns = $('cols') ? $('cols').checked : true) {
   let grey = toGrey(canvas), t = otsu(grey.g), boxes;
   if (mode === 'line') {
     boxes = [[0, 0, grey.w, grey.h]];  // the whole image is the line, as in training and scoring
   } else {
     const deg = skewAngle(grey, t);
     if (Math.abs(deg) >= 0.25) { canvas = rotate(canvas, deg); grey = toGrey(canvas); t = otsu(grey.g); }
-    boxes = findLines(grey, t);
+    [boxes, grey] = layout(grey, t, columns);
   }
-  const res = [];
+  let res = [];
   for (let i = 0; i < boxes.length; i++) {
     onProgress(i, boxes.length);
     const c = crop(grey, boxes[i]);
     res.push({ box: boxes[i], ...(await readLine(c.g, c.w, c.h)), src: cropURL(canvas, boxes[i]) });
   }
+  if (mode !== 'line' && res.length > 2) for (const i of [res.length - 1, 0])  // a page number on its own line
+    if (NUMBER.test(res[i].text) && res[i].box[2] - res[i].box[0] < 0.25 * grey.w) res.splice(i, 1);
   res.canvas = canvas;  // straightened, so the boxes fit it
   return res;
 }

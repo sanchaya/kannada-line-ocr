@@ -30,6 +30,7 @@
     <div class="opts">
       <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
       <label><input type="radio" name="mode" value="line"> Single line</label>
+      <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
       <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
     </div>
     <p><button id="sample">Try a sample page</button> <small class="sub">A page drawn from our fonts with classical Kannada text, so it is not a real scan. It is drawn in a training font, so it flatters our model; the MILE test pages carry no licence to show here.</small></p>
@@ -82,7 +83,7 @@
   A small CRNN line reader trained on lines drawn in Kannada fonts. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">How it was built</a>.
   Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.
   Score on the <a href="https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth">MILE-IISc test pages</a>.
-  The page finder handles one column of text; for two columns, crop each column first.
+  The page finder removes frames and pictures and splits two columns; turn off Find columns if a page of verse is read out of order.
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>

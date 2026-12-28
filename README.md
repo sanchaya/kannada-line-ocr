@@ -98,9 +98,11 @@ private repositories use the account's monthly allowance ($12, about 2,000 Linux
 
 ## Read whole pages
 `.venv/bin/python read_page.py page1.png page2.tif` prints the text of each page, line by line in reading order.
-It straightens the scan (up to 5°), finds the lines by their row profile, and reads each line with the model.
-Add `--boxes` to print each line's position, and `--ckpt` to choose a checkpoint (default `ckpt/last.pt`).
-It handles one column of text; crop two-column pages into columns first. Pictures and tables are read as text.
+It straightens the scan (up to 5°), removes frames, rules and pictures, splits two-column pages into columns,
+finds the lines by their row profile, reads each line with the model, and leaves out a page number that stands on
+its own at the top or bottom. Add `--boxes` to print each line's position, `--ckpt` to choose a checkpoint (default
+`ckpt/last.pt`), and `--one-column` if a page of verse with a wide gap between half-lines is read in the wrong order.
+Tables are still read row by row as text.
 
 ## Read single lines
 `.venv/bin/python read_line.py line1.png line2.png` prints the text of each cropped line image.
@@ -108,7 +110,7 @@ It handles one column of text; crop two-column pages into columns first. Picture
 ## Test page in the browser
 `docs/` is a GitHub Pages site: upload a scanned page or a single line and the model reads it in the browser
 with ONNX Runtime Web. On a page it straightens the scan, finds the lines by their row profile and reads each.
-It handles one column of text. Tesseract.js (Tesseract's Kannada model) reads the same image beside it.
+It removes frames and pictures and splits two-column pages, like `read_page.py`. Tesseract.js (Tesseract's Kannada model) reads the same image beside it.
 Each line shows that engine's own confidence, and pasting the correct text shows the character error rate for both.
 
 To show a newer model, export it and commit `docs/model/`:

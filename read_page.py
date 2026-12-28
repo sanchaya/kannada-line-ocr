@@ -1,9 +1,10 @@
 """Read whole pages: straighten the scan, find the text lines, read each, print the page text.
 
-.venv/bin/python read_page.py page1.png page2.tif [--ckpt ckpt/last.pt] [--boxes]
-Same line finder as the browser test page (docs/app.js). Handles one column of text.
+.venv/bin/python read_page.py page1.png page2.tif [--ckpt ckpt/last.pt] [--boxes] [--one-column]
+Same layout and line finder as the browser test page (docs/app.js): removes frames, rules and pictures, splits
+columns, finds the lines in each, and leaves out a page number on its own at the top or bottom.
 """
-import argparse
+import argparse, re
 import numpy as np
 import cv2
 import torch
@@ -33,8 +34,9 @@ def rotate(grey, deg):
     return cv2.warpAffine(grey, m, (w, h), flags=cv2.INTER_LINEAR, borderValue=255)
 
 
-def find_lines(grey, t):
-    """[(left, top, right, bottom)] for each text line, top to bottom."""
+def find_lines(grey, t, med=None):
+    """[(left, top, right, bottom)] for each text line, top to bottom. med: the page's line height, when this is one
+    block of a page; otherwise measured here."""
     h, w = grey.shape
     ink = grey < t
     ink[:, ink.sum(0) > 0.5 * h] = False  # scanner borders
@@ -56,7 +58,9 @@ def find_lines(grey, t):
     hs = sorted(b - a for a, b in runs if b - a >= 8)
     if not hs:
         return []
-    med = hs[len(hs) // 2]
+    if med == 'measure':
+        return hs[len(hs) // 2]
+    med = med or hs[len(hs) // 2]
     # fold thin bands (dots, vowel signs, subscript consonants) into the nearest line
     i = 0
     while i < len(runs):
@@ -96,17 +100,89 @@ def find_lines(grey, t):
     return boxes
 
 
-def read_page(grey, model, chars, dev, letters=None):
+def clean(ink):
+    """Remove frames, rules and pictures from the ink mask: anything far bigger than a letter.
+    Returns the mask and the letter height x (median height of the ink pieces)."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    hs = st[1:, cv2.CC_STAT_HEIGHT][(st[1:, cv2.CC_STAT_AREA] >= 15) & (st[1:, cv2.CC_STAT_HEIGHT] >= 5)]
+    x = float(np.median(hs)) if len(hs) else 20.0
+    w, h = st[:, cv2.CC_STAT_WIDTH], st[:, cv2.CC_STAT_HEIGHT]
+    big = ((w > 6 * x) & (h > 6 * x)) | ((w > 30 * x) & (h < 0.6 * x)) | ((h > 15 * x) & (w < x))
+    big[0] = False
+    return ink & ~big[lab], x
+
+
+def blocks(ink, x, box=None, depth=0):
+    return _blocks(ink, x, box, depth)[0]
+
+
+def _blocks(ink, x, box=None, depth=0):
+    """Split the page into text blocks in reading order: a column gutter splits left from right, a wide blank band
+    splits top from bottom (recursive XY cut). shortcut: two half-verses with a gutter-wide gap between them would be
+    read as two columns; --one-column turns this off."""
+    H, W = ink.shape
+    l, t, r, b = box or (0, 0, W, H)
+    sub = ink[t:b, l:r]
+    cols, rows = sub.sum(0), sub.sum(1)
+    xs, ys = np.nonzero(cols)[0], np.nonzero(rows)[0]
+    if not len(xs) or depth > 8:
+        return [], False
+    l, r, t, b = l + xs[0], l + xs[-1] + 1, t + ys[0], t + ys[-1] + 1
+    sub = ink[t:b, l:r]
+    cols, rows = sub.sum(0), sub.sum(1)
+
+    def gaps(prof, size, lo, hi):
+        """The widest blank run of at least `size`, with at least lo..hi of the ink extent on each side."""
+        best, s = None, -1
+        blank = prof <= 0
+        for i in range(len(prof) + 1):
+            v = i < len(prof) and blank[i]
+            if v and s < 0:
+                s = i
+            if not v and s >= 0:
+                if i - s >= size and s >= lo * len(prof) and len(prof) - i >= hi * len(prof) and (best is None or i - s > best[1] - best[0]):
+                    best = (s, i)
+                s = -1
+        return best
+
+    g = gaps(cols, max(2.5 * x, 0.015 * W), 0.2, 0.2) if b - t > 4 * x else None
+    if g:
+        a, c = _blocks(ink, x, (l, t, l + g[0], b), depth + 1), _blocks(ink, x, (l + g[1], t, r, b), depth + 1)
+        return a[0] + c[0], True
+    g = gaps(rows, 2 * x, 0, 0)
+    if g:  # a heading or a full-width paragraph above or below columns; keep the block whole if no columns turn up
+        a, c = _blocks(ink, x, (l, t, r, t + g[0]), depth + 1), _blocks(ink, x, (l, t + g[1], r, b), depth + 1)
+        if a[1] or c[1]:
+            return a[0] + c[0], True
+    return [(l, t, r, b)], False
+
+
+NUMBER = re.compile(r'^[\s0-9೦-೯.\-–—()\[\]|]+$')
+
+
+def read_page(grey, model, chars, dev, letters=None, columns=True):
     t = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
     deg = skew_angle(grey, t)
     if abs(deg) >= 0.25:
         grey = rotate(grey, deg)
         t = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
-    boxes, lines = find_lines(grey, t), []
+    ink, x = clean(grey < t)
+    gone = cv2.dilate(((grey < t) & ~ink).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    grey = np.where(gone, 255, grey).astype(np.uint8)  # frames, rules and pictures whited out
+    boxes, med = [], find_lines(grey, t, 'measure')
+    bl = blocks(ink, x) if columns else []
+    for l, tp, r, b in bl if len(bl) > 1 else [(0, 0, grey.shape[1], grey.shape[0])]:
+        if b - tp >= 0.6 * x:  # a thin block is a broken rule, not text
+            boxes += [(bl + l, bt + tp, br + l, bb + tp) for bl, bt, br, bb in find_lines(grey[tp:b, l:r], t, med)]
+    lines = []
     with torch.no_grad():
         for l, tp, r, b in boxes:
             x = torch.from_numpy(synth.to_input(grey[tp:b, l:r]))[None, None].to(dev)
             lines.append(lm.read(model, x, chars, letters))
+    # a page number on its own line, first or last
+    for i in ([len(lines) - 1, 0] if len(lines) > 2 else []):
+        if NUMBER.match(lines[i]) and boxes[i][2] - boxes[i][0] < 0.25 * grey.shape[1]:
+            boxes.pop(i); lines.pop(i)
     return boxes, lines, deg
 
 
@@ -115,6 +191,7 @@ def main():
     ap.add_argument('pages', nargs='+')
     ap.add_argument('--ckpt', default='ckpt/last.pt')
     ap.add_argument('--boxes', action='store_true', help='print each line box before its text')
+    ap.add_argument('--one-column', action='store_true', help="don't look for columns")
     ap.add_argument('--greedy', action='store_true', help="don't use the letter model (data/lm.json)")
     a = ap.parse_args()
     dev = device()
@@ -122,7 +199,7 @@ def main():
     letters = lm.default()
     for path in a.pages:
         grey = np.array(Image.open(path).convert('L'))
-        boxes, lines, deg = read_page(grey, model, ck['chars'], dev, None if a.greedy else letters)
+        boxes, lines, deg = read_page(grey, model, ck['chars'], dev, None if a.greedy else letters, not a.one_column)
         if len(a.pages) > 1:
             print(f'== {path} ({len(lines)} lines)')
         for box, text in zip(boxes, lines):

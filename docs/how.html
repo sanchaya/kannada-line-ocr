@@ -74,11 +74,13 @@
       <ol class="steps">
         <li>Turn the page black and white.</li>
         <li>Try angles from −5° to 5° and keep the one where the rows of ink line up best.</li>
+        <li>White out frames, rules and pictures: any piece of ink far bigger than a letter.</li>
+        <li>Split two-column pages at a wide blank gutter, column by column.</li>
         <li>Count the ink in every row; rows with ink make bands.</li>
         <li>Join thin bands (vowel signs and subscripts that stand apart) to the nearest line; split bands twice as tall as a line.</li>
-        <li>Crop each band to its ink and read it.</li>
+        <li>Crop each band to its ink and read it. Leave out a page number standing alone at the top or bottom.</li>
       </ol>
-      <p class="sub">The same code runs in Python on a Mac and in JavaScript on the test page. It handles one column of text; two columns or tables need cropping first.</p>
+      <p class="sub">The same code runs in Python on a Mac and in JavaScript on the test page. Removing frames took whole-page errors on the 16 MILE pages from 8.1% to 5.2%; two of them print verses inside a ruled box. Tables are still read row by row.</p>
     </div>
     <figure><img src="how/lines.jpg" alt="A sample page with a box drawn around each of its 22 lines"><figcaption>The sample page, straightened by 0.75°, with the 22 lines it found.</figcaption></figure>
   </section>
@@ -134,7 +136,7 @@
       <ul class="pc bad">
         <li>It has never seen a real scan: no bleed-through, torn edges, curved pages or faded ink.</li>
         <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
-        <li>One column of text only.</li>
+        <li>Tables are read row by row, and curved lines are not straightened.</li>
         <li>No word list yet: the letter model knows spelling patterns, not words.</li>
         <li>Its confidence and Tesseract's are worked out differently, so compare error rates instead.</li>
       </ul>
