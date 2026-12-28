@@ -11,7 +11,7 @@ This Kannada OCR is a project of Sanchaya. It is built in the open: the code, mo
 - [fonts.sanchaya.net](https://fonts.sanchaya.net): Kannada fonts, including the Karnata revival fonts and the dynasty fonts that this model is trained on
 - [converter.sanchaya.net](https://converter.sanchaya.net): converts text in older Kannada font encodings to Unicode
 - [vachana.sanchaya.net](https://vachana.sanchaya.net): the vachana collection
-- Pada Sanchaya
+- [Pada Sanchaya](https://pada.sanchaya.net)
 
 ## Sanchi Foundation
 
