@@ -22,6 +22,9 @@ on:
         description: Start the next run when this one ends
         type: boolean
         default: true
+      sweep:
+        description: How many times the chain has gone back to batch 0 for batches still missing (it stops after 3)
+        default: '0'
 permissions:
   contents: write
   actions: write
@@ -57,20 +60,30 @@ jobs:
         env:
           START: ${{ inputs.start }}
           COUNT: ${{ inputs.count }}
+          SWEEP: ${{ inputs.sweep }}
         run: |
           : > done.txt
           for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[].name' >> done.txt
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | "\(.name) \(.updated_at)"' >> done.txt
           done
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           n = len(json.load(open('plan/plan.json'))['batches'])
-          done = {l.strip() for l in open('done.txt')}
-          s, c = int(os.environ['START']), min(256, int(os.environ['COUNT']))
-          todo = [b for b in range(s, min(n, s + c)) if f'batch-{b:04d}.zip' not in done]
+          redo = json.load(open('ia_full_redo.json'))
+          when = dict(l.split() for l in open('done.txt') if l.strip())
+          def done(b):  # its zip is there, and newer than the swap if it was read with the old model
+              t = when.get(f'batch-{b:04d}.zip')
+              return t is not None and (b not in redo['batches'] or t > redo['after'])
+          s, c, sweep = int(os.environ['START']), min(256, int(os.environ['COUNT'])), int(os.environ['SWEEP'] or 0)
+          todo = [b for b in range(s, min(n, s + c)) if not done(b)]
+          left = [b for b in range(n) if not done(b) and b not in todo]
+          if s + c < n:
+              nxt = f'{s + c} {sweep}'
+          else:  # end of the plan: go back for batches that failed, stopped early or need the new model
+              nxt = f'0 {sweep + 1}' if left and sweep < 3 else ''
           print('batches=' + json.dumps(todo))
-          print('next=' + (str(s + c) if s + c < n else ''))
-          print(f'{len(done)} batch files already read; this run reads {len(todo)} of batches {s}-{min(n, s + c) - 1} (of {n})', file=open(os.environ['GITHUB_STEP_SUMMARY'], 'a'))
+          print('next=' + nxt)
+          print(f'this run reads {len(todo)} of batches {s}-{min(n, s + c) - 1} (of {n}, sweep {sweep}); {len(left)} others still to read', file=open(os.environ['GITHUB_STEP_SUMMARY'], 'a'))
           EOF
   read:
     needs: plan
@@ -115,4 +128,6 @@ jobs:
       - name: Start the next run
         env:
           NEXT: ${{ needs.plan.outputs.next }}
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ia-full.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f "inputs[start]=$NEXT" -f "inputs[count]=${{ inputs.count }}" -f "inputs[parallel]=${{ inputs.parallel }}" -f "inputs[ckpt]=${{ inputs.ckpt }}" -f "inputs[chain]=true"
+        run: |
+          read start sweep <<< "$NEXT"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ia-full.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f "inputs[start]=$start" -f "inputs[count]=${{ inputs.count }}" -f "inputs[parallel]=${{ inputs.parallel }}" -f "inputs[ckpt]=${{ inputs.ckpt }}" -f "inputs[chain]=true" -f "inputs[sweep]=$sweep"
