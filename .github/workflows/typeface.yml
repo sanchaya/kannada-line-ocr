@@ -11,6 +11,9 @@ on:
       pages:
         description: Pages from each book
         default: '4'
+      reuse_run:
+        description: Take the page measures from this earlier run instead of measuring again (its run id)
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -20,6 +23,7 @@ env:
   GH_TOKEN: ${{ github.token }}
 jobs:
   pages:
+    if: inputs.reuse_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -67,7 +71,7 @@ jobs:
           path: out/fonts.npz
   fit:
     needs: [pages, fonts]
-    if: always() && needs.fonts.result == 'success'
+    if: always() && needs.fonts.result == 'success' && needs.pages.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -83,6 +87,14 @@ jobs:
         with:
           path: out/parts
           merge-multiple: true
+      - if: inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pages-*
+          path: out/parts
+          merge-multiple: true
+          run-id: ${{ inputs.reuse_run }}
+          github-token: ${{ github.token }}
       - name: Train and score on held-out books
         run: .venv/bin/python typeface.py fit out/typeface out/parts/pages-*.npz --fonts out/parts/fonts.npz
       - name: Publish

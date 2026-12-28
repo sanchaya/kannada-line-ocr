@@ -164,6 +164,7 @@ def cmd_pages(a):
         except Exception as e:  # one bad item should not stop the shard
             print(f'{ident}: {e!r}', flush=True)
         print(f'{ident} ({year}): {len(feats)} pages so far, {time.time() - t0:.0f} s', flush=True)
+    os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
     np.savez_compressed(a.out, x=np.array(feats, np.float32), ckpt=np.array(md5(a.ckpt)), ids=np.array([m[0] for m in meta]),
                         years=np.array([m[1] for m in meta]), leaves=np.array([m[2] for m in meta]))
 
@@ -188,6 +189,7 @@ def cmd_fonts(a):
                         x, _, name = synth.sample(corpus, one, rng)
                         feats.append(conv_features(model, torch.from_numpy(x)[None, None])); groups.append(g); names.append(name)
                     print(f'{key}: {os.path.basename(p)}', flush=True)
+    os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
     np.savez_compressed(a.out, x=np.array(feats, np.float32), groups=np.array(groups), names=np.array(names))
 
 
