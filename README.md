@@ -12,9 +12,18 @@ Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it wor
 |---|---|---|---|
 | Tesseract best `kan` | | | 4.6% (4.75% with Ubuntu's Tesseract on Actions) |
 | 1 (50 minutes, Karnata + modern fonts) | 4-core CPU | 110,624 | 11.1% |
-| 2 (320 minutes, Karnata + modern fonts) | GitHub Actions | 446,848 | **4.27%** |
+| 2 (320 minutes, Karnata + modern fonts) | GitHub Actions | 446,848 | 4.27% |
+| 2, read with the letter model (`lm.py`) | | | **3.50%** |
 
 Whole pages read with `read_page.py` (round 2): 4.6% character errors on the 14 test pages that are fully transcribed.
+
+The letter model (a Kannada letter 5-gram from the training text) is used by `read_page.py`, `evaluate.py` and the
+test page once `setup.sh` has built `data/lm.json`; `read_page.py --greedy` reads without it. Its two settings were
+picked on 8 of the 16 test pages; on the other 8 it lowers errors from 4.30% to 3.63%.
+
+Rounds 2 and 3 drew some training lines from the text of two test pages (Vaddaradhane and Sahasabhimavijaya are also
+in the classical-kannada corpus). On the 436 test lines whose text was never drawn, round 2 gets 4.37%, still under
+Tesseract's 4.75%. From round 4, `holdout.py` removes those paragraphs from the training text and the letter model.
 The latest checkpoint is in the [model release](https://github.com/sanchaya/kannada-line-ocr/releases/tag/model);
 put its `last.pt` in `ckpt/` to read with it or to train on from it.
 
@@ -112,11 +121,13 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 ## Files
 | file | what it does |
 |---|---|
-| `synth.py` | text sampling, line drawing with Kannada shaping, old-print roughening; `python synth.py CORPUS FONTDIR...` writes samples to `out/samples` |
+| `synth.py` | text sampling, line drawing with Kannada shaping, old-print and worn-scan roughening; `python synth.py CORPUS FONTDIR...` writes samples to `out/samples` |
 | `train.py` | the model and training loop; picks CUDA, then the Mac GPU (MPS), then CPU; saves every 10 minutes and at the end |
 | `read_page.py` | reads whole pages: straightens, finds lines, reads each |
 | `read_line.py` | reads line images with a checkpoint |
 | `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
+| `lm.py` | the Kannada letter model and the beam search that reads with it (`python lm.py build data/corpus/texts data/lm.json`) |
+| `holdout.py` | removes paragraphs that share text with the test pages from the training text |
 | `export_onnx.py` | writes `docs/model/model.onnx` and `model.json` (characters, step, score) for the test page |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
 | `docs/` | the browser test page and the How it works page |

@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from PIL import Image
 from rapidfuzz.distance import Levenshtein
-import synth
+import synth, lm
 from train import load, decode, device
 
 NS = '{http://mile.ee.iisc.ernet.in/schemas/ocr_output}'
@@ -43,12 +43,12 @@ def tesseract(img, lang, tessdata):
     return synth.norm(r.stdout)
 
 
-def read_all(model, chars, lines, dev):
+def read_all(model, chars, lines, dev, letters=None):
     hyps = []
     with torch.no_grad():
         for _, _, im in lines:
             x = torch.from_numpy(synth.to_input(np.asarray(im)))[None, None].to(dev)
-            hyps.append(synth.norm(decode(model(x).cpu(), chars)[0]))
+            hyps.append(synth.norm(lm.read(model, x, chars, letters)))
     return hyps
 
 
@@ -77,6 +77,9 @@ def main():
         model, ck = load(a.ckpt, dev)
         hyps = read_all(model, ck['chars'], lines, dev)
         res['model'] = {'cer': cer(hyps), 'step': ck['step'], 'lines_seen': ck['seen'], 'fonts': ck['fonts']}
+        letters = lm.default()
+        if letters:  # the same network, read with the letter model (beam search)
+            res['model']['cer_letter_model'] = cer(read_all(model, ck['chars'], lines, dev, letters))
         for (p, g, _), h in list(zip(lines, hyps))[:a.show]:
             print(f'{p}\n  truth: {g}\n  model: {h}')
         if a.groups:  # drawn lines, not scans: how well each font group is learned, not a real-page score

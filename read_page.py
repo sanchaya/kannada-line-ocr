@@ -9,7 +9,8 @@ import cv2
 import torch
 from PIL import Image
 import synth
-from train import load, decode, device
+from train import load, device
+import lm
 
 
 def skew_angle(grey, t):
@@ -95,7 +96,7 @@ def find_lines(grey, t):
     return boxes
 
 
-def read_page(grey, model, chars, dev):
+def read_page(grey, model, chars, dev, letters=None):
     t = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
     deg = skew_angle(grey, t)
     if abs(deg) >= 0.25:
@@ -105,7 +106,7 @@ def read_page(grey, model, chars, dev):
     with torch.no_grad():
         for l, tp, r, b in boxes:
             x = torch.from_numpy(synth.to_input(grey[tp:b, l:r]))[None, None].to(dev)
-            lines.append(decode(model(x).float().cpu(), chars)[0])
+            lines.append(lm.read(model, x, chars, letters))
     return boxes, lines, deg
 
 
@@ -114,12 +115,14 @@ def main():
     ap.add_argument('pages', nargs='+')
     ap.add_argument('--ckpt', default='ckpt/last.pt')
     ap.add_argument('--boxes', action='store_true', help='print each line box before its text')
+    ap.add_argument('--greedy', action='store_true', help="don't use the letter model (data/lm.json)")
     a = ap.parse_args()
     dev = device()
     model, ck = load(a.ckpt, dev)
+    letters = lm.default()
     for path in a.pages:
         grey = np.array(Image.open(path).convert('L'))
-        boxes, lines, deg = read_page(grey, model, ck['chars'], dev)
+        boxes, lines, deg = read_page(grey, model, ck['chars'], dev, None if a.greedy else letters)
         if len(a.pages) > 1:
             print(f'== {path} ({len(lines)} lines)')
         for box, text in zip(boxes, lines):

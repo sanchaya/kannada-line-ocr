@@ -3,7 +3,7 @@ const H = 40, MAX_W = 1200;  // must match synth.HEIGHT and synth.to_input
 const params = new URLSearchParams(location.search);
 const MODEL_DIR = (params.get('model') || 'model').replace(/[^\w\-./]/g, '');
 ort.env.wasm.numThreads = 1;
-let session, meta;
+let session, meta, letters;
 const $ = id => document.getElementById(id);
 
 async function loadModel() {
@@ -14,7 +14,70 @@ async function loadModel() {
     `<div>Model: <b>${meta.name || 'step ' + fmt(meta.step)}</b>, trained on ${fmt(meta.lines_seen)} synthetic lines ` +
     `(${(meta.fonts || '').replace(/fonts\//g, '').split(/[,;]/).map(f => f[0].toUpperCase() + f.slice(1)).join(' + ')} fonts), exported ${meta.exported}.</div>` +
     (meta.cer != null ? `<div>On the ${meta.pages} MILE-IISc test pages it gets <span class="num">${meta.cer}%</span> of characters wrong` +
+      (meta.cer_letter_model != null ? `, or <span class="num">${meta.cer_letter_model}%</span> read with the letter model` : '') +
       (meta.tesseract_cer != null ? `; Tesseract's best Kannada model gets <span class="num">${meta.tesseract_cer}%</span>.` : '.') + '</div>' : '');
+  fetch(`${MODEL_DIR}/lm.json`).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) return;
+    letters = new Letters(d);
+    $('lm-opt').hidden = false;
+  }).catch(() => {});
+}
+
+// ---------- letter model and beam search (a port of lm.py) ----------
+class Letters {  // Witten-Bell interpolated letter n-gram
+  constructor({ order, counts }) { this.order = order; this.counts = counts; this.tot = {}; this.cache = new Map(); }
+  logp(h, c) {
+    h = h.slice(-(this.order - 1));
+    const key = h + '\u0000' + c;
+    let v = this.cache.get(key);
+    if (v !== undefined) return v;
+    let p = 1 / 200;
+    for (let k = 0; k <= h.length; k++) {
+      const ctx = h.slice(h.length - k), cs = this.counts[ctx];
+      if (!cs) break;
+      let t = this.tot[ctx];
+      if (!t) { const vals = Object.values(cs); t = this.tot[ctx] = [vals.reduce((a, b) => a + b, 0), vals.length]; }
+      p = ((cs[c] || 0) + t[1] * p) / (t[0] + t[1]);
+    }
+    v = Math.log(p);
+    if (this.cache.size < 500000) this.cache.set(key, v);
+    return v;
+  }
+}
+
+const NEG = -1e30;
+const lse = (a, b) => { if (a < b) [a, b] = [b, a]; return b <= NEG ? a : a + Math.log1p(Math.exp(b - a)); };
+
+// CTC prefix beam search over softmax rows P (T x C, column 0 the blank); same scoring as lm.beam
+function beam(P, T, C, chars, lm, alpha = 0.3, beta = 0.2, width = 12, prune = 1e-3) {
+  let beams = new Map([['', [0, NEG, 0]]]);
+  for (let t = 0; t < T; t++) {
+    const row = i => Math.log(Math.max(P[t * C + i], 1e-12)), cand = [];
+    for (let k = 1; k < C; k++) if (P[t * C + k] > prune) cand.push(k);
+    const nb = new Map(), get = p => { let e = nb.get(p); if (!e) nb.set(p, e = [NEG, NEG, 0, true]); return e; };
+    const blank = row(0);
+    for (const [pre, [pb, pnb, sc]] of beams) {
+      const tot = lse(pb, pnb);
+      let e = get(pre); e[0] = lse(e[0], tot + blank); e[2] = sc; e[3] = false;
+      const last = pre ? pre[pre.length - 1] : null;
+      for (const k of cand) {
+        const c = chars[k], r = row(k);
+        let nw;
+        if (c === last) { e = get(pre); e[1] = lse(e[1], pnb + r); e[2] = sc; e[3] = false; nw = pb + r; }
+        else nw = tot + r;
+        const p2 = pre + c, e2 = get(p2);
+        if (e2[3]) { e2[2] = sc + alpha * lm.logp(pre, c) + beta; e2[3] = false; }
+        e2[1] = lse(e2[1], nw);
+      }
+    }
+    beams = new Map([...nb].sort((a, b) => lse(b[1][0], b[1][1]) + b[1][2] - lse(a[1][0], a[1][1]) - a[1][2]).slice(0, width));
+  }
+  let best = '', bs = -Infinity;
+  for (const [pre, [pb, pnb, sc]] of beams) {
+    const s = lse(pb, pnb) + sc + alpha * lm.logp(pre, '\n');
+    if (s > bs) { bs = s; best = pre; }
+  }
+  return best;
 }
 
 // ---------- image helpers (grey Uint8Array + width/height) ----------
@@ -78,6 +141,16 @@ async function readLine(g, w, h) {
       s += meta.chars[k]; pSum += 1 / z; n++;  // softmax probability of the character it chose
     }
     prev = k;
+  }
+  if (letters && $('lm').checked) {  // confidence stays that of the greedy reading
+    const P = new Float32Array(T * C);
+    for (let t = 0; t < T; t++) {
+      let m = -Infinity, z = 0;
+      for (let c = 0; c < C; c++) m = Math.max(m, L[t * C + c]);
+      for (let c = 0; c < C; c++) z += (P[t * C + c] = Math.exp(L[t * C + c] - m));
+      for (let c = 0; c < C; c++) P[t * C + c] /= z;
+    }
+    s = beam(P, T, C, meta.chars, letters);
   }
   return { text: s, conf: n ? 100 * pSum / n : 0 };
 }

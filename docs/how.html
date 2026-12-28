@@ -44,7 +44,7 @@
       <div class="arrow">→</div>
       <div class="step"><i>2</i><b>Draw them in a font</b><img src="how/clean.png" alt="The words drawn cleanly in the Karnata German Mission Press font"><small>23 fonts, random size and spacing</small></div>
       <div class="arrow">→</div>
-      <div class="step"><i>3</i><b>Roughen like old print</b><img src="how/rough.png" alt="The same line blurred, darkened and noisy"><small>ink spread, blur, paper tone, noise, skew, JPEG</small></div>
+      <div class="step"><i>3</i><b>Roughen like old print</b><img src="how/rough.png" alt="The same line blurred, darkened and noisy"><small>ink spread, blur, paper tone, noise, skew, JPEG; from round 4 also wavy lines, broken type, show-through and low resolution</small></div>
       <div class="arrow">→</div>
       <div class="step"><i>4</i><b>Learn line to text</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>the model's answer is checked against the words</small></div>
     </div>
@@ -86,17 +86,23 @@
   <section class="card">
     <h2>5. How it compares</h2>
     <p>Characters wrong on the same 16 pages of the <a href="https://github.com/MILE-IISc/Kannada-OCR-test-images-with-ground-truth">MILE-IISc Kannada benchmark</a>,
-    each line read on its own. Shorter is better. The test pages are never used for training.</p>
+    each line read on its own. Shorter is better. The test page images are never used for training.</p>
     <div class="bars">
       <div class="bar-row"><span>IndicPhotoOCR</span><div class="track"><div class="fill other" style="width:100%"></div></div><b>41%</b></div>
       <div class="bar-row"><span>Glyph matching (our first try, 8 pages)</span><div class="track"><div class="fill other" style="width:46.6%"></div></div><b>19.1%</b></div>
       <div class="bar-row"><span>Our model, round 1</span><div class="track"><div class="fill ours light" style="width:27.1%"></div></div><b>11.1%</b></div>
       <div class="bar-row"><span>EasyOCR</span><div class="track"><div class="fill other" style="width:17.1%"></div></div><b>7.0%</b></div>
       <div class="bar-row"><span>Tesseract 5, best Kannada model</span><div class="track"><div class="fill tess" style="width:11.6%"></div></div><b>4.75%</b></div>
-      <div class="bar-row"><span>Our model, round 2</span><div class="track"><div class="fill ours" style="width:10.4%"></div></div><b>4.27%</b></div>
+      <div class="bar-row"><span>Our model, round 2</span><div class="track"><div class="fill ours light" style="width:10.4%"></div></div><b>4.27%</b></div>
+      <div class="bar-row"><span>Round 2 read with the letter model</span><div class="track"><div class="fill ours" style="width:8.5%"></div></div><b>3.50%</b></div>
     </div>
     <p class="sub">Tesseract scored 4.6% on one machine and 4.75% on GitHub's; the 4.75% is from the same run as round 2.
-    Reading whole pages, round 2 gets 4.6% wrong on the 14 fully transcribed pages, against Tesseract's 5.6%.</p>
+    Reading whole pages, round 2 gets 4.6% wrong on the 14 fully transcribed pages, against Tesseract's 5.6%.
+    Two test pages come from classical works that are also in the training text, so rounds 2 and 3 drew 41 of the 477 test lines' words.
+    On the other 436 lines round 2 gets 4.37%, still ahead of Tesseract. From round 4 that text is held out.</p>
+    <p>The letter model learns which Kannada letter tends to follow which four, from the same classical texts. The network's output is read
+    by keeping the 12 likeliest readings of each line and preferring spellings that exist. Its two settings were picked on 8 of the pages;
+    on the other 8 it cuts errors from 4.30% to 3.63%. The test page reads with it, and has a switch to turn it off.</p>
   </section>
 
   <section class="card">
@@ -129,7 +135,7 @@
         <li>It has never seen a real scan: no bleed-through, torn edges, curved pages or faded ink.</li>
         <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
         <li>One column of text only.</li>
-        <li>No dictionary: it reads letter by letter.</li>
+        <li>No word list yet: the letter model knows spelling patterns, not words.</li>
         <li>Its confidence and Tesseract's are worked out differently, so compare error rates instead.</li>
       </ul>
     </div>
@@ -141,7 +147,7 @@
       <li><b>Real scans:</b> fine-tune on checked line crops from Servants Of Knowledge's scans.</li>
       <li><b>Old print:</b> score on 19th-century mission-press pages, the case the Karnata revival fonts are for.</li>
       <li><b>Better line finding:</b> two columns, tables and headings.</li>
-      <li><b>A word corrector</b> from the classical-kannada word list, and word error rates too.</li>
+      <li><b>Words:</b> flag words not in the classical-kannada lexicon beside the confidence, and word error rates too.</li>
       <li><b>A bigger model if this one stops improving:</b> PaddleOCR's 5 MB Kannada recogniser tuned on the same lines, about 40 to 60 GPU hours.</li>
     </ol>
     <p>The full write-up, with every number and decision: <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">WRITEUP.md</a>.

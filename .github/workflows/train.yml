@@ -66,7 +66,7 @@ jobs:
               open(h, 'w').write('date,run,step,lines_seen,model_cer,tesseract_cer,fonts\n')
           open(h, 'a').write(row)
           notes = (f"Character error rate on {s['lines']} lines of {s['pages']} MILE-IISc test pages (lower is better)\n\n"
-                   f"| model | Tesseract best kan |\n|---|---|\n| {m.get('cer')}% | {t.get('cer')}% |\n\n"
+                   f"| model | model read with the letter model | Tesseract best kan |\n|---|---|---|\n| {m.get('cer')}% | {m.get('cer_letter_model')}% | {t.get('cer')}% |\n\n"
                    f"Step {m.get('step')}, {m.get('lines_seen')} synthetic lines seen, fonts {m.get('fonts')}.\n\n"
                    + "".join(f"Drawn lines per font folder (not scans): {k} {v}%\n\n" for k, v in s.get('groups', {}).items())
                    + (f"Merged with the Mac's checkpoint:\n\n```\n{open('merge.txt').read()}```\n\n" if os.path.exists('merge.txt') else "")

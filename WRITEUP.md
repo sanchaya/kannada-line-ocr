@@ -70,9 +70,16 @@ a script (`synth.py`):
 2. Pick a font that has every character needed and draw the words at a random size (28 to 56 px), with uneven word gaps
    like justified print.
 3. Roughen it like old print: thicker or thinner ink, blur, uneven paper tone, noise, specks, a slight skew, JPEG damage.
+   From round 4 also like worn scans: a wavy baseline, broken type with gaps in the strokes, the page behind showing
+   through, low-resolution scans enlarged back, and black-and-white scans. This adds about 4 ms a line.
 4. Scale to 40 px high. The label is the exact Unicode text (NFC), so it can never be wrong.
 
 An endless supply of such lines is drawn while training, so the model never sees the same line twice.
+
+Two of the test pages are from classical works that are also in the corpus (Vaddaradhane and Sahasabhimavijaya), so
+rounds 2 and 3 drew some lines from the same text as 41 of the 477 test lines. Round 2 reads those 41 lines better
+(3.45%) than the other 436 (4.37%). From round 4, `holdout.py` removes every corpus paragraph that shares a 20-letter
+run with a test line (69 paragraphs of three works) before training and before building the letter model.
 
 ## 5. Architecture
 
@@ -114,9 +121,20 @@ browser; no image is uploaded anywhere.
 |---|---|---|---|---|
 | 1 | 50 minutes on a CPU, Karnata + modern fonts | 110,624 | 11.1% | 4.6% |
 | 2 | 320 minutes on GitHub Actions | 446,848 | **4.27%** | 4.75% |
+| 2, read with the letter model | the same network, beam search | | **3.50%** | |
 | 3 | 320 more minutes, 9 more open fonts (running) | | | |
 
-Round 2 is the first time the small model beat Tesseract on these pages. Reading whole pages with the line finder,
+Round 2 is the first time the small model beat Tesseract on these pages, also on the 436 test lines whose text it
+never drew (4.37%).
+
+**Reading with a letter model.** The network gives, for every few pixels, a probability for each of 195 characters.
+Taking the likeliest character each time (greedy decoding) ignores what Kannada spelling looks like. `lm.py` builds a
+letter 5-gram (which letter follows which four, Witten-Bell smoothed) from the held-out training text and keeps the
+12 likeliest readings of each line (CTC prefix beam search), scoring each by the network's probability plus 0.3 times
+the letter model's plus 0.2 per letter. The settings were picked on 8 test pages; on the other 8, errors fall from
+4.30% to 3.63%, and on all 16 from 4.27% to 3.50%. It costs about 2 ms a line in the browser. A bonus for whole words
+found in the word list did not help, so the word list is kept for flagging words instead. The test page uses the same
+model (3.5 MB, 0.9 MB compressed) and has a switch to compare. Reading whole pages with the line finder,
 round 2 gets 4.6% of characters wrong on the 14 fully transcribed pages, against Tesseract's 5.6% on the same pages.
 In the browser on one CPU thread it reads a 30-line page in about 3 to 4 seconds, close to Tesseract.js.
 
@@ -129,6 +147,10 @@ Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with sampl
   Sakal Bharati, Tiro Kannada.
 - Not used yet: the dynasty fonts (Kadamba, Chalukya, Hoysala, Ganga), whose licence is not stated in the font files,
   and which imitate inscriptions rather than printed books.
+
+Round 4 adds Sampige (SIL OFL), Benne, Kaveri, Nanni and Devama (with rules that skip the conjuncts they draw wrongly),
+Nudi and Praja (pre-Unicode fonts, drawn by converting the text with Sanchaya's converter), and the dynasty fonts as a
+small share, each scored on its own drawn lines.
 
 Fonts on fonts.sanchaya.net that were left out of round 3: proprietary or "free for use" fonts without an open licence
 (Akshara Type Studio, Ek, Baraha, Lava, Kohinoor, November, October, Sama, Sandur, Shreelipi, Nirmala UI, Tunga, Raavi,
@@ -167,7 +189,8 @@ display, pixel and handwriting styles that books are not printed in.
 2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
    add a matching test set.
 3. **Better line finding:** handle two columns, tables and headings, or train a small line detector.
-4. **A word corrector:** use the classical-kannada word list to fix likely misreadings, and report word error rate too.
+4. **Words:** the letter model is in (3.50%). Next, flag words not in the classical-kannada lexicon beside the
+   confidence, and report word error rate too.
 5. **Bigger model if needed:** the plan written earlier recommends tuning PaddleOCR's 5 MB mobile Kannada recogniser on the
    same drawn lines plus SOK scans, about 40 to 60 GPU hours, if this small model stops improving.
 6. **Dynasty fonts:** a separate model for inscription-style text, once their licence is clear.

@@ -19,6 +19,10 @@ if [ ! -d data/mile/images ]; then
   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/MILE-IISc/Kannada-OCR-test-images-with-ground-truth data/mile
   git -C data/mile sparse-checkout set --no-cone $(for p in $(cat pages.txt); do echo "/images/$p.tif /groundtruth/$p.xml"; done)
 fi
+# Keep the test pages' text out of the training text (two test pages are classical works that are also in the corpus)
+.venv/bin/python holdout.py data/corpus/texts data/mile
+# The letter model that helps read each line (beam search), from the same text
+[ -s data/lm.json ] || .venv/bin/python lm.py build data/corpus/texts data/lm.json
 # Tesseract's best Kannada model, for the comparison score
 mkdir -p data/tessdata
 [ -s data/tessdata/kan.traineddata ] || curl -sfL -o data/tessdata/kan.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/kan.traineddata

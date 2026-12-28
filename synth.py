@@ -124,7 +124,8 @@ def render(text, path, size, lang='kn'):
 
 
 def degrade(a, rng):
-    """Old-print look: ink spread or thinning, blur, uneven paper, noise, slight skew, JPEG."""
+    """Old-print look: ink spread or thinning, skew, wavy baseline, broken type, blur, show-through, uneven paper,
+    noise, low resolution, black-and-white scans, JPEG."""
     a = a.astype(np.uint8)
     k = rng.choice([0, 0, 0, 2, 2])
     if k:
@@ -135,10 +136,21 @@ def degrade(a, rng):
         h, w = a.shape
         m = cv2.getRotationMatrix2D((w / 2, h / 2), ang, 1)
         a = cv2.warpAffine(a, m, (w, h), borderValue=255)
+    if rng.random() < 0.25:  # wavy baseline, as on a page that wasn't lying flat
+        h, w = a.shape
+        amp, per = rng.uniform(0.5, 2.5), rng.uniform(150, 600)
+        ys = (np.arange(h, dtype=np.float32)[:, None] + amp * np.sin(np.arange(w, dtype=np.float32)[None, :] * 2 * np.pi / per + rng.uniform(0, 6.3))).astype(np.float32)
+        a = cv2.remap(a, np.tile(np.arange(w, dtype=np.float32), (h, 1)), ys, cv2.INTER_LINEAR, borderValue=255)
+    if rng.random() < 0.15:  # worn type: patches of broken ink
+        holes = (np.random.default_rng(rng.randrange(1 << 30)).random((max(1, a.shape[0] // 6), max(1, a.shape[1] // 6))) < 0.08).astype(np.uint8) * 255
+        a = np.maximum(a, cv2.resize(holes, a.shape[::-1], interpolation=cv2.INTER_NEAREST))
     if rng.random() < 0.6:
         s = rng.choice([1, 3, 5])
         a = cv2.GaussianBlur(a, (s, s), 0)
     f = a.astype(np.float32) / 255
+    if rng.random() < 0.2:  # show-through: the other side of the leaf, mirrored and faint
+        back = cv2.GaussianBlur(f[::-1, ::-1].copy(), (5, 5), 0)
+        f = np.minimum(f, 1 - rng.uniform(0.08, 0.3) * (1 - back))
     ink, paper = rng.uniform(0, 0.25), rng.uniform(0.75, 1)
     f = ink + f * (paper - ink)
     if rng.random() < 0.5:  # uneven paper tone
@@ -150,6 +162,12 @@ def degrade(a, rng):
         m = np.random.default_rng(rng.randrange(1 << 30)).random(f.shape) < rng.uniform(0, 0.01)
         f[m] = rng.choice([0.0, 1.0])
     a = (np.clip(f, 0, 1) * 255).astype(np.uint8)
+    if rng.random() < 0.25:  # low-resolution scan: shrink and enlarge again
+        h, w = a.shape
+        k = rng.uniform(0.3, 0.7)
+        a = cv2.resize(cv2.resize(a, (max(8, int(w * k)), max(8, int(h * k))), interpolation=cv2.INTER_AREA), (w, h), interpolation=rng.choice([cv2.INTER_LINEAR, cv2.INTER_NEAREST]))
+    if rng.random() < 0.1:  # black-and-white scan, as many archive copies are
+        a = cv2.threshold(a, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
     if rng.random() < 0.3:
         ok, enc = cv2.imencode('.jpg', a, [cv2.IMWRITE_JPEG_QUALITY, rng.randint(20, 80)])
         a = cv2.imdecode(enc, cv2.IMREAD_GRAYSCALE)
