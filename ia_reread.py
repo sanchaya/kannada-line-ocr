@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from PIL import Image
 from rapidfuzz.distance import Levenshtein
-import lm, lexicon, read_page
+import lm, lexicon, read_page, synth
 from train import load, device, decode
 from ia_books import fetch
 
@@ -66,9 +66,35 @@ def read_with_conf(model, x, chars, letters=None):
 
 
 def tesseract(img_path):
-    r = subprocess.run(['tesseract', img_path, '-', '-l', 'kan', '--tessdata-dir', 'data/tessdata'], capture_output=True, text=True,
+    """Tesseract's lines: [(text, (left, top, right, bottom))] in its reading order."""
+    r = subprocess.run(['tesseract', img_path, '-', '-l', 'kan', '--tessdata-dir', 'data/tessdata', 'tsv'], capture_output=True, text=True,
                        env={**os.environ, 'OMP_THREAD_LIMIT': '1'})
-    return [l.strip() for l in r.stdout.splitlines() if l.strip()]
+    lines, words = {}, {}
+    for row in r.stdout.splitlines()[1:]:
+        c = row.split('\t')
+        if len(c) < 12:
+            continue
+        key, (l, t, w, h) = tuple(c[2:5]), map(int, c[6:10])
+        if c[0] == '4':
+            lines[key] = (l, t, l + w, t + h)
+        elif c[0] == '5' and c[11].strip():
+            words.setdefault(key, []).append(c[11].strip())
+    return [(' '.join(words[k]), lines[k]) for k in lines if k in words]
+
+
+def read_boxes(grey, boxes, model, chars, dev, letters):
+    """Our reading of the given line boxes (Tesseract's layout), with confidences."""
+    out = []
+    CONF.clear()
+    with torch.no_grad():
+        for l, t, r, b in boxes:
+            pad = max(2, (b - t) // 8)
+            crop = grey[max(0, t - pad):b + pad, max(0, l - pad):r + pad]
+            if crop.size == 0 or crop.shape[0] < 8:
+                out.append(''); CONF.append(0.0); continue
+            x = torch.from_numpy(synth.to_input(crop))[None, None].to(dev)
+            out.append(lm.read(model, x, chars, letters))
+    return out, list(CONF)
 
 
 def book(ident, n_pages, model, chars, dev, letters, words, out):
@@ -112,19 +138,24 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
         small.save(jpg, quality=80)
         with tempfile.NamedTemporaryFile(suffix='.png') as tf:
             img.save(tf.name)
-            t0 = time.time(); tess = tesseract(tf.name); t_tess = time.time() - t0
+            t0 = time.time(); tl = tesseract(tf.name); t_tess = time.time() - t0
+        tess, tboxes = [t for t, _ in tl], [b for _, b in tl]
+        # our letters on Tesseract's lines: its layout splits columns that ours can miss
+        t0 = time.time(); on_tess, conf_t = read_boxes(np.array(img), tboxes, model, chars, dev, letters); t_on = time.time() - t0
         page = {'leaf': leaf, 'size': [img.width, img.height], 'jpg_scale': small.width / img.width, 'skew': deg,
                 'ours': lines, 'boxes': [[int(v * k) for v in b] for b in boxes], 'conf': [round(c, 4) for c in conf[:len(lines)]],
-                'tesseract': tess, 'seconds': {'ours': round(t_ours, 2), 'tesseract': round(t_tess, 2)}}
+                'tesseract': tess, 'tesseract_boxes': [list(b) for b in tboxes],
+                'ours_on_tesseract_lines': on_tess, 'conf_on_tesseract_lines': [round(c, 4) for c in conf_t],
+                'seconds': {'ours': round(t_ours, 2), 'tesseract': round(t_tess, 2), 'ours_on_tesseract_lines': round(t_on, 2)}}
         if old is not None and len(old) == total:
             page['old'] = old[leaf]
-        page['apart'] = {'ours_tesseract': apart(lines, tess)}
-        page['words_found'] = {'ours': words_found(lines, words), 'tesseract': words_found(tess, words)}
+        page['apart'] = {'ours_tesseract': apart(lines, tess), 'mixed_tesseract': apart(on_tess, tess)}
+        page['words_found'] = {'ours': words_found(lines, words), 'mixed': words_found(on_tess, words), 'tesseract': words_found(tess, words)}
         if 'old' in page:
-            page['apart'].update(ours_old=apart(lines, page['old']), tesseract_old=apart(tess, page['old']))
+            page['apart'].update(ours_old=apart(lines, page['old']), mixed_old=apart(on_tess, page['old']), tesseract_old=apart(tess, page['old']))
             page['words_found']['old'] = words_found(page['old'], words)
         res['pages'].append(page)
-        print(f"{ident} leaf {leaf}: {len(lines)} lines, ours {t_ours:.1f}s, tesseract {t_tess:.1f}s, words found "
+        print(f"{ident} leaf {leaf}: {len(lines)} lines ({len(tess)} Tesseract's), ours {t_ours:.1f}s, tesseract {t_tess:.1f}s, ours on its lines {t_on:.1f}s, words found "
               + ', '.join(f'{k} {v[0]}' for k, v in page['words_found'].items()), flush=True)
     json.dump(res, open(os.path.join(out, f'{ident}.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return res
@@ -141,10 +172,10 @@ def summarise(books):
             rows.append({'identifier': b['identifier'], 'skipped': b.get('skipped', 'no pages')}); continue
         wf = lambda k: mean([p['words_found'][k][0] for p in ps if k in p['words_found']])
         rows.append({'identifier': b['identifier'], 'year': b.get('year'), 'title': b.get('title'), 'old_ocr': b['old_ocr'], 'pages': len(ps),
-                     'words_found': {k: wf(k) for k in ('ours', 'tesseract', 'old')},
-                     'apart': {k: mean([p['apart'].get(k) for p in ps]) for k in ('ours_tesseract', 'ours_old', 'tesseract_old')},
-                     'confidence': mean([c for p in ps for c in p['conf']]),
-                     'seconds_per_page': {k: mean([p['seconds'][k] for p in ps]) for k in ('ours', 'tesseract')}})
+                     'words_found': {k: wf(k) for k in ('ours', 'mixed', 'tesseract', 'old')},
+                     'apart': {k: mean([p['apart'].get(k) for p in ps]) for k in ('ours_tesseract', 'mixed_tesseract', 'ours_old', 'mixed_old', 'tesseract_old')},
+                     'confidence': mean([c for p in ps for c in p['conf']]), 'confidence_mixed': mean([c for p in ps for c in p['conf_on_tesseract_lines']]),
+                     'seconds_per_page': {k: mean([p['seconds'][k] for p in ps]) for k in ('ours', 'tesseract', 'ours_on_tesseract_lines')}})
     return rows
 
 
