@@ -115,14 +115,35 @@ class Fonts:
 _font_cache = {}
 
 
-def render(text, path, size, lang='kn'):
-    """Draw one line in black on white. lang None means plain layout, for pre-Unicode fonts."""
+CLUSTER = re.compile('[\u0C80-\u0CFF\u200C\u200D](?:\u0CCD[\u200C\u200D]?[\u0C95-\u0CB9\u0CDE]|[\u0CBC-\u0CCC\u0CD5\u0CD6\u0CE2\u0CE3\u0C81-\u0C83\u0CF3\u200C\u200D])*|.', re.S)
+
+
+def clusters(text):
+    """Kannada letters as printed units (a consonant with its conjuncts, vowel signs and marks), and other characters."""
+    return CLUSTER.findall(text)
+
+
+def render(text, path, size, lang='kn', track=0):
+    """Draw one line in black on white. lang None means plain layout, for pre-Unicode fonts. track: extra space after
+    each printed letter, in pixels, as in letter-spaced headings and stretched justified lines."""
     key = (path, size, lang is None)
     font = _font_cache.get(key) or _font_cache.setdefault(key, ImageFont.truetype(
         path, size, layout_engine=ImageFont.Layout.BASIC if lang is None else ImageFont.Layout.RAQM))
     kw = {'language': lang} if lang else {}
     l, t, r, b = font.getbbox(text, **kw)
     pad = size // 3
+    if track and lang:
+        parts = clusters(text)
+        xs = np.cumsum([0] + [font.getlength(c, **kw) + track for c in parts[:-1]])
+        img = Image.new('L', (int(xs[-1] + font.getlength(parts[-1], **kw)) + size + 2 * pad, b - t + 2 * pad + size // 2), 255)
+        d = ImageDraw.Draw(img)
+        for x, c in zip(xs, parts):
+            d.text((pad + x, pad - t), c, font=font, fill=0, **kw)
+        a = np.asarray(img)
+        cols, rows = np.nonzero((a < 128).any(0))[0], np.nonzero((a < 128).any(1))[0]
+        if len(cols):  # trim to the ink and pad again, as for an ordinary line
+            a = np.pad(a[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1], pad, constant_values=255)
+        return a
     img = Image.new('L', (r - l + 2 * pad, b - t + 2 * pad), 255)
     ImageDraw.Draw(img).text((pad - l, pad - t), text, font=font, fill=0, **kw)
     return np.asarray(img)
@@ -198,7 +219,10 @@ def sample(corpus, fonts, rng):
     path, text, drawn, lang = got
     # justified print has wide word gaps; the label keeps single spaces
     drawn = re.sub(' ', lambda _: ' ' * rng.choice([1, 1, 2, 3, 4]), drawn)
-    a = render(drawn, path, rng.randint(28, 56), lang)
+    size = rng.randint(28, 56)
+    # letter-spaced words (headings, stretched lines in narrow columns): the label has no spaces inside the word
+    track = round(size * rng.uniform(0.1, 0.5)) if lang == 'kn' and rng.random() < 0.12 else 0
+    a = render(drawn, path, size, lang, track)
     if rng.random() < 0.5:  # extra margin so real crops with loose boxes look familiar
         p = rng.randint(2, 12)
         a = np.pad(a, ((p, p), (p, p)), constant_values=255)
@@ -212,6 +236,7 @@ if __name__ == '__main__':
     corpus = Corpus(glob.glob(sys.argv[1] + '/*.txt'), cs)
     fonts = Fonts(sys.argv[2:])
     os.makedirs('out/samples', exist_ok=True)
+    assert clusters('ಕನ್ನಡ ಸ್ತ್ರೀ') == ['ಕ', 'ನ್ನ', 'ಡ', ' ', 'ಸ್ತ್ರೀ'], clusters('ಕನ್ನಡ ಸ್ತ್ರೀ')
     for i in range(12):
         x, t, f = sample(corpus, fonts, rng)
         assert x.shape[0] == HEIGHT and all(c in cs for c in t)

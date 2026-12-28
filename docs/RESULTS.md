@@ -69,5 +69,6 @@ Each run on GitHub Actions trains for up to 320 minutes on a free computer and c
 | round 4 (real scanned lines mixed in, starts from the average), now on the test page | LSTM | Dec 28, 2026 | 38,292 | 1,225,344 | **2.29%** |
 | transformer, first short run | transformer | Dec 28, 2026 | 1,745 | 55,840 | 9.18% |
 | transformer, full run | transformer | Dec 28, 2026 | 12,490 | 399,680 | 2.87% |
+| round 5 (letter-spaced words added, resumes round 4) | LSTM | training, ends about 9:30 PM IST Dec 28 | | | |
 
 The live runs are on the repo's [Actions page](https://github.com/sanchaya/kannada-line-ocr/actions).
