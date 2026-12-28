@@ -1,0 +1,96 @@
+name: Train handwriting reader
+# Fine-tunes the print model on IIIT-INDIC-HW-WORDS-Kannada (IIIT Hyderabad, CC BY 4.0), downloaded on the runner and
+# never committed, mixed with drawn print lines. Scores on held-out handwritten words and on the MILE print test pages.
+# Checkpoint and scores go to the release "model-handwriting"; the next run resumes from it.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Training minutes (keep at 300 or less; 0 only scores)
+        default: '300'
+      share:
+        description: Share of each batch that is handwritten (the rest is drawn print, so it keeps reading print)
+        default: '0.6'
+      fresh:
+        description: Start again from the print model (release "model") instead of the last handwriting checkpoint
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: train-handwriting
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MINUTES: ${{ inputs.minutes }}
+      SHARE: ${{ inputs.share }}
+      FRESH: ${{ inputs.fresh }}
+      RELEASE: model-handwriting
+      FONTS: fonts/karnata,fonts/modern,fonts/open,fonts/dynasty:1,fonts/extra/nudi:4,fonts/extra/praja:3,fonts/extra/kuvempu-praja:1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Tesseract and Python packages
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr libraqm0
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          bash setup.sh
+          bash fetch_fonts.sh
+          bash fetch_scans.sh || true
+      - name: Download the handwriting set
+        run: bash fetch_handwriting.sh
+      - name: Fetch the starting checkpoint
+        run: |
+          mkdir -p ckpt
+          if [ "$FRESH" = true ] || ! gh release download "$RELEASE" --pattern last.pt --pattern history.csv --dir ckpt; then
+            gh release download model --pattern last.pt --dir ckpt
+            echo "Starting from the print model."
+            .venv/bin/python handwriting.py score --ckpt ckpt/last.pt --split data/handwriting/test --tesseract kan --tessdata data/tessdata --out before.json
+          fi
+      - name: Train
+        if: env.MINUTES != '0'
+        run: |
+          REAL=data/handwriting/train; [ -s data/real-scans/lines.tsv ] && REAL=$REAL,data/real-scans
+          .venv/bin/python train_handwriting.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MINUTES" --ckpt ckpt/last.pt \
+            --batch 32 --workers 1 --real "$REAL" --real-share "$SHARE"
+      - name: Score
+        run: |
+          .venv/bin/python handwriting.py score --ckpt ckpt/last.pt --split data/handwriting/test --tesseract kan --tessdata data/tessdata --out score-handwriting.json
+          .venv/bin/python evaluate.py --data data/mile --ckpt ckpt/last.pt --tesseract kan --tessdata data/tessdata --out score-print.json
+      - name: Publish checkpoint and scores
+        if: always() && hashFiles('score-handwriting.json') != ''
+        run: |
+          .venv/bin/python - <<'PY'
+          import json, os, datetime
+          h, p = json.load(open('score-handwriting.json')), json.load(open('score-print.json'))
+          b = json.load(open('before.json')) if os.path.exists('before.json') else None
+          m, t = h['model'], h.get('tesseract', {})
+          row = (f"{datetime.date.today()},{os.environ['GITHUB_RUN_ID']},{m['step']},{os.environ['SHARE']},{m['cer']},{m['word_accuracy']},"
+                 f"{t.get('cer')},{p['model']['cer']},{p.get('tesseract', {}).get('cer')}\n")
+          f = 'ckpt/history.csv'
+          if not os.path.exists(f):
+              open(f, 'w').write('date,run,step,share,hw_cer,hw_word_acc,hw_tesseract_cer,print_cer,print_tesseract_cer\n')
+          open(f, 'a').write(row)
+          notes = (f"Handwriting reader, fine-tuned from the print model on IIIT-INDIC-HW-WORDS-Kannada "
+                   f"(IIIT Hyderabad, NLTM OCR, CC BY 4.0, https://ilocr.iiit.ac.in/dataset/19/).\n\n"
+                   f"Held-out handwritten words: {h['words']} from the test split (lower CER is better)\n\n"
+                   f"| | character error | words right |\n|---|---|---|\n"
+                   + (f"| print model before | {b['model']['cer']}% | {b['model']['word_accuracy']}% |\n" if b else "")
+                   + f"| this model | {m['cer']}% | {m['word_accuracy']}% |\n"
+                   f"| this model with the letter model | {m.get('letter_model', {}).get('cer')}% | {m.get('letter_model', {}).get('word_accuracy')}% |\n"
+                   f"| Tesseract best kan | {t.get('cer')}% | {t.get('word_accuracy')}% |\n\n"
+                   f"Print (16 MILE-IISc test pages): this model {p['model']['cer']}%, Tesseract {p.get('tesseract', {}).get('cer')}%.\n\n"
+                   f"Step {m['step']}, handwritten share {os.environ['SHARE']}.\n\nHistory:\n\n```\n{open(f).read()}```\n")
+          open('notes.md', 'w').write(notes)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(notes)
+          PY
+          gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --title "Handwriting model" --notes "Rolling checkpoint"
+          gh release upload "$RELEASE" ckpt/last.pt ckpt/history.csv score-handwriting.json score-print.json $( [ -f before.json ] && echo before.json ) --clobber
+          gh release edit "$RELEASE" --notes-file notes.md
