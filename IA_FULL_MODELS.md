@@ -1,0 +1,8 @@
+# Which model read which batch of the full read
+
+The full read of SOK's Kannada books (workflow ia-full.yml, plan and models in release ia-full) changed model once:
+
+- Batches 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46: round 4 (step 38292, 2.29% CER on the 16 MILE pages), kept in release ia-full as model-step38292.pt.
+- Every other batch, read from 2026-12-28 16:10 UTC: the average of rounds 4 and 5 (seeds/lstm-r4r5.pt, step 45343, 2.11% CER), now model.pt in release ia-full.
+
+models.json in release ia-full logs each swap (made with ia-full-model.yml), and from that swap on each batch's batch.json names its model's sha256 and step.
