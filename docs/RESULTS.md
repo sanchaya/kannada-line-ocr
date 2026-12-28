@@ -30,19 +30,21 @@ for training.
 
 ## Other printed sets
 
-Round 2, scored on Dec 28, 2026.
+The model on the test page (round 6 averaged with its start), scored on Dec 28, 2026, with round 2 for comparison.
+Sanskrit, Tulu and Konkani use only the pages kept out of training.
 
-| test set | lines | this model | with the letter model | Tesseract |
-|---|---|---|---|---|
-| the 16 test pages read whole, line finder included | 14 pages | **4.6%** | | 5.6% |
-| 234 other pages of MILE's main Kannada set | 7,795 | 5.42% | 4.48% | **3.93%** |
-| Sanskrit in Kannada script | 155 | 7.22% | 6.97% | **6.41%** |
-| Tulu | 345 | 2.84% | 4.01% | **2.52%** |
-| Konkani | 196 | **5.13%** | 5.47% | 6.14% |
+| test set | lines | this model | with the letter model | round 2 | Tesseract |
+|---|---|---|---|---|---|
+| the 16 test pages read whole, line finder included | 14 pages | **1.80%** | | 4.6% | 5.6% |
+| 234 other pages of MILE's main Kannada set | 7,795 | **2.02%** | 2.16% | 5.42% | 3.93% |
+| Sanskrit in Kannada script | 155 | **1.44%** | 1.59% | 7.22% | 6.41% |
+| Tulu | 345 | **0.72%** | 1.45% | 2.84% | 2.52% |
+| Konkani | 196 | **1.85%** | 2.55% | 5.13% | 6.14% |
 
-On the wider set of 234 pages Tesseract is still ahead: the 16 test pages flatter this model. A 30-minute trial on
+The model is now ahead of Tesseract on all five, including the 234 pages from 32 books it never saw. With round 2,
+Tesseract was still ahead on those 234 pages: the 16 test pages flattered the model then. A 30-minute trial on
 Dec 28 that mixed in real scanned lines took the 16 pages to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to
-3.39%, ahead of Tesseract on all four. The runs now training include those lines.
+3.39%, ahead of Tesseract on all four. Rounds 4 to 6 train on those lines.
 
 ## Inscriptions and palm leaves
 

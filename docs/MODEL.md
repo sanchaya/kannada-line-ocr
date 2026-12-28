@@ -132,7 +132,7 @@ batch) took the 16 test pages from 4.27% to 2.51%, Sanskrit to 3.27%, Tulu to 1.
 Tesseract on all four. Round 4 trained with those lines for a full run and scores **2.29%** on the 16 test pages (2.49% with the letter
 model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 5 added letter-spaced words and alone scored 2.49%, but the average of rounds 4 and 5 scores **2.11%** (2.54% on whole pages, against round 4's 2.64%), and round 6 started from it. Round 6 alone scores 2.28%; averaged with the checkpoint it started from it scores **2.08%** (2.34% on whole pages), and that average is on the test page.
 
-The 234 other pages show the 16 test pages flatter this model: on a wider set of books Tesseract is still ahead.
+With round 2, the 234 other pages showed that the 16 test pages flattered the model, and Tesseract was ahead there. Round 6 averaged scores 2.02% on those 234 pages against Tesseract's 3.93%, and is ahead on the Sanskrit, Tulu and Konkani test pages too.
 More real scans from different books and scanners are the main way to close that gap.
 
 ## Known limits
