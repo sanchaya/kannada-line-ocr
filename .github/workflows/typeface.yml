@@ -1,0 +1,93 @@
+# Trains and scores the typeface and date finder (typeface.py): page measures from dated books of Servants Of
+# Knowledge's Kannada collection on the Internet Archive, and from lines drawn in our fonts. Only measures (numbers)
+# are kept, in the release "typeface"; no page pictures or text. Nothing is sent to the Archive.
+name: Typeface and date finder
+on:
+  workflow_dispatch:
+    inputs:
+      per_era:
+        description: Books from each of the five eras
+        default: '160'
+      pages:
+        description: Pages from each book
+        default: '4'
+permissions:
+  contents: write
+concurrency:
+  group: typeface
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 5  # the full re-read and training runs share the account's job limit
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -q -r requirements.txt
+          gh release download ia-full --pattern books.csv --dir out
+      - name: Measure pages of dated books
+        run: OMP_NUM_THREADS=2 .venv/bin/python typeface.py pages out/books.csv out/pages-${{ matrix.shard }}.npz --per-era ${{ inputs.per_era }} --pages ${{ inputs.pages }} --shard ${{ matrix.shard }}/8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.shard }}
+          path: out/pages-${{ matrix.shard }}.npz
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libraqm0
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -q -r requirements.txt
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/sanchaya/classical-kannada data/corpus
+          git -C data/corpus sparse-checkout set texts
+          bash fetch_fonts.sh
+      - name: Measure lines drawn in our fonts
+        run: .venv/bin/python typeface.py fonts out/fonts.npz --lines 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fonts
+          path: out/fonts.npz
+  fit:
+    needs: [pages, fonts]
+    if: always() && needs.fonts.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: out/parts
+          merge-multiple: true
+      - name: Train and score on held-out books
+        run: .venv/bin/python typeface.py fit out/typeface out/parts/pages-*.npz --fonts out/parts/fonts.npz
+      - name: Publish
+        run: |
+          cp out/parts/*.npz out/typeface/
+          python3 -c "import json; d=json.load(open('out/typeface/typeface-score.json')); [d['sets'][k].pop('test_books_list') for k in d['sets']]; print(json.dumps(d, indent=1))" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          gh release view typeface >/dev/null 2>&1 || gh release create typeface --title "Typeface and date finder" --notes "typeface.pt: the era, year and typeface-group model for typeface.py guess. typeface-score.json: its scores on held-out books. pages-*.npz and fonts.npz: the measures it was trained on (numbers only, no pictures or text)."
+          gh release upload typeface out/typeface/* --clobber
