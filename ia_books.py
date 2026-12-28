@@ -34,12 +34,12 @@ def year(r):
 
 
 def listing(out):
-    rows, page = [], 1
-    while True:
-        q = [('q', QUERY), ('rows', '1000'), ('page', str(page)), ('output', 'json'), ('sort[]', 'identifier asc')] + [('fl[]', f) for f in FIELDS]
-        docs = json.loads(fetch('https://archive.org/advancedsearch.php?' + urllib.parse.urlencode(q)))['response']['docs']
-        if not docs:
-            break
+    rows, cursor = [], None
+    while True:  # the scrape API pages with a cursor and has no depth limit (advancedsearch answers 507 past ~10,000)
+        q = {'q': QUERY, 'fields': ','.join(FIELDS), 'count': '5000', **({'cursor': cursor} if cursor else {})}
+        r = json.loads(fetch('https://archive.org/services/search/v1/scrape?' + urllib.parse.urlencode(q)))
+        docs, cursor = r.get('items', []), r.get('cursor')
+        print(f'listed {len(rows) + len(docs)} of {r.get("total")}', file=sys.stderr, flush=True)
         for d in docs:
             fmt = d.get('format') or []
             fmt = fmt if isinstance(fmt, list) else [fmt]
@@ -47,7 +47,8 @@ def listing(out):
                          'pages': one(d.get('imagecount')) or '', 'licence': one(d.get('licenseurl')), 'rights': one(d.get('rights'))[:200],
                          'hocr': 'yes' if 'hOCR' in fmt else 'no', 'text': 'yes' if 'DjVuTXT' in fmt else 'no',
                          'jp2': 'yes' if any('JP2' in f for f in fmt) else 'no'})
-        page += 1
+        if not cursor or not docs:
+            break
     with open(out, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, rows[0].keys() if rows else ['identifier'])
         w.writeheader(); w.writerows(rows)
