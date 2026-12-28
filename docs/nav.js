@@ -21,7 +21,7 @@
 
   const foot = document.querySelector('footer') || document.body.appendChild(document.createElement('footer'));
   const notes = [...foot.querySelectorAll('.page-note')];  // a page's own note stays, above the shared credits
-  foot.innerHTML = `<p class="orgs"><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a> · <a href="https://sanchifoundation.org">Sanchi Foundation</a> ·
+  foot.innerHTML = `<p class="orgs"><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a> ·
     <a href="https://servantsofknowledge.in/">Servants Of Knowledge</a> (palm-leaf scans) · <a href="about.html">About us</a> ·
     <a href="${repo}">Code and models</a></p>
     <p>Training text: <a href="https://github.com/sanchaya/classical-kannada">Sanchaya's classical Kannada texts</a> (CC BY-SA 4.0).

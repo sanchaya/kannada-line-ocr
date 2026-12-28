@@ -13,11 +13,6 @@ This Kannada OCR is a project of Sanchaya. It is built in the open: the code, mo
 - [vachana.sanchaya.net](https://vachana.sanchaya.net): the vachana collection
 - [Pada Sanchaya](https://pada.sanchaya.net)
 
-## Sanchi Foundation
-
-[Sanchi Foundation](https://sanchifoundation.org) is a non-profit trust based in Bengaluru. Its work, "Archiving for
-Future", covers art, history, culture, literature, theatre and oral history.
-
 ## Servants Of Knowledge
 
 [Servants Of Knowledge](https://servantsofknowledge.in) (SOK) digitises books and manuscripts at the grassroots.
