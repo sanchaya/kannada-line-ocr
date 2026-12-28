@@ -85,12 +85,12 @@ def read_book(ident, model, chars, dev, letters, out, tmp):
     return {'identifier': ident, 'pages': len(texts), 'seconds': res['seconds']}
 
 
-def run(plan_json, n, ckpt, out, stop_after):
+def run(plan_json, n, ckpt, out, stop_after, greedy=False):
     import lm, ia_reread
     from train import load, device
     ids = json.load(open(plan_json))['batches'][n]
-    dev = device(); model, ck = load(ckpt, dev); letters = lm.default()
-    assert letters is not None, 'run setup.sh first (data/lm.json)'
+    dev = device(); model, ck = load(ckpt, dev); letters = None if greedy else lm.default()
+    assert greedy or letters is not None, 'run setup.sh first (data/lm.json)'
     lm.read = ia_reread.read_with_conf
     os.makedirs(out, exist_ok=True)
     done, t0 = [], time.time()
@@ -116,12 +116,13 @@ def main():
     p = sub.add_parser('plan'); p.add_argument('books'); p.add_argument('out')
     r = sub.add_parser('run'); r.add_argument('plan'); r.add_argument('batch', type=int)
     r.add_argument('--ckpt', required=True); r.add_argument('--out', default='out/full')
+    r.add_argument('--greedy', action='store_true', help="don't use the letter model (round 4 reads MILE pages better without it)")
     r.add_argument('--stop-after', type=float, default=5 * 3600, help='start no new book after this many seconds')
     a = ap.parse_args()
     if a.cmd == 'plan':
         plan(a.books, a.out)
     else:
-        sys.exit(0 if run(a.plan, a.batch, a.ckpt, a.out, a.stop_after) else 3)
+        sys.exit(0 if run(a.plan, a.batch, a.ckpt, a.out, a.stop_after, a.greedy) else 3)
 
 
 if __name__ == '__main__':
