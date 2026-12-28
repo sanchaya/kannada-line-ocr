@@ -11,6 +11,8 @@ Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it wor
 [Model card](docs/MODEL.md) (what the model is, its scores, limits and licences, and whether it is AI) ·
 [Training guide](docs/TRAINING.md) (every way to train it, step by step).
 
+Kannada corpus: the text of every SOK book from the full read, cleaned, counted and searchable at [corpus.html](https://sanchaya.github.io/kannada-line-ocr/corpus.html); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
+
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |
 |---|---|---|---|

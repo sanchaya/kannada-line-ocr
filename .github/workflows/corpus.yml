@@ -1,0 +1,74 @@
+name: Kannada corpus from the full read
+# Cleans each batch of the full read (releases ia-full-results-K) into corpus text, folds its word counts into the
+# running totals and rewrites the search files. Runs every day while the full read goes on, and by hand.
+#   release corpus-K      corpus-NNNN.zip per batch: texts/ID.txt, lines/ID.tsv, stats.json, words.tsv.gz
+#   release corpus        state.pkl.gz (running totals), words.tsv, words-all.tsv.gz, books.json, stats.json
+#   branch corpus-data    the search files the site reads (rewritten each run, no history kept)
+# Nothing is sent to the Archive.
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: Most batches to clean in this run
+        default: '300'
+  schedule:
+    - cron: '40 20 * * *'  # 2:10 AM in Bengaluru
+permissions:
+  contents: write
+concurrency:
+  group: corpus
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Running totals and book list
+        run: |
+          mkdir -p work/z work/b work/c
+          gh release download ia-full --pattern books.csv --dir work
+          gh release download corpus --pattern state.pkl.gz --pattern state-batches.txt --dir work 2>/dev/null || echo "First run: no totals yet."
+          touch work/state-batches.txt
+      - name: Clean new batches
+        env:
+          MAX: ${{ inputs.max || '300' }}
+        run: |
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | select(.name | test("^batch-[0-9]+\\.zip$")) | [.name, .id] | @tsv'
+          done | sort > work/ready.tsv
+          # batches whose read is finished (no -part) and that the totals don't have yet
+          grep -v -F -f <(sed 's/$/.zip/' work/state-batches.txt) work/ready.tsv | head -n "$MAX" > work/todo.tsv || true
+          echo "$(wc -l < work/ready.tsv) batches read so far; $(wc -l < work/state-batches.txt) already in the corpus; cleaning $(wc -l < work/todo.tsv) now." | tee -a "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\t' read -r name id; do
+            b=${name%.zip}; n=$((10#${b#batch-}))
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > "work/z/$name"
+            python3 corpus.py batch "work/z/$name" work/books.csv "work/b/$b"
+            c=$(printf 'corpus-%04d.zip' "$n"); (cd "work/b/$b" && zip -qr "../../c/$c" .)
+            tag="corpus-$((n / 500))"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Kannada corpus: text of batches $((n / 500 * 500))-$((n / 500 * 500 + 499))" --notes "Cleaned text of the full read, one zip per batch (corpus.py batch). See docs/CORPUS.md." || true
+            gh release upload "$tag" "work/c/$c" --clobber
+            rm -rf "work/z/$name" "work/c/$c" "work/b/$b/texts" "work/b/$b/lines"  # the totals need only the counts
+          done < work/todo.tsv
+      - name: Fold into the totals and write the search files
+        run: |
+          shopt -s nullglob
+          python3 corpus.py merge work/state.pkl.gz work/b/*
+          python3 corpus.py site work/state.pkl.gz work/books.csv work/site | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the totals and lists
+        run: |
+          gh release view corpus >/dev/null 2>&1 || gh release create corpus --title "Kannada corpus: word lists and totals" --notes "Word counts and the book list of the corpus made from the full read of SOK's Kannada books. words.tsv: words seen 5+ times in 3+ books. words-all.tsv.gz: every word seen twice or more. books.json: every book with its counts and licence. state.pkl.gz: running totals (corpus.py). See docs/CORPUS.md."
+          gh release upload corpus work/state.pkl.gz work/state-batches.txt work/site/words.tsv work/site/words-all.tsv.gz work/site/books.json work/site/stats.json --clobber
+      - name: Search files to the corpus-data branch
+        run: |
+          cd work/site
+          printf 'Search files for the Kannada corpus page (docs/corpus.html), made by corpus.py site. Rewritten on every run.\n' > README.md
+          git init -q -b corpus-data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Corpus search files"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:corpus-data
