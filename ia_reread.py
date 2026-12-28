@@ -67,13 +67,15 @@ def read_with_conf(model, x, chars, letters=None):
 
 def tesseract(img_path):
     """Tesseract's lines: [(text, (left, top, right, bottom))] in its reading order."""
-    r = subprocess.run(['tesseract', img_path, '-', '-l', 'kan', '--tessdata-dir', 'data/tessdata', 'tsv'], capture_output=True, text=True,
+    r = subprocess.run(['tesseract', img_path, '-', '-l', 'kan', '--tessdata-dir', 'data/tessdata',
+                        '-c', 'tessedit_create_txt=0', '-c', 'tessedit_create_tsv=1'],  # the "tsv" config file isn't in our tessdata dir capture_output=True, text=True,
                        env={**os.environ, 'OMP_THREAD_LIMIT': '1'})
     lines, words = {}, {}
     for row in r.stdout.splitlines()[1:]:
         c = row.split('\t')
-        if len(c) < 12:
+        if len(c) < 11 or not c[0].isdigit():
             continue
+        c += [''] * (12 - len(c))
         key, (l, t, w, h) = tuple(c[2:5]), map(int, c[6:10])
         if c[0] == '4':
             lines[key] = (l, t, l + w, t + h)
