@@ -159,6 +159,13 @@ To show a newer model, export it and commit `docs/model/`:
 ```
 Put other models in their own folder under `docs/` and open the page with `?model=FOLDER` to compare them.
 
+## Catalogue help
+`catalogue.py` reads the title and imprint pages of each book in the full re-read of SOK's Kannada books (title, author,
+editor, translator, publisher, place, year, edition), compares them with each item's Internet Archive record, and lists
+what could be filled in or checked, with confidence and a link to the page. Nothing is written to the Archive. The
+workflow `catalogue.yml` runs daily; review the list at [catalogue.html](https://sanchaya.github.io/kannada-line-ocr/catalogue.html).
+How it works and how well: [docs/CATALOGUE.md](docs/CATALOGUE.md).
+
 ## Files
 | file | what it does |
 |---|---|
@@ -170,6 +177,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `lm.py` | the Kannada letter model and the beam search that reads with it (`python lm.py build data/corpus/texts data/lm.json`) |
 | `holdout.py` | removes paragraphs that share text with the test pages from the training text |
 | `export_onnx.py` | writes `docs/model/model.onnx`, its 8-bit copy `model-int8.onnx`, and `model.json` (characters, step, score) for the test page |
+| `catalogue.py` | catalogue help: reads title and imprint pages from the full re-read and compares them with the Archive records (see docs/CATALOGUE.md) |
 | `lexicon.py` | looks up words in the word lists in `docs/words` (`python lexicon.py build` makes the lists) |
 | `corrections.py` | turns corrections downloaded from the test page into training lines in `real/` |
 | `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |

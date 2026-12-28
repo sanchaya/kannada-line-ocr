@@ -2,9 +2,10 @@
 the Internet Archive, from the title page and imprint page of our full re-read, and compare them with each item's record.
 
 python3 catalogue.py meta catalogue/meta.csv                    every Kannada item's current Archive record (needs archive.org)
-python3 catalogue.py suggest catalogue/meta.csv ZIP_OR_DIR... --out catalogue
-    read title and imprint pages from the full-read results (batch-NNNN.zip or folders of ID.json) and write
-    catalogue/found.csv (what we read, per book), catalogue/suggestions.csv (fields to fill or check, with confidence and
+python3 catalogue.py read batch-NNNN.zip --name TAG/batch-NNNN.zip >> catalogue/found.jsonl
+    read title and imprint pages from one zip (or folder of ID.json) of the full-read results, one JSON line per book
+python3 catalogue.py suggest catalogue/meta.csv FOUND_JSONL_OR_ZIP... --out catalogue --review docs/catalogue/review.json
+    compare what was read with the records and write catalogue/suggestions.csv (fields to fill or check, with confidence and
     the page it came from), catalogue/score.json (agreement with fields the Archive already has) and
     docs/catalogue/review.json (the review page's list).
 python3 catalogue.py test                                      self-check of the readers on made-up lines
@@ -40,7 +41,7 @@ def meta(out):
 DIGITS = str.maketrans('೦೧೨೩೪೫೬೭೮೯', '0123456789')
 KANNADA = re.compile(r'[\u0C80-\u0CE5\u0CF0-\u0CFF]')  # letters and signs, not digits
 NOISE = set('।॥|!?,.:;-—–_\'"“”‘’()[]{}/\\*•·~ ')
-READ_V = 4  # bump when read_book changes, so the workflow reads every batch again
+READ_V = 5  # bump when read_book changes, so the workflow reads every batch again
 FRONT, BACK = 14, 4  # title and imprint pages sit in the first leaves; old books put the printer's note on the last ones
 
 AUTH = r'ಲೇಖಕ(?:ರು|ಿ)?|ರಚನೆ|ರಚಿಸಿದವರು|ರಚಿಸಲ್ಪಟ್ಟ\S*|ಬರೆದವರು|ಗ್ರಂಥಕರ್ತ\S*|ಕರ್ತೃ\s*[:-]|ವಿರಚಿತ\S*|ಪ್ರಣೀತ\S*|ಇವರಿಂದ|ಅವರಿಂದ|ಕವಿ\s*[:-]'
@@ -54,6 +55,11 @@ PRINT = r'ಮುದ್ರಕರು|ಮುದ್ರಿಸಿದವರು|ಮು�
 EDNW = r'ಮುದ್ರಣ|ಆವೃತ್ತಿ|ಆವೃತಿ|ಪ್ರಕಟಣೆ|ಮರುಮುದ್ರಣ|ಪುನರ್ಮುದ್ರಣ'
 YEARW = r'ಇಸವಿ|ಕ್ರಿ\s*\.?\s*ಶ|ಸನ್|©|ಹಕ್ಕು|^\s*[9@]\s+(?=[\d೦-೯]{4})'  # the OCR reads © as 9 or @
 NOTYEAR = r'ಸ್ಥಾಪನೆ|ಸ್ಥಾಪಿತ|ಸ್ಥಾಪಿಸ|ಜನನ|ಜನ್ಮ|ಹುಟ್ಟ|ಮರಣ|ನಿಧನ|ಪಿನ್|ದೂರವಾಣಿ|ಫೋನ್|ರೂ\s*\.|ಬೆಲೆ|ಪುಟ'
+# headings of front-matter pages, and sentence endings: a notice or a preface's first line is not the title
+HEADING = (r'^\s*(?:ಮುನ್ನುಡಿ|ಮುನ್ನುಡಿಯ|ಪೀಠಿಕೆ|ಅರ್ಪಣೆ|ಪರಿವಿಡಿ|ವಿಷಯ\s*ಸೂಚಿ|ವಿಷಯಾನುಕ್ರಮಣಿಕೆ|ಅನುಕ್ರಮಣಿಕೆ|ಕೃತಜ್ಞತೆ|ಪ್ರಸ್ತಾವನೆ|'
+           r'ಮೊದಲ\s*ಮಾತು|ಲೇಖಕರ\s*ಮಾತು|ಪ್ರಕಾಶಕರ\s*ಮಾತು|ಅರಿಕೆ|ಬೆನ್ನುಡಿ|ಆಶಯ|ಹಿನ್ನುಡಿ|ಶುಭಾಶಯ|ಸಂದೇಶ|ಶುದ್ಧಿಪತ್ರ|ತಪ್ಪೊಪ್ಪು|'
+           r'ಪ್ರಮಾಣ\s*ಪತ್ರ|ಘೋಷಣಾ\s*ಪತ್ರ|ಘೋಷಣೆ|ಪರಾಮರ್ಶೆಗೆ|ಎಲ್ಲ\s*ಹಕ್ಕು|ಹಕ್ಕುಗಳು|ಮಾರ್ಗದರ್ಶಕರ|ಅಭ್ಯರ್ಥಿಯ)')
+SENTENCE = r'(?:ಬಹುದು|ಬೇಕು|ಲಾಗಿದೆ|ಲಾಗಿತ್ತು|ತ್ತದೆ|ತ್ತಾರೆ|ಸಿದೆ|ಸಿವೆ|ದ್ದಾರೆ|ದ್ದೇವೆ|ಗಳನ್ನು|ವನ್ನು|ಸಿ|ರಿ|ಇದೆ|ಇಲ್ಲ)$'
 ORD = [(1, 'ಮೊದಲ|ಪ್ರಥಮ'), (2, 'ಎರಡನೆ|ಎರಡನೇ|ದ್ವಿತೀಯ'), (3, 'ಮೂರನೆ|ಮೂರನೇ|ತೃತೀಯ'), (4, 'ನಾಲ್ಕನೆ|ನಾಲ್ಕನೇ|ಚತುರ್ಥ'),
        (5, 'ಐದನೆ|ಐದನೇ|ಪಂಚಮ'), (6, 'ಆರನೆ|ಆರನೇ'), (7, 'ಏಳನೆ|ಏಳನೇ'), (8, 'ಎಂಟನೆ|ಎಂಟನೇ'), (9, 'ಒಂಬತ್ತನೆ|ಒಂಭತ್ತನೆ'),
        (10, 'ಹತ್ತನೆ|ಹತ್ತನೇ')]
@@ -175,7 +181,8 @@ def read_book(d):
 
     def titlelike(t):  # words, not a row of single letters (an alphabet chart) or a whole sentence
         w = t.split()
-        return not is_meta(t) and kn_letters(t) >= 3 and len(w) <= 10 and kn_letters(t) / len(w) >= 2.5
+        return (not is_meta(t) and kn_letters(t) >= 3 and len(w) <= 10 and kn_letters(t) / len(w) >= 2.5
+                and not re.search(HEADING, t) and not re.search(SENTENCE, t.strip(' .?!')))
 
     # the title page: few lines, one of them much taller than the body text, and that line not a publisher or a place
     best, tp = 0, None
@@ -330,6 +337,8 @@ C = dict(zip('ಕಖಗಘಙಚಛಜಝಞಟಠಡಢಣತಥದಧನಪಫ
              'k k g g n ch ch j j n t t d d n t t d d n p p b b m y r r l v s s s h l l'.split()))
 HONOUR = r'\b(?:sri|shri|sree|smt|srimati|dr|prof|pro|mr|mrs|ms|pandit|vidwan|vidvan|rao bahadur)\b'
 KHONOUR = r'ಶ್ರೀಮತಿ|ಶ್ರೀ|ಡಾ\s*\.|ಡಾ\b|ಪ್ರೊ\s*\.|ಪ್ರೊ\b|ವಿದ್ವಾನ್|ಪಂಡಿತ|ಶ್ರೀಮಾನ್'
+# names the Archive keeps in contributor for whoever scanned or gave the book, not an editor or translator
+SCANNERS = r'servants\s*of\s*knowledge|servantsofknowledge|sanchaya|national law school|jaigyan|digital library|internet archive|university|library|ಸಂಚಯ'
 MISSING = {'', 'unknown', 'na', 'n/a', 'not available', 'none', 'nil', '-', 'unk', 'notavailable', 'anonymous', 'various'}
 
 
@@ -377,20 +386,42 @@ def key(s):
     return re.sub(r'a(?=[^aeiou]|$)', '', s)  # final and short inner a's come and go between spellings
 
 
+def words(s):
+    return [key(w) for w in re.split(r'[\s,.;:()\-—–]+', str(s)) if len(key(w)) >= 3]
+
+
+def skeleton(k):
+    return re.sub(r'[aeiou]', '', k)  # the OCR swaps vowel signs far more often than letters
+
+
+def wsim(a, b):
+    return max(difflib.SequenceMatcher(None, a, b).ratio(), difflib.SequenceMatcher(None, skeleton(a), skeleton(b)).ratio())
+
+
 def similar(a, b):
     ka, kb = key(a), key(b)
     if not ka or not kb:
         return 0.0
     if ka in kb or kb in ka:
         return max(0.8, min(len(ka), len(kb)) / max(len(ka), len(kb)))
-    return difflib.SequenceMatcher(None, ka, kb).ratio()
+    whole = difflib.SequenceMatcher(None, ka, kb).ratio()
+    # a garbled or partial reading of the same name: most of the shorter side's words have a close word on the other side
+    wa, wb = words(a), words(b)
+    if len(wa) > len(wb):
+        wa, wb = wb, wa
+    if not wa or not wb:
+        return whole
+    hit = sum(max(wsim(x, y) for y in wb) >= 0.75 for x in wa)
+    part = hit / len(wa) if hit >= min(2, len(wa)) and sum(map(len, wa)) >= 6 else 0.0
+    return max(whole, 0.85 * part)
 
 
 def archive_value(m, fld):
     if fld == 'title':
         return m['title']
     if fld in ('author', 'editor', 'translator'):
-        return m['creator'] if fld == 'author' else m['contributor'] or m['creator']
+        contrib = '' if re.search(SCANNERS, m['contributor'].lower()) else m['contributor']
+        return m['creator'] if fld == 'author' else ' ; '.join(x for x in (contrib, m['creator']) if x.strip())
     if fld == 'year':
         return m['year'] or m['date']
     if fld in ('publisher', 'place', 'printer'):
@@ -413,14 +444,40 @@ def compare(fld, ours, m, found):
         return ('missing' if not p else 'agrees' if p == ours else 'differs'), theirs
     parts = [t for t in re.split(r'\s*;\s*', theirs) if t]
     s = max(similar(ours, t) for t in parts)
+    if fld in ('editor', 'translator') and s < 0.7:
+        return 'missing', theirs  # the record has no place for an editor or translator but contributor, so it is an addition
     return ('agrees' if s >= 0.7 else 'differs'), theirs
+
+
+# newspapers, magazines, gazettes and debates: issues with a masthead, not a title page, so the reader is not run on them
+SERIAL = (r'news\s*paper|patri(?:k|c)e|sanchike|samchike|rajyapat|gazette|magazine|journal|bulletin|weekly|monthly|'
+          r'vidhana\s*mandala|proceedings|debates|ಪತ್ರಿಕೆ|ಸಂಚಿಕೆ|ರಾಜ್ಯಪತ್ರ|ವಿಧಾನಮಂಡಲ|ವಿಧಾನ ಮಂಡಲ|ವಿಧಾನಸಭೆ|ವಿಧಾನ ಪರಿಷತ್|ಮಾಸಿಕ|'
+          r'ವಾರಪತ್ರಿಕೆ|ದಿನಪತ್ರಿಕೆ|ನಡಾವಳಿ')
+
+
+def is_serial(m):
+    return bool(re.search(SERIAL, ' '.join((m['title'], m['identifier'], m['creator'], m.get('volume', ''))).lower()))
 
 
 def load_meta(path):
     return {r['identifier']: r for r in csv.DictReader(open(path, encoding='utf-8'))}
 
 
+CHECK_CONF = {'title': 0.7, 'author': 0.7}  # the record's title and author are mostly right: question them only when sure
+
+
+def readable(v, words):
+    """Share of the Kannada words that are in the word lists (or a list word with an ending): garbled readings score low."""
+    ws = [w for w in v.split() if kn_letters(w) >= 2]
+    if not ws or words is None:
+        return 1.0
+    import lexicon
+    return sum(lexicon.found(w, words) for w in ws) / len(ws)
+
+
 def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
+    import lexicon
+    lex = lexicon.load()
     metas = load_meta(meta_csv)
     found = {}
     for p in found_paths:
@@ -430,10 +487,13 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
     os.makedirs(out, exist_ok=True)
     flds = ['title', 'author', 'editor', 'translator', 'publisher', 'place', 'year', 'edition', 'printer']
     stats = {k: {'read': 0, 'archive_has': 0, 'both': 0, 'agrees': 0, 'can_fill': 0} for k in flds}
-    sugg, books = [], 0
+    sugg, books, serials = [], 0, 0
     for ident, r in sorted(found.items()):
         m = metas.get(ident)
         if not m:
+            continue
+        if is_serial(m):
+            serials += 1
             continue
         books += 1
         for k in flds:
@@ -449,16 +509,19 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
                 stats[k]['both'] += 1; stats[k]['agrees'] += status == 'agrees'
             elif v['conf'] >= min_conf:
                 stats[k]['can_fill'] += 1
-            if status != 'agrees' and v['conf'] >= min_conf and k != 'printer':
+            sure = v['conf'] >= (CHECK_CONF.get(k, min_conf) if status == 'differs' else min_conf)
+            if k in ('title', 'author', 'editor', 'translator', 'publisher') and readable(v['value'], lex) < 0.5:
+                sure = False  # most of its words are in no word list: a misread line, not a name
+            if status != 'agrees' and sure and k != 'printer':
                 sugg.append({'identifier': ident, 'field': k, 'archive': theirs, 'suggested': v['value'], 'conf': v['conf'],
                              'kind': 'fill' if status == 'missing' else 'check', 'leaf': v['leaf'], 'how': v['how'],
                              'page': f'https://archive.org/details/{ident}/page/n{v["leaf"]}'})
     for s in stats.values():
         s['agreement'] = round(s['agrees'] / s['both'], 3) if s['both'] else None
     rnd = random.Random(20261228)
-    with_title = sorted(i for i, r in found.items() if 'title' in r['fields'] and i in metas)
+    with_title = sorted(i for i, r in found.items() if 'title' in r['fields'] and i in metas and not is_serial(metas[i]))
     sample = rnd.sample(with_title, min(25, len(with_title)))
-    score = {'books': books, 'suggestions': len(sugg), 'fill': sum(s['kind'] == 'fill' for s in sugg),
+    score = {'books': books, 'serials': serials, 'suggestions': len(sugg), 'fill': sum(s['kind'] == 'fill' for s in sugg),
              'check': sum(s['kind'] == 'check' for s in sugg), 'fields': stats, 'sample': sample}
     json.dump(score, open(os.path.join(out, 'score.json'), 'w'), indent=1, ensure_ascii=False)
     with open(os.path.join(out, 'suggestions.csv'), 'w', newline='', encoding='utf-8') as fh:
@@ -477,9 +540,10 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
         keys = ['identifier', 'field', 'kind', 'archive', 'suggested', 'conf', 'leaf']
         json.dump({'score': score, 'titles': {i: metas[i]['title'] for i in {s['identifier'] for s in sugg} | set(sample)},
                    'sample': {i: {k: [v['value'], v['conf'], v['leaf']] for k, v in found[i]['fields'].items()} for i in sample},
+                   'sample_archive': {i: {k: archive_value(metas[i], k) for k in found[i]['fields']} for i in sample},
                    'keys': keys, 'rows': [[s[k] for k in keys] for s in sugg]},
                   open(review, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(f'{books} books read; {len(sugg)} suggestions ({score["fill"]} to fill an empty field, {score["check"]} that differ from the record)')
+    print(f'{books} books read ({serials} newspaper, magazine, gazette or debate issues left out); {len(sugg)} suggestions ({score["fill"]} to fill an empty field, {score["check"]} that differ from the record)')
     print('field | we read | Archive has | both | agree')
     for k, s in stats.items():
         print(f'{k} | {s["read"]} | {s["archive_has"]} | {s["both"]} | {s["agreement"]}')

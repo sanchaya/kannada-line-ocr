@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue help | Kannada line OCR · Sanchaya</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/ico/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="192x192" href="img/ico/android-chrome-192x192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261228i">
+<script src="nav.js?v=20261228i" defer></script>
+<style>
+  .cat-bar { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; }
+  .cat-bar label { white-space: nowrap; }
+  .cat-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .cat-table th, .cat-table td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid #0001; }
+  .cat-table td.kn, .cat-table input { font-family: 'Noto Sans Kannada', 'Noto Sans', sans-serif; }
+  .cat-table input[type=text] { width: 100%; min-width: 12rem; box-sizing: border-box; }
+  .cat-table .id { font-size: .8rem; opacity: .75; word-break: break-all; }
+  .cat-table .acts button { margin: 0 .2rem .2rem 0; }
+  .cat-table tr.yes { background: #2a9d4a14; } .cat-table tr.no { background: #c0392b12; opacity: .7; }
+  .meter { display: inline-block; width: 4rem; height: .5rem; background: #0002; border-radius: .25rem; vertical-align: middle; }
+  .meter i { display: block; height: 100%; background: #2a7ab0; border-radius: .25rem; }
+  .pg img { display: block; max-width: 14rem; margin-top: .3rem; border: 1px solid #0002; }
+  .tag { font-size: .75rem; padding: .05rem .35rem; border-radius: .6rem; background: #0001; }
+  .tag.fill { background: #2a9d4a22; } .tag.check { background: #e0a10033; }
+  .pager { display: flex; gap: .6rem; align-items: center; margin-top: .8rem; }
+  .tabs button[aria-pressed=true] { font-weight: 600; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Catalogue help <span>ಶೀರ್ಷಿಕೆ ಪುಟದಿಂದ ಸೂಚಿ ವಿವರ</span></h1>
+    <p>Title, author, publisher, place, year and edition read from the title and imprint pages of Servants Of Knowledge's
+      Kannada books on the Internet Archive, set beside each item's current record. Nothing here has been written to the
+      Archive: accept, fix or reject each suggestion, then download your choices as a CSV.
+      <a href="catalogue-guide.html">How it works</a>.</p>
+  </div>
+</header>
+<main>
+  <section class="card" id="cat-summary">Loading the list…</section>
+  <section class="card">
+    <p class="tabs"><button type="button" class="quiet" data-tab="list" aria-pressed="true">Suggestions</button>
+      <button type="button" class="quiet" data-tab="sample" aria-pressed="false">Check a sample</button></p>
+    <div id="tab-list">
+      <div class="cat-bar">
+        <label>Field <select id="f-field"><option value="">all</option></select></label>
+        <label>Kind <select id="f-kind"><option value="">all</option><option value="fill">fills an empty field</option>
+          <option value="check">differs from the record</option></select></label>
+        <label>Confidence at least <input type="range" id="f-conf" min="0.55" max="0.95" step="0.05" value="0.6"> <span id="f-conf-v">0.60</span></label>
+        <label>Book <input type="search" id="f-q" placeholder="identifier or title"></label>
+        <label><input type="checkbox" id="f-open"> Only ones I haven't decided</label>
+      </div>
+      <p class="sub" id="f-count"></p>
+      <div class="scroll"><table class="cat-table">
+        <thead><tr><th>Book</th><th>Field</th><th>The Archive has</th><th>Suggested (edit before accepting)</th><th>Confidence</th><th>Page</th><th>Decision</th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+      <div class="pager"><button type="button" class="quiet" id="prev">Previous</button><span id="pageno"></span><button type="button" class="quiet" id="next">Next</button></div>
+      <p><button type="button" id="export">Download my decisions (CSV)</button> <span class="sub">Your choices stay in this browser until you download them.</span></p>
+    </div>
+    <div id="tab-sample" hidden>
+      <p>Twenty-five books picked at random. Open each page and mark whether what was read is right. The download gives
+        the share right for each field, which is the accuracy figure the guide asks for.</p>
+      <div class="scroll"><table class="cat-table">
+        <thead><tr><th>Book</th><th>Field</th><th>The Archive has</th><th>Read from the page</th><th>Page</th><th>Right?</th></tr></thead>
+        <tbody id="srows"></tbody></table></div>
+      <p><button type="button" id="sexport">Download my checks (CSV)</button> <span id="sscore" class="sub"></span></p>
+    </div>
+  </section>
+</main>
+<footer><p class="page-note"><a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/docs/CATALOGUE.md">How this list is made, in the repo</a>.</p></footer>
+<script src="catalogue.js?v=20261228c1"></script>
+</body>
+</html>
