@@ -1,0 +1,68 @@
+/* Proofreading page; builds on style.css */
+.proof { max-width: 1400px; }
+.open-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+.open-row .drop { padding: 1.25rem; }
+.open-side p { margin: .3rem 0; }
+#pr-status { color: var(--muted); min-height: 1.5em; margin: .5rem 0 0; }
+
+.pr-bar { position: sticky; top: 3.4rem; z-index: 10; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .05); }
+#pr-progress { font-weight: 600; color: var(--b); margin-right: auto; }
+#pr-saved { flex-basis: 100%; margin: 0; }
+#pr-saved:empty { display: none; }
+
+.pr-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+.pr-page { position: sticky; top: 8.5rem; max-height: calc(100vh - 9.5rem); overflow: auto; }
+#pr-fig { position: relative; margin: 0; }
+#pr-fig canvas { display: block; width: 100%; height: auto; }
+#pr-boxes { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pr-boxes rect { fill: transparent; stroke-width: 3; vector-effect: non-scaling-stroke; cursor: pointer; }
+#pr-boxes rect.todo { stroke: #9a93b5; }
+#pr-boxes rect.flag { stroke: #d9822b; fill: rgba(217, 130, 43, .08); }
+#pr-boxes rect.done { stroke: #2e7d32; fill: rgba(46, 125, 50, .06); }
+#pr-boxes rect.on { stroke: var(--a); stroke-width: 4; fill: rgba(172, 49, 125, .12); }
+
+.keys ul { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .93rem; }
+.keys li { margin: .2rem 0; }
+kbd { font: .82rem "Noto Sans", sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35rem; background: #fff; }
+.flag-eg { color: #b35c00; }
+
+.pr-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+.pl { background: #fff; border: 1px solid var(--line); border-left: 4px solid #c9c3dc; border-radius: 8px; padding: .6rem .75rem; margin-bottom: .6rem; }
+.pl.flag { border-left-color: #d9822b; }
+.pl.done { border-left-color: #2e7d32; }
+.pl.on { box-shadow: 0 0 0 2px var(--a); }
+.pl .strip { display: block; max-width: 100%; max-height: 90px; margin: 0 0 .35rem; cursor: pointer; }
+.pl .ed { font: 1.25rem/1.7 "Noto Sans Kannada", sans-serif; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; min-height: 2.6rem; outline: none; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pl .ed:focus { border-color: var(--a); background: #fffdf5; }
+.pl.fixed .ed { background: #f3faf3; }
+.pl.fixed .ed:focus { background: #fffdf5; }
+.pm { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; margin-top: .35rem; font-size: .85rem; color: var(--muted); }
+.pm .no { font-weight: 600; }
+.pm .conf { padding: 0; }
+.pm .why { color: #b35c00; }
+.pl.done .pm .why { color: #2e7d32; }
+.pm .ck { margin-left: auto; display: flex; align-items: center; gap: .3rem; color: var(--ink); cursor: pointer; }
+.pm .ck input { width: 1.15rem; height: 1.15rem; }
+.alt { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .95rem; }
+.alt[hidden] { display: none; }
+.alt .lab { color: var(--muted); font-size: .85rem; }
+.alt .tt { font-family: "Noto Sans Kannada", sans-serif; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.alt button, .fx .chip { padding: .2rem .6rem; font-size: .9rem; }
+.fx:empty { display: none; }
+.fx { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .4rem; }
+.fx .grp { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-family: "Noto Sans Kannada", sans-serif; }
+.fx .chip { background: #fff; color: var(--b); border: 1px solid var(--line); font-family: "Noto Sans Kannada", sans-serif; }
+.fx .chip:hover { border-color: var(--a); }
+
+@media (max-width: 1100px) { .pr-bar { top: 3.2rem; } }
+@media (max-width: 900px) {
+  .pr-grid { grid-template-columns: 1fr; }
+  .pr-page { display: none; }  /* each line already shows its own image */
+}
+@media (max-width: 700px) {
+  .open-row { grid-template-columns: 1fr; }
+  .pr-bar { gap: .3rem .5rem; padding: .4rem .6rem; font-size: .9rem; }
+  .pr-bar button { padding: .25rem .6rem; font-size: .88rem; }
+  #pr-progress { flex-basis: 100%; }
+  .pm .ck { margin-left: 0; }
+}

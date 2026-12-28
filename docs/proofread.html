@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಕರಡು ತಿದ್ದುವಿಕೆ | Proofread OCR pages · Sanchaya</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/ico/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="192x192" href="img/ico/android-chrome-192x192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261228e">
+<link rel="stylesheet" href="proofread.css?v=20261228p1">
+<script src="nav.js?v=20261228e" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ಕರಡು ತಿದ್ದುವಿಕೆ <span>Proofread OCR pages</span></h1>
+    <p>Open a scanned page. Each line it finds sits under its image, with doubtful lines and words marked. Fix them, then save the page: the corrected lines become training lines for the next round of the model. Everything runs in your browser, and your page stays on your device until you share the saved file.</p>
+  </div>
+</header>
+
+<main class="proof">
+  <section class="card" id="model">Loading the model…</section>
+
+  <section class="card" id="open">
+    <div class="open-row">
+      <label class="drop" id="pr-drop">
+        <input type="file" id="pr-file" accept="image/*,.tif,.tiff,.pdf,application/pdf">
+        <strong>Open a page</strong>
+        <small>PNG, JPEG, WebP, TIFF or PDF, up to 25 MB. Drop it here or tap to choose.</small>
+      </label>
+      <div class="open-side">
+        <p id="pr-pdf" hidden><label>PDF page <select id="pr-page"></select></label> <span class="sub" id="pr-pdf-n"></span></p>
+        <p><button type="button" class="quiet" id="pr-sample">Practise on a drawn page</button></p>
+        <p class="opts">
+          <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
+          <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
+          <label title="Also read each line with Tesseract and show its reading under ours"><input type="checkbox" id="pr-tess" checked> Show Tesseract's reading</label>
+        </p>
+      </div>
+    </div>
+    <p id="pr-status" role="status"></p>
+    <p class="sub">Don't proofread the MILE-IISc test pages from the test page's examples: they score the model, so they must never be trained on.</p>
+  </section>
+
+  <section id="pr-work" hidden>
+    <div class="pr-bar card" id="pr-bar">
+      <span id="pr-progress"></span>
+      <label><input type="checkbox" id="pr-only"> Only lines still to check</label>
+      <button type="button" class="quiet" id="pr-next" title="Next line still to check (Ctrl+J or ⌘J)">Next to check</button>
+      <button type="button" id="pr-save" title="Ctrl+S or ⌘S">Save for training</button>
+      <button type="button" class="quiet" id="pr-txt">Save page text</button>
+      <span id="pr-saved" class="sub" role="status"></span>
+    </div>
+    <div class="pr-grid">
+      <aside class="pr-page card" aria-label="The page, with the line being checked marked">
+        <figure id="pr-fig"><svg id="pr-boxes" preserveAspectRatio="none"></svg></figure>
+        <p class="sub">Tap a box to go to its line. Orange boxes are lines still to check; green ones are checked.</p>
+      </aside>
+      <div class="pr-lines">
+        <details class="card keys" open>
+          <summary>How to proofread</summary>
+          <ul>
+            <li>Type in a line to correct it. Words <span class="unk">underlined in red</span> are in none of the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">word lists</a>, and lines marked <b class="flag-eg">check</b> have a low confidence or such words: look at those first.</li>
+            <li><kbd>Enter</kbd> marks the line checked and goes to the next one. <kbd>Shift</kbd>+<kbd>Enter</kbd> goes back.</li>
+            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>J</kbd> jumps to the next line still to check. <kbd>Alt</kbd>+<kbd>T</kbd> takes Tesseract's reading for this line. <kbd>Esc</kbd> puts back the model's reading.</li>
+            <li>Tap a suggested word under a line to put it in place of the underlined word.</li>
+            <li>Only lines you have checked are saved for training, so check correct lines too. Your work is kept in this browser if you leave and open the same file again.</li>
+          </ul>
+        </details>
+        <ol id="pr-list" class="pr-list" lang="kn"></ol>
+        <div class="card">
+          <p><b>Send the saved file</b> to add its lines to training: put it in the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/corrections">corrections folder</a> of the repository (Add file, Upload files), or give it to the Sanchaya team. The next training run mixes those lines in with the drawn ones. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/corrections/README.md">How it works</a>.</p>
+          <p class="sub"><b>Save page text</b> gives the page as a .txt file with the image's name, one line per printed line.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- elements the shared reader (app.js) expects; this page drives it directly -->
+  <div hidden aria-hidden="true">
+    <input type="file" id="file"><label id="drop"></label><p id="status"></p><p id="pdf-pick"><select id="pdf-page"></select><span id="pdf-n"></span></p>
+    <div id="view"><p id="view-meta"></p><figure id="view-fig"><svg id="view-boxes"></svg></figure></div>
+    <section id="out"><button id="copy"></button><button id="save"></button><p id="ours-meta"></p><ol id="ours"></ol>
+      <button id="fixes"></button><input type="checkbox" id="fix-all"><span id="fix-note"></span>
+      <button id="copy-tess"></button><p id="tess-meta"></p><ol id="tess"></ol>
+      <div id="rate"><textarea id="truth"></textarea><div id="score"></div></div>
+      <details id="linebox"><summary id="count"></summary><ol id="lines"></ol></details></section>
+    <section id="training"><span id="font-count"></span><table><tbody id="fonts"></tbody></table></section>
+  </div>
+</main>
+
+<footer><p class="page-note">Saved corrections hold each line's image and its checked text, in the same format as the test page's “Download corrections”.</p></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script src="lex.js?v=20261228e"></script>
+<script src="app.js?v=20261228e"></script>
+<script src="proofread.js?v=20261228p1"></script>
+</body>
+</html>
