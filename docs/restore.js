@@ -266,10 +266,11 @@ ocrCanvas = async function (canvas, mode, onProgress, ...rest) {  // app.js's ru
 window.ocrCanvas = ocrCanvas;
 
 $('sample-ins').addEventListener('click', async () => {
-  const kind = $('sample-kind').value;
-  const [img, txt] = await Promise.all([fetch(`sample/${kind}.jpg`).then(r => r.blob()), fetch('sample/halmidi.txt').then(r => r.text())]);
+  const name = $('sample-kind').value, kind = name.split('-')[0];  // leaf-real is read as a leaf
+  const real = name !== kind;  // the real leaf has no checked reading
+  const [img, txt] = await Promise.all([fetch(`sample/${name}.jpg`).then(r => r.blob()), real ? '' : fetch('sample/halmidi.txt').then(r => r.text())]);
   document.querySelector(`input[name=kind][value=${kind}]`).checked = true;
   document.querySelector('input[name=mode][value=page]').checked = true;
   $('truth').value = txt;
-  run(new File([img], `sample-${kind}.jpg`, { type: 'image/jpeg' }));
+  run(new File([img], `sample-${name}.jpg`, { type: 'image/jpeg' }));
 });

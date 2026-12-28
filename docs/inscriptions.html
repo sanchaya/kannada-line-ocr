@@ -47,8 +47,8 @@
       <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols"> Find columns</label>
       <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
     </div>
-    <p><button id="sample-ins">Try a sample</button> <select id="sample-kind"><option value="stone">stone</option><option value="leaf">palm leaf</option><option value="rubbing">rubbing</option></select>
-      <small class="sub">The first six lines of the Halmidi inscription, drawn in the Hoysala old-script font and made to look carved, inked on a leaf or rubbed. It is not a real photo, and the model was never trained on this text. Real photos with checked readings are still being gathered.</small>
+    <p><button id="sample-ins">Try a sample</button> <select id="sample-kind"><option value="stone">stone</option><option value="leaf">palm leaf (drawn)</option><option value="leaf-real">real palm leaf (SOK)</option><option value="rubbing">rubbing</option></select>
+      <small class="sub">The first six lines of the Halmidi inscription, drawn in the Hoysala old-script font and made to look carved, inked on a leaf or rubbed. These drawn samples are not real photos, and the model was never trained on this text. Real photos with checked readings are still being gathered. The real palm leaf is <a href="#real-leaf">one leaf from Servants Of Knowledge</a>.</small>
       <button id="sample" hidden></button></p>
     <p id="status"></p>
   </section>
@@ -90,6 +90,23 @@
       <summary id="count"></summary>
       <ol id="lines"></ol>
     </details>
+  </section>
+
+  <section class="card" id="real-leaf">
+    <h2>A real palm leaf</h2>
+    <p>Leaf 30 of <i lang="kn">Anubhava Rasayana</i>, a palm-leaf manuscript digitised by <a href="https://servantsofknowledge.in/">Servants Of Knowledge</a> (item <a href="https://archive.org/details/skn.anubhavarasayana0000unse2">skn.anubhavarasayana0000unse2</a> on the Internet Archive), shown here smaller. Pick <b>real palm leaf (SOK)</b> beside <b>Try a sample</b> to run it yourself.</p>
+    <div class="hal-grid">
+      <figure><img src="sample/leaf-real.jpg" alt="A real palm leaf with handwritten Kannada, on dark cloth" loading="lazy"><figcaption>The leaf, as scanned</figcaption></figure>
+      <figure><img src="sample/leaf-real-restored.png" alt="The same leaf, restored to black letters on white" loading="lazy"><figcaption>Restored: the cloth, the string holes and the leaf colour are gone</figcaption></figure>
+    </div>
+    <p>The restore works: the strokes come out clean and black. The reading does not work yet. The writing is a scribe's hand, and none of the three readers has seen anything like it. The first line each one gives:</p>
+    <div class="scroll"><table class="hal">
+      <tr><th>Reader</th><th>First line it reads</th></tr>
+      <tr><td>Inscription model</td><td lang="kn">ಬಕಕಮತ್ವರರಕಕಕದಪರಕಧದಕನಕನನು ಜಪಬಕನಕ ಮಾಳವಕಜಕಕ ಕಕವನ ತೆದ ಲಕರನನರದ ಕಕಲದ ॥೮೫॥</td></tr>
+      <tr><td>Print model</td><td lang="kn">।4- 1 ೩೨1 ತ; ೬;೩-- a.tvt. ೩11 ಇ4 ಕ್.್. ಗ tv.ಳಳ್ ನ್</td></tr>
+      <tr><td>Tesseract</td><td lang="kn">ಎ ವತಿ ಕಾನ ಇರೂ ಪ ಹ ರ ೋ ೋ ೊೋ ನಾಲ-ಕೇಲೂಅಷ್ಟ್ಯಗ ಇಕ್ರೀಘೂಗಶಾಸ್‌</td></tr>
+    </table></div>
+    <p>There is no checked reading of this leaf, so these can't be scored. The inscription model at least keeps to Kannada letters. With 20 to 30 leaves that have checked readings, it could be trained on this hand and scored.</p>
   </section>
 
   <section class="card" id="halmidi">
