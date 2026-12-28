@@ -6,12 +6,12 @@ GitHub Actions. It reads whole pages with a simple line finder in front of it. T
 
 | | |
 |---|---|
-| Model on the test page | Round 2 (Dec 27, 2026): LSTM, 13,964 steps, 446,848 lines seen |
+| Model on the test page | Rounds 2 and 3 averaged (Dec 28, 2026): LSTM, 25,540 steps, 817,280 lines seen |
 | Size | 2.2 million parameters; 2.3 MB in the browser (8-bit), 8.9 MB full |
 | Input | a grey image of one line, scaled to 40 pixels high |
 | Output | Unicode Kannada text, with a confidence for each line |
 | Runs on | any CPU, in a browser tab or with Python; no GPU, no server, no internet once loaded |
-| Characters wrong | 4.27% on the 16 MILE-IISc test pages (3.50% with the letter model); Tesseract 4.75% |
+| Characters wrong | 3.61% on the 16 MILE-IISc test pages (3.08% with the letter model); Tesseract 4.75% |
 
 ## Is it AI? How is it different from traditional OCR?
 
@@ -109,7 +109,7 @@ Character error rate: the share of characters wrong, lower is better. Lines are 
 
 | test set | lines | round 2 | round 2 with letter model | Tesseract (best `kan`) |
 |---|---|---|---|---|
-| 16 MILE-IISc Kannada test pages | 477 | **4.27%** | **3.50%** | 4.75% |
+| 16 MILE-IISc Kannada test pages | 477 | 4.27% | 3.50% | 4.75% |
 | the same pages read whole, line finder included | 14 pages | **4.6%** | | 5.6% |
 | 234 other pages of MILE's main Kannada set | 7,795 | 5.42% | 4.48% | **3.93%** |
 | MILE Sanskrit pages in Kannada script (test pages) | 155 | 7.22% | 6.97% | **6.41%** |
@@ -117,6 +117,10 @@ Character error rate: the share of characters wrong, lower is better. Lines are 
 | MILE Konkani pages (test pages) | 196 | **5.13%** | 5.47% | 6.14% |
 
 Dates: round 2 finished on Dec 27, 2026; the other sets were scored on Dec 28, 2026.
+
+The model now on the test page is the average of round 2 and round 3 (a "model soup" made by `merge.py`): on the
+16 test pages it gets **3.61%**, and **3.08%** with the letter model, against round 2's 4.27% and 3.50%. Round 3
+alone got 4.34%. The other sets above have not yet been scored with the average.
 
 Round 2 had never seen a real scan. A 30-minute trial on Dec 28 that mixed in real scanned lines (a fifth of each
 batch) took the 16 test pages from 4.27% to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to 3.39%, ahead of

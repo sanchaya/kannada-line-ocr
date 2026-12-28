@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" sizes="192x192" href="img/ico/android-chrome-192x192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261228c">
-<script src="nav.js?v=20261228c" defer></script>
+<link rel="stylesheet" href="style.css?v=20261228d">
+<script src="nav.js?v=20261228d" defer></script>
 </head>
 <body class="how">
 <header>
@@ -23,7 +23,7 @@
 <main>
   <section class="stats">
     <div class="card"><b>2.3 MB</b><span>the whole model as the test page downloads it; runs on any CPU, no GPU or server</span></div>
-    <div class="card"><b>4.27%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
+    <div class="card"><b>3.61%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
     <div class="card"><b>2,786</b><span>real scanned lines now in training; the model on the test page learned from drawn lines only</span></div>
     <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
   </section>
@@ -132,6 +132,8 @@
       <div class="bar-row"><span>Tesseract 5, best Kannada model</span><div class="track"><div class="fill tess" style="width:11.6%"></div></div><b>4.75%</b></div>
       <div class="bar-row"><span>Our model, round 2</span><div class="track"><div class="fill ours light" style="width:10.4%"></div></div><b>4.27%</b></div>
       <div class="bar-row"><span>Round 2 read with the letter model</span><div class="track"><div class="fill ours" style="width:8.5%"></div></div><b>3.50%</b></div>
+      <div class="bar-row"><span>Rounds 2 and 3 averaged (on the test page)</span><div class="track"><div class="fill ours light" style="width:8.8%"></div></div><b>3.61%</b></div>
+      <div class="bar-row"><span>The average read with the letter model</span><div class="track"><div class="fill ours" style="width:7.5%"></div></div><b>3.08%</b></div>
       <div class="bar-row"><span>Round 2 + 30 minutes with real scanned lines (a test)</span><div class="track"><div class="fill ours" style="width:6.1%"></div></div><b>2.51%</b></div>
     </div>
     <p class="sub">Tesseract scored 4.6% on one machine and 4.75% on GitHub's; the 4.75% is from the same run as round 2.
@@ -164,7 +166,8 @@
       <li><b>Round 1: 50 minutes on a CPU</b>The CRNN learns from 110,624 drawn lines: 11.1%.</li>
       <li><b>Round 2: 320 minutes on GitHub Actions</b>446,848 lines: 4.27%, ahead of Tesseract's 4.75%. The test page goes live.</li>
       <li><b>Whole pages</b>The line finder reads full pages, in the browser and on a Mac.</li>
-      <li class="now"><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Training now.</li>
+      <li><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Alone it scores 4.34%; averaged with round 2 it scores 3.61%, and 3.08% with the letter model. The average is now on the test page.</li>
+      <li class="now"><b>Round 4: real scanned lines</b>Starts from the average, with a fifth of each batch taken from real scans. Training now.</li>
       <li><b>Real scans help a lot</b>2,786 real lines from MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0) took errors on the Kannada test pages from 3.46% to 2.51% in 30 minutes of training, and halved them on those sets' own test pages. Round 4 trains with them.</li>
       <li><b>Meanwhile, on the reading side</b>A letter model (4.27% to 3.50%), frames and columns handled on whole pages (6.6% to 4.2%), a 2.3 MB download, underlined words to check, and corrections that become training lines.</li>
     </ol>

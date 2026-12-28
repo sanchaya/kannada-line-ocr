@@ -136,7 +136,9 @@ def main():
     step, seen, base, base_seen = 0, 0, 0, 0
     if ck:
         if ck['chars'] == chars:
-            model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
+            model.load_state_dict(ck['model'])
+            if 'opt' in ck:  # a seed file in the repo keeps only the weights
+                opt.load_state_dict(ck['opt'])
         else:  # the optimizer state has the old shapes, so it starts afresh
             gone, new = set(ck['chars']) - set(chars), set(chars) - set(ck['chars'])
             print(f'character list changed ({len(ck["chars"])} -> {len(chars)}; new {sorted(new)}, dropped {sorted(gone)}); '

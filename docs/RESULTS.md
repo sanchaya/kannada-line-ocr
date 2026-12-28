@@ -12,7 +12,9 @@ for training.
 
 | reader | CER | with the letter model | scored |
 |---|---|---|---|
-| **This model, round 2** | **4.27%** | **3.50%** | Dec 27, 2026 |
+| **This model, rounds 2 and 3 averaged** | **3.61%** | **3.08%** | Dec 28, 2026 |
+| This model, round 3 alone | 4.34% | 4.02% | Dec 28, 2026 |
+| This model, round 2 | 4.27% | 3.50% | Dec 27, 2026 |
 | Tesseract 5, best Kannada model | 4.75% | | Dec 27, 2026 |
 | EasyOCR | 7.0% | | Dec 27, 2026 |
 | This model, round 1 (50 minutes on one computer) | 11.1% | | Dec 27, 2026 |
@@ -60,7 +62,9 @@ Each run on GitHub Actions trains for up to 320 minutes on a free computer and c
 |---|---|---|---|---|---|
 | round 1 | LSTM | Dec 27, 2026 | | | 11.1% |
 | round 2 | LSTM | Dec 27, 2026 | 13,964 | 446,848 | 4.27% |
-| round 3 (more fonts) | LSTM | training, ends about 9:30 AM IST Dec 28 | | | |
+| round 3 (9 more open fonts, resumed round 2) | LSTM | Dec 28, 2026 | 25,540 | 817,280 | 4.34% |
+| rounds 2 and 3 averaged (`merge.py`), now on the test page | LSTM | Dec 28, 2026 | | | **3.61%** |
+| round 4 (real scanned lines mixed in, starts from the average) | LSTM | training, ends about 3:30 PM IST Dec 28 | | | |
 | transformer, first short run | transformer | Dec 28, 2026 | 1,745 | 55,840 | 9.18% |
 | transformer, full run | transformer | training, ends about 1 PM IST Dec 28 | | | |
 

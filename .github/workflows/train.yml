@@ -13,6 +13,9 @@ on:
         type: choice
         options: [lstm, transformer]
         default: lstm
+      start:
+        description: Start from this checkpoint file in the repo (e.g. seeds/lstm-r2r3.pt) instead of the release's last one
+        default: ''
       fresh:
         description: Start a new model instead of resuming the last one
         type: boolean
@@ -31,6 +34,7 @@ jobs:
       MINUTES: ${{ inputs.minutes }}
       FONTS: ${{ inputs.fonts }}
       FRESH: ${{ inputs.fresh }}
+      START: ${{ inputs.start }}
       ARCH: ${{ inputs.arch || 'lstm' }}
       RELEASE: ${{ (inputs.arch == 'transformer') && 'model-transformer' || 'model' }}
     steps:
@@ -49,6 +53,9 @@ jobs:
         run: |
           mkdir -p ckpt
           if [ "$FRESH" != true ]; then gh release download "$RELEASE" --pattern last.pt --pattern history.csv --dir ckpt || echo "No earlier checkpoint: starting a new model."; fi
+          if [ -n "$START" ]; then cp "$START" ckpt/last.pt; echo "Starting from $START."; fi
+          # keep where this run started, so it can be averaged with the result at the end
+          [ -f ckpt/last.pt ] && cp ckpt/last.pt ckpt/start.pt || true
       - name: Merge in the Mac's checkpoint
         if: env.FRESH != 'true' && env.ARCH == 'lstm'  # mac_train.sh trains the LSTM
         run: |
@@ -60,6 +67,14 @@ jobs:
           fi
       - name: Train and score
         run: BATCH=32 WORKERS=1 bash train.sh "$MINUTES" "$FONTS"
+      - name: Average with the starting checkpoint
+        if: env.MINUTES != '0'
+        run: |
+          # the average of a run's start and end often reads better than either; merge.py keeps the best of the three
+          if [ -f ckpt/start.pt ]; then
+            .venv/bin/python merge.py --data data/mile --out ckpt/last.pt ckpt/last.pt ckpt/start.pt | tee -a merge.txt
+            FONTS="$FONTS" CKPT=ckpt/last.pt bash score.sh
+          fi
       - name: Publish checkpoint and score
         if: always() && hashFiles('ckpt/last.pt') != ''
         run: |
