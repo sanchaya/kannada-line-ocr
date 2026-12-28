@@ -12,7 +12,7 @@ def letters_only(ink, x):
     """The ink mask with pictures, rules and long strokes taken out: keep pieces about the size of letters."""
     n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
     w, h, a = st[:, cv2.CC_STAT_WIDTH], st[:, cv2.CC_STAT_HEIGHT], st[:, cv2.CC_STAT_AREA]
-    keep = (h <= 4 * x) & (w <= 6 * x) & (a >= 6) & (a >= 0.08 * w * h)  # thin open strokes are drawings, not letters
+    keep = (h <= 4 * x) & (w <= 6 * x) & (a >= max(6, 0.02 * x * x)) & (a >= 0.08 * w * h)  # thin open strokes are drawings, not letters
     keep[0] = False
     return keep[lab]
 
@@ -99,7 +99,20 @@ def pitch(grey, t):
     return i if ac[i] > 0.15 else None
 
 
+def despeckle(grey, t):
+    """The page with specks far smaller than a dot or vowel sign whited out: scan noise in every row hides the gaps
+    between lines."""
+    ink = grey < t
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    a = st[:, cv2.CC_STAT_AREA]
+    x = letter_height(ink)
+    tiny = a < max(4, 0.02 * x * x)
+    tiny[0] = False
+    return np.where(tiny[lab], 255, grey).astype(np.uint8)
+
+
 def find_lines(grey, t, med=None):
+    grey = despeckle(grey, t)
     if med == 'measure':
         return _find_lines(grey, t, med)
     p = pitch(grey, t)
