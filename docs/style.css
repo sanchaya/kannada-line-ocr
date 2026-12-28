@@ -183,3 +183,25 @@ button.quiet { background: #fff; color: var(--b); border: 1px solid var(--line);
   .stage figure { max-width: calc(70vh * var(--aspect, .7)); }
 }
 .who[hidden] { display: none; }
+
+/* Model card and training guide: Markdown shown as a page */
+.doc { line-height: 1.65; overflow-wrap: anywhere; }
+.doc h1 { display: none; }  /* the page header already names it */
+.doc h2 { color: var(--b); margin-top: 2rem; } .doc h2:first-of-type { margin-top: .5rem; }
+.doc h3 { margin-top: 1.5rem; }
+.doc img { display: block; max-width: 100%; margin: 1rem 0; }
+.doc pre { background: #f5f3f8; border-radius: 6px; padding: .75rem 1rem; overflow-x: auto; overflow-wrap: normal; font-size: .9rem; }
+.doc code { font-size: .92em; }
+.doc :not(pre) > code { background: #f5f3f8; padding: .05rem .3rem; border-radius: 3px; }
+.doc .scroll { overflow-x: auto; margin: 1rem 0; }
+.doc table { border-collapse: collapse; font-size: .92rem; min-width: 100%; }
+.doc th, .doc td { border-bottom: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+.doc th { background: #f8f6fb; }
+.doc blockquote { margin: 1rem 0; padding: .25rem 1rem; border-left: 4px solid var(--a); color: var(--muted); }
+@media (max-width: 700px) { .doc th, .doc td { padding: .35rem .45rem; } }
+.compare { border-collapse: collapse; font-size: .9rem; width: 100%; }
+.compare th, .compare td { border-bottom: 1px solid var(--line); padding: .4rem .55rem; text-align: left; vertical-align: top; }
+.compare thead th { background: #f8f6fb; }
+.compare td:nth-child(4), .compare thead th:nth-child(4) { background: #fcf6fa; font-weight: 600; }
+#ai .scroll { overflow-x: auto; }
+.doc th, .doc td, .compare th, .compare td { overflow-wrap: normal; min-width: 6.5em; }  /* whole words; a wide table scrolls in its box */

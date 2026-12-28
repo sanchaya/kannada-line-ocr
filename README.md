@@ -8,6 +8,8 @@ on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract
 in a 45-minute test (10.4% against 14.9% of characters wrong); both now train side by side.
 
 Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
+[Model card](docs/MODEL.md) (what the model is, its scores, limits and licences, and whether it is AI) ·
+[Training guide](docs/TRAINING.md) (every way to train it, step by step).
 
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |

@@ -15,7 +15,7 @@
   <div>
     <h1>How it works <span>ಕನ್ನಡ ಸಾಲು ಓದುಗ, Kannada line OCR</span></h1>
     <p>A Kannada OCR model small enough to run in a browser tab, trained for free on GitHub Actions from fonts and texts,
-    and now a little ahead of Tesseract. <a href="./">Try it on a page</a>.</p>
+    and now a little ahead of Tesseract. <a href="./">Try it on a page</a> · <a href="model.html">Model card</a> · <a href="training.html">Training guide</a>.</p>
   </div>
 </header>
 
@@ -23,7 +23,7 @@
   <section class="stats">
     <div class="card"><b>2.3 MB</b><span>the whole model as the test page downloads it; runs on any CPU, no GPU or server</span></div>
     <div class="card"><b>4.27%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
-    <div class="card"><b>0</b><span>real scans used for training: every line is drawn from a font</span></div>
+    <div class="card"><b>2,786</b><span>real scanned lines now in training; the model on the test page learned from drawn lines only</span></div>
     <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
   </section>
 
@@ -71,6 +71,33 @@
     (2.19 against 2.22 million numbers) and learns much faster: after 45 minutes of training from nothing on the same computer,
     it gets 10.4% of characters wrong against the LSTM's 14.9% (7.8% against 13.3% with the letter model).
     Both now train side by side on GitHub Actions; the test page will switch when the transformer passes the LSTM's best.</p>
+    <p class="sub">Every layer and size is in the <a href="model.html#architecture">model card</a>; every training step and command in the <a href="training.html">training guide</a>.</p>
+  </section>
+
+  <section class="card" id="ai">
+    <h2>Is it AI?</h2>
+    <p><b>It is machine learning, not a chatbot.</b> The reader is a small neural network that learned Kannada from examples, about
+    450,000 line images a run, each with its text. Nobody wrote rules for what a <span lang="kn">ಕ</span> or a <span lang="kn">ಕ್ಷ</span> looks like.</p>
+    <p><b>It doesn't depend on any AI service.</b> It is not a large language model and calls no cloud. The whole model is about 2 MB; once the
+    page has loaded it runs on your own device, in the browser or on a laptop, with no GPU and no internet, and your pages never leave it.
+    What it does depend on is its training data: the fonts, texts and scanned lines. All of that, and the code, is public, so anyone can retrain it for free.</p>
+    <p><b>How it differs from other OCR.</b> Older OCR cut out each letter and matched it against stored shapes, which breaks on Kannada,
+    where one akshara joins a consonant, a vowel sign and conjuncts below. Tesseract 4 and later also use a small learned network, so the
+    difference from Tesseract is not "AI or no AI". This model is trained only for Kannada, including 19th-century mission-press and dynasty letterforms,
+    is about a fifth the size, can be retrained by anyone on free machines, and adds a Kannada letter model, a word-list check, a confidence for each line,
+    and corrections that go back into training.</p>
+    <div class="scroll"><table class="compare">
+      <thead><tr><th></th><th>Older shape matching</th><th>Tesseract 4+</th><th>This model</th><th>Cloud AI OCR</th></tr></thead>
+      <tbody>
+        <tr><th>Learns from data</th><td>little or none</td><td>yes</td><td>yes</td><td>yes</td></tr>
+        <tr><th>Kannada model</th><td>small</td><td>10 MB</td><td>2.3 MB</td><td>far larger, not downloadable</td></tr>
+        <tr><th>Runs</th><td>on your computer</td><td>on your computer</td><td>in your browser, offline</td><td>on the provider's servers</td></tr>
+        <tr><th>Pages leave your device</th><td>no</td><td>no</td><td>no</td><td>yes</td></tr>
+        <tr><th>Retrain it yourself</th><td>by hand</td><td>with effort</td><td>one command, free</td><td>no</td></tr>
+        <tr><th>Cost</th><td>free</td><td>free</td><td>free</td><td>per page</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sub">More in the <a href="model.html#is-it-ai-how-is-it-different-from-traditional-ocr">model card</a>.</p>
   </section>
 
   <section class="card twocol">
@@ -176,6 +203,7 @@
       <li><b>A bigger model if this one stops improving:</b> PaddleOCR's 5 MB Kannada recogniser tuned on the same lines, about 40 to 60 GPU hours.</li>
     </ol>
     <p>The full write-up, with every number and decision: <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">WRITEUP.md</a>.
+    The <a href="model.html">model card</a> and the <a href="training.html">training guide</a> have the details.
     Code: <a href="https://github.com/sanchaya/kannada-line-ocr">sanchaya/kannada-line-ocr</a>.</p>
   </section>
 </main>

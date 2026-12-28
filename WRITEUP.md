@@ -231,7 +231,9 @@ anyway. `fetch_scans.sh` fetches the three sets, keeps the same test pages out a
 `data/real-scans`; `train.sh` mixes them in from round 4 on, together with lines corrected on the test page (`real/`).
 
 MILE's main Kannada set has 250 pages with checked text, but no licence, so it is used only for scoring. On the 234
-pages that are not among the 16 (7,795 lines from 32 books), round 2 gets 5.42% wrong, 4.48% with the letter model.
+pages that are not among the 16 (7,795 lines from 32 books), round 2 gets 5.42% wrong, 4.48% with the letter model,
+and Tesseract 3.93%. So on a wider set of books Tesseract is still ahead, and the 16 test pages flatter this model;
+more real lines from more books and scanners are the way to close that gap.
 
 Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
 
