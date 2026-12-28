@@ -6,12 +6,12 @@ GitHub Actions. It reads whole pages with a simple line finder in front of it. T
 
 | | |
 |---|---|
-| Model on the test page | Rounds 4 and 5 averaged (Dec 28, 2026): LSTM, 45,343 steps, 1,450,976 lines seen, a fifth of them real scanned lines |
+| Model on the test page | Round 6 averaged with its start (Dec 28, 2026): LSTM, 57,694 steps, 1,846,208 lines seen, a fifth of them real scanned lines |
 | Size | 2.2 million parameters; 2.3 MB in the browser (8-bit), 8.9 MB full |
 | Input | a grey image of one line, scaled to 40 pixels high |
 | Output | Unicode Kannada text, with a confidence for each line |
 | Runs on | any CPU, in a browser tab or with Python; no GPU, no server, no internet once loaded |
-| Characters wrong | 2.11% on the 16 MILE-IISc test pages; Tesseract 4.75%. The letter model no longer helps (2.34%), so the test page reads without it by default |
+| Characters wrong | 2.08% on the 16 MILE-IISc test pages; Tesseract 4.75%. The letter model no longer helps (2.21%), so the test page reads without it by default |
 
 ## Is it AI? How is it different from traditional OCR?
 
@@ -130,7 +130,7 @@ alone got 4.34%. The other sets above have not yet been scored with the average.
 Round 2 had never seen a real scan. A 30-minute trial on Dec 28 that mixed in real scanned lines (a fifth of each
 batch) took the 16 test pages from 4.27% to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to 3.39%, ahead of
 Tesseract on all four. Round 4 trained with those lines for a full run and scores **2.29%** on the 16 test pages (2.49% with the letter
-model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 5 added letter-spaced words and alone scored 2.49%, but the average of rounds 4 and 5 scores **2.11%** (2.54% on whole pages, against round 4's 2.64%), and that average is on the test page.
+model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 5 added letter-spaced words and alone scored 2.49%, but the average of rounds 4 and 5 scores **2.11%** (2.54% on whole pages, against round 4's 2.64%), and round 6 started from it. Round 6 alone scores 2.28%; averaged with the checkpoint it started from it scores **2.08%** (2.34% on whole pages), and that average is on the test page.
 
 The 234 other pages show the 16 test pages flatter this model: on a wider set of books Tesseract is still ahead.
 More real scans from different books and scanners are the main way to close that gap.

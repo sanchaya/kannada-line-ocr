@@ -151,7 +151,7 @@ ROUNDS = [  # add each new round here as it is scored
           ('EasyOCR', 7.0, 'other'), ('Tesseract 5, best Kannada model', 4.75, 'tess'), ('Our model, round 2', 4.27, 'ours'),
           ('Round 2 with the letter model', 3.5, 'ours'), ('Rounds 2 and 3 averaged', 3.61, 'ours'),
           ('Averaged, with the letter model', 3.08, 'ours'),
-          ('Round 4, real scanned lines mixed in', 2.29, 'ours'), ('Rounds 4 and 5 averaged', 2.11, 'ours')]
+          ('Round 4, real scanned lines mixed in', 2.29, 'ours'), ('Rounds 4 and 5 averaged', 2.11, 'ours'), ('Round 6 averaged with its start', 2.08, 'ours')]
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

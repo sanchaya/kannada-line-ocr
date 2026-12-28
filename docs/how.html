@@ -23,7 +23,7 @@
 <main>
   <section class="stats">
     <div class="card"><b>2.3 MB</b><span>the whole model as the test page downloads it; runs on any CPU, no GPU or server</span></div>
-    <div class="card"><b>2.11%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
+    <div class="card"><b>2.08%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
     <div class="card"><b>2,786</b><span>real scanned lines now in training; the model on the test page learned from drawn lines only</span></div>
     <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
   </section>
@@ -134,7 +134,8 @@
       <div class="bar-row"><span>Round 2 read with the letter model</span><div class="track"><div class="fill ours" style="width:8.5%"></div></div><b>3.50%</b></div>
       <div class="bar-row"><span>Rounds 2 and 3 averaged</span><div class="track"><div class="fill ours light" style="width:8.8%"></div></div><b>3.61%</b></div>
       <div class="bar-row"><span>Round 4, real scanned lines mixed in</span><div class="track"><div class="fill ours" style="width:5.6%"></div></div><b>2.29%</b></div>
-      <div class="bar-row"><span>Rounds 4 and 5 averaged (on the test page)</span><div class="track"><div class="fill ours" style="width:5.2%"></div></div><b>2.11%</b></div>
+      <div class="bar-row"><span>Rounds 4 and 5 averaged</span><div class="track"><div class="fill ours" style="width:5.2%"></div></div><b>2.11%</b></div>
+      <div class="bar-row"><span>Round 6 averaged with its start (on the test page)</span><div class="track"><div class="fill ours" style="width:5.1%"></div></div><b>2.08%</b></div>
       <div class="bar-row"><span>The average read with the letter model</span><div class="track"><div class="fill ours" style="width:7.5%"></div></div><b>3.08%</b></div>
       <div class="bar-row"><span>Round 2 + 30 minutes with real scanned lines (a test)</span><div class="track"><div class="fill ours" style="width:6.1%"></div></div><b>2.51%</b></div>
     </div>
@@ -170,7 +171,8 @@
       <li><b>Whole pages</b>The line finder reads full pages, in the browser and on a Mac.</li>
       <li><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Alone it scores 4.34%; averaged with round 2 it scores 3.61%, and 3.08% with the letter model.</li>
       <li><b>Round 4: real scanned lines</b>Starts from the average, with a fifth of each batch taken from real scans: 2.29%. The letter model no longer helps it, so the page reads without it by default. A transformer trained the same way gets 2.87%.</li>
-      <li><b>Round 5: letter-spaced words</b>Adds lines with wide gaps between letters, as in headings and narrow columns. Alone it scores 2.49%; averaged with round 4 it scores 2.11%, now on the test page.</li>
+      <li><b>Round 5: letter-spaced words</b>Adds lines with wide gaps between letters, as in headings and narrow columns. Alone it scores 2.49%; averaged with round 4 it scores 2.11%.</li>
+      <li><b>Round 6: more of the same</b>Trains on from that average for another five hours. Alone it scores 2.28%; averaged with where it started it scores 2.08%, now on the test page.</li>
       <li><b>Real scans help a lot</b>2,786 real lines from MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0) took errors on the Kannada test pages from 3.46% to 2.51% in 30 minutes of training, and halved them on those sets' own test pages. Round 4 trains with them.</li>
       <li><b>Meanwhile, on the reading side</b>A letter model (4.27% to 3.50%), frames and columns handled on whole pages (6.6% to 4.2%), a 2.3 MB download, underlined words to check, and corrections that become training lines.</li>
     </ol>
