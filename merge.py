@@ -9,7 +9,7 @@ Usage: python merge.py --data data/mile --out ckpt/last.pt ckpt/last.pt mac/mac.
 import argparse, json, os
 import torch
 from rapidfuzz.distance import Levenshtein
-from train import CRNN, device
+from train import CRNN, device, fit_chars
 from evaluate import crops, read_all
 
 
@@ -32,10 +32,12 @@ def main():
     first = cks[0]
     keep, names = [first], [a.ckpts[0]]
     for p, c in zip(a.ckpts[1:], cks[1:]):
-        if c['chars'] != first['chars']:
-            print(f'skip {p}: different character set'); continue
         if c.get('arch', 'lstm') != first.get('arch', 'lstm'):
             print(f"skip {p}: a different network ({c.get('arch', 'lstm')})"); continue
+        if c['chars'] != first['chars']:  # line its output rows up with the first one's, by character
+            fresh = CRNN(len(first['chars']), arch=first.get('arch', 'lstm')).state_dict()
+            c = dict(c, model=fit_chars(c['model'], c['chars'], first['chars'], fresh), chars=first['chars'])
+            print(f'{p}: output rows matched to {a.ckpts[0]} by character')
         if 'base' in c and 'base' in first and c['base'] != first['base']:
             print(f"skip {p}: it grew from step {c['base']}, {a.ckpts[0]} from step {first['base']}"); continue
         keep.append(c); names.append(p)

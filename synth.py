@@ -13,9 +13,14 @@ def norm(s):
     return re.sub(r'\s+', ' ', s).strip()
 
 
+# The Kannada block as Unicode 15.1 has it, written out: each Python version knows a different set of characters,
+# and the model's output rows must stay the same on every computer.
+KANNADA = [(0x0C80, 0x0C8C), (0x0C8E, 0x0C90), (0x0C92, 0x0CA8), (0x0CAA, 0x0CB3), (0x0CB5, 0x0CB9), (0x0CBC, 0x0CC4), (0x0CC6, 0x0CC8), (0x0CCA, 0x0CCD), (0x0CD5, 0x0CD6), (0x0CDD, 0x0CDE), (0x0CE0, 0x0CE3), (0x0CE6, 0x0CEF), (0x0CF1, 0x0CF3)]
+
+
 def charset():
     """Blank is index 0. Kannada block, ASCII printable, danda signs."""
-    kn = [chr(c) for c in range(0x0C80, 0x0D00) if unicodedata.category(chr(c)) != 'Cn']
+    kn = [chr(c) for a, b in KANNADA for c in range(a, b + 1)]
     return [''] + kn + [chr(c) for c in range(0x20, 0x7F)] + ['।', '॥', '‘', '’', '“', '”', '–', '—']
 
 

@@ -97,6 +97,20 @@ def load(path, dev):
     return model.to(dev).eval(), ck
 
 
+def fit_chars(state, old, new, fresh):
+    """Move a checkpoint's output rows to another character list, by character; characters it never had keep
+    their fresh rows. The rest of the network is kept as it is."""
+    at = {c: i for i, c in enumerate(old)}
+    out = dict(state)
+    for k in ('fc.weight', 'fc.bias'):
+        t = fresh[k].clone()
+        for i, c in enumerate(new):
+            if c in at:
+                t[i] = state[k][at[c]]
+        out[k] = t
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--corpus', required=True)
@@ -121,8 +135,13 @@ def main():
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     step, seen, base, base_seen = 0, 0, 0, 0
     if ck:
-        assert ck['chars'] == chars, 'charset changed; start a new checkpoint'
-        model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
+        if ck['chars'] == chars:
+            model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
+        else:  # the optimizer state has the old shapes, so it starts afresh
+            gone, new = set(ck['chars']) - set(chars), set(chars) - set(ck['chars'])
+            print(f'character list changed ({len(ck["chars"])} -> {len(chars)}; new {sorted(new)}, dropped {sorted(gone)}); '
+                  'keeping the rest of the model', flush=True)
+            model.load_state_dict(fit_chars(ck['model'], ck['chars'], chars, model.state_dict()))
         step, seen = ck['step'], ck['seen']
         # base: the shared checkpoint this one grew from; merge.py averages only checkpoints with the same base
         base, base_seen = (ck.get('base', step), ck.get('base_seen', seen)) if a.branch else (step, seen)
@@ -169,4 +188,8 @@ if __name__ == '__main__':
     for arch in ('lstm', 'transformer'):
         m = CRNN(len(synth.charset()), arch=arch)
         assert m(torch.zeros(2, 1, synth.HEIGHT, 120)).shape == (2, 30, len(synth.charset()))  # shape self-check
+    # fit_chars self-check: rows follow their character, a new one gets the fresh row
+    f = fit_chars({'fc.weight': torch.tensor([[0.], [1.], [2.]]), 'fc.bias': torch.tensor([0., 1., 2.])}, ['', 'a', 'b'], ['', 'b', 'x'],
+                  {'fc.weight': torch.full((3, 1), 9.), 'fc.bias': torch.full((3,), 9.)})
+    assert f['fc.bias'].tolist() == [0., 2., 9.] and f['fc.weight'][:, 0].tolist() == [0., 2., 9.]
     main()

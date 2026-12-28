@@ -185,7 +185,7 @@ and `lm.json` (the letter model). It checks that ONNX reads like PyTorch before 
 | problem | fix |
 |---|---|
 | `Pillow cannot shape Kannada` | `brew install libraqm`, then `.venv/bin/python -m pip install --force-reinstall --no-binary pillow pillow` |
-| `charset changed; start a new checkpoint` | the character list in `synth.py` changed: train with `fresh`, or undo the change |
+| `charset changed; start a new checkpoint` | fixed on Dec 28, 2026: `git pull` and run again. The character list is now written out in `synth.py`, the same on every Python; a checkpoint with another list is matched to it character by character |
 | `node not found: training without Nudi and Praja` | install node (`brew install node`) and run `./fetch_fonts.sh` |
 | `tesseract not installed` | `brew install tesseract` or `sudo apt install tesseract-ocr`; only the comparison needs it |
 | a run stops at 6 hours | that is GitHub's limit; the last save is at most 10 minutes old and the next run carries on |
