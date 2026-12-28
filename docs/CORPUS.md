@@ -53,7 +53,7 @@ Many lines left out as noise are English: these batches hold government gazettes
 ## Licences
 
 - **Book text.** Each book's text comes from its Internet Archive item and carries that item's terms; `books.json` lists the licence or rights of each one. Of the 37,361 items, 5,402 carry a Creative Commons licence or public domain mark (most CC BY-NC 4.0 or CC BY-NC-SA 4.0); the rest state none. Servants Of Knowledge put these books on the Archive as government publications or as works cleared for public release.
-- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `books.json`, the search files): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They are counts of words, not the books' text.
+- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `books.json`, the search files): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the same as the Kittel word list. Credit them as “Kannada corpus word counts, Sanchaya (github.com/sanchaya/kannada-line-ocr)”, and share what you make from them under the same licence.
 - **Code** (`corpus.py`, the workflow and the search page): as the rest of this repository.
 
 ## Limits
