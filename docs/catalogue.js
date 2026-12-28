@@ -22,9 +22,10 @@
   $('cat-summary').innerHTML = `<p><strong>${s.books.toLocaleString()}</strong> books read so far;
     <strong>${s.fill.toLocaleString()}</strong> suggestions fill a field the record leaves empty and
     <strong>${s.check.toLocaleString()}</strong> differ from what the record says.</p>
-    <div class="scroll"><table class="cat-table"><thead><tr><th>Field</th><th>Read</th><th>The record has one</th><th>Both</th><th>Agree with the record</th><th>Can fill</th></tr></thead><tbody>
-    ${Object.entries(f).filter(([k]) => k !== 'printer').map(([k, v]) => `<tr><td>${NAMES[k] || k}</td><td>${v.read}</td><td>${v.archive_has}</td><td>${v.both}</td><td>${pct(v.agreement)}</td><td>${v.can_fill}</td></tr>`).join('')}
-    </tbody></table></div><p class="sub">Agreement counts only books where both we and the record have the field; where they differ either side can be wrong.</p>`;
+    <div class="scroll"><table class="cat-table"><thead><tr><th>Field</th><th>Read</th><th>The record has one</th><th>Both</th><th>Agree with the record</th><th>Agree, readings that pass the checks</th><th>Can fill</th></tr></thead><tbody>
+    ${Object.entries(f).filter(([k]) => k !== 'printer').map(([k, v]) => `<tr><td>${NAMES[k] || k}</td><td>${v.read}</td><td>${v.archive_has}</td><td>${v.both}</td><td>${pct(v.agreement)}</td><td>${pct(v.kept_agreement)}${v.kept_both != null ? ` of ${v.kept_both}` : ''}</td><td>${v.can_fill}</td></tr>`).join('')}
+    </tbody></table></div><p class="sub">Agreement counts only books where both we and the record have the field; where they differ either side can be wrong.
+    ${s.serials ? `${s.serials.toLocaleString()} newspaper, magazine, gazette and debate issues are left out, as they have no title page.` : ''}</p>`;
 
   for (const k of [...new Set(rows.map(r => r.field))]) $('f-field').insertAdjacentHTML('beforeend', `<option value="${k}">${NAMES[k] || k}</option>`);
   let pageNo = 0, shown = [];

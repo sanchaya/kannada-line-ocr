@@ -336,7 +336,9 @@ SIGN = dict(zip('ಾಿೀುೂೃೆೇೈೊೋೌ', 'a i i u u ru e e ai o o
 C = dict(zip('ಕಖಗಘಙಚಛಜಝಞಟಠಡಢಣತಥದಧನಪಫಬಭಮಯರಱಲವಶಷಸಹಳೞ',
              'k k g g n ch ch j j n t t d d n t t d d n p p b b m y r r l v s s s h l l'.split()))
 HONOUR = r'\b(?:sri|shri|sree|smt|srimati|dr|prof|pro|mr|mrs|ms|pandit|vidwan|vidvan|rao bahadur)\b'
-KHONOUR = r'ಶ್ರೀಮತಿ|ಶ್ರೀ|ಡಾ\s*\.|ಡಾ\b|ಪ್ರೊ\s*\.|ಪ್ರೊ\b|ವಿದ್ವಾನ್|ಪಂಡಿತ|ಶ್ರೀಮಾನ್'
+KHONOUR = r'(?<!\S)(?:ಶ್ರೀಮತಿ|ಶ್ರೀಮಾನ್|ಶ್ರೀ|ಡಾ|ಪ್ರೊ|ವಿದ್ವಾನ್|ಪಂಡಿತ)(?=[\s.।]|$)\.?'  # whole words: ಶ್ರೀರಂಗ keeps its ಶ್ರೀ
+# Kannada spellings of Latin initials (ಎಚ್. ವಿ.), dropped like Latin initials
+KINITIAL = r'(?<!\S)(?:[\u0C80-\u0CFF]{1,3}\s*\.|ಎಚ್|ಎಂ|ಎಸ್|ಎಲ್|ಎನ್|ಎಫ್|ಆರ್|ಡಿ|ಟಿ|ಕೆ|ವಿ|ಬಿ|ಸಿ|ಜಿ|ಪಿ|ಎ|ಇ|ಐ|ಒ|ಯು|ಜೆ|ಡಬ್ಲ್ಯು|ಕ್ಯೂ|ವೈ|ಝಡ್|ಎಕ್ಸ್)(?=[\s.]|$)'
 # names the Archive keeps in contributor for whoever scanned or gave the book, not an editor or translator
 SCANNERS = r'servants\s*of\s*knowledge|servantsofknowledge|sanchaya|national law school|jaigyan|digital library|internet archive|university|library|ಸಂಚಯ'
 MISSING = {'', 'unknown', 'na', 'n/a', 'not available', 'none', 'nil', '-', 'unk', 'notavailable', 'anonymous', 'various'}
@@ -373,7 +375,7 @@ def roman(s):
 
 def key(s):
     """Compare key: Latin letters, honorifics and initials dropped, spellings that vary between writers folded."""
-    s = re.sub(KHONOUR, ' ', str(s))
+    s = re.sub(KINITIAL, ' ', re.sub(KHONOUR, ' ', str(s)))
     s = roman(s).lower().translate(DIGITS)
     s = re.sub(HONOUR, ' ', s)
     s = re.sub(r'[^a-z0-9 ]+', ' ', s)
@@ -463,7 +465,7 @@ def load_meta(path):
     return {r['identifier']: r for r in csv.DictReader(open(path, encoding='utf-8'))}
 
 
-CHECK_CONF = {'title': 0.7, 'author': 0.7}  # the record's title and author are mostly right: question them only when sure
+CHECK_CONF = {'title': 0.7, 'author': 0.7, 'publisher': 0.7}  # the record is mostly right there: question it only when sure
 
 
 def readable(v, words):
@@ -473,6 +475,34 @@ def readable(v, words):
         return 1.0
     import lexicon
     return sum(lexicon.found(w, words) for w in ws) / len(ws)
+
+
+BOARD = r'ಮಂಡಳಿ|ಮಂಡಲಿ|ಸಮಿತಿ|ಸದಸ್ಯ|ಸದಸ್ಕ|ಕಾರ್ಯನಿರ್ವಾಹಕ|ನಿರ್ದೇಶಕರು|ಕೃತಿಗಳು|ಮಾತು'
+CASE = r'(?:ಗೆ|ಕ್ಕೆ|ಗಾಗಿ|ಗಳಿಗೆ|ಗಳನ್ನು|ನ್ನು|ವುದು|ಸಿದ|ಸಿದ್ದ|ಸುವ|ಲ್ಲಿ|ಯಿಂದ|ದಿಂದ)$'
+
+
+def namelike(fld, v):
+    """A name, not a heading ('ಸಂಪಾದಕ ಮಂಡಳಿ'), a sentence or a piece of one ('ಗಳ ಸಮೀಕ್ಷೆ')."""
+    if fld not in ('author', 'editor', 'translator', 'publisher'):
+        return True
+    w = v.split()
+    if not w or len(w) > (8 if fld == 'publisher' else 5) or re.search(SENTENCE, v.strip(' .')):
+        return False
+    if any(re.search(CASE, x.strip(' .,')) for x in w) or re.match(r'[\u0CBE-\u0CCD\u0C82\u0C83]', v) or w[0] in ('ಗಳ', 'ಗಳು', 'ಯ', 'ದ', 'ನ', 'ರ', 'ಳ'):
+        return False
+    if fld == 'publisher':
+        rest = re.sub(PUBL + '|' + PRINT + '|' + EDNW + r'|ಪ್ರಕಾಶಕ\S*|ಪ್ರಕಟನೆ\S*|ಹಕ್ಕು\S*|ಎಲ್ಲ|ಮತ್ತು', ' ', v)
+        return bool(re.search(PUBW + '|ಸರ್ಕಾರ', v)) and kn_letters(rest) >= 4  # names a publishing body, not just a label
+    return not re.search(BOARD + r'|ಪ್ರಧಾನ|ಪ್ರಾಯೋಜಕ|ಪ್ರಕಾಶಕ|ಪ್ರಕೌಶಕ|ಮುದ್ರಣ|ಶೂನ್ಯ|ಮತ್ತು$', v)
+
+
+def one_word_dictionary(v, words):
+    """A one-word 'name' that is an ordinary dictionary word (ಪ್ರಧಾನ, ಮೂಲ) is a stray label, not a person."""
+    w = v.split()
+    if len(w) != 1 or words is None:
+        return False
+    import lexicon
+    return lexicon.norm(lexicon.clean(w[0])) in words
 
 
 def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
@@ -486,7 +516,7 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
             found[r['identifier']] = r  # a later read of a book (a whole batch after a part batch) replaces the earlier one
     os.makedirs(out, exist_ok=True)
     flds = ['title', 'author', 'editor', 'translator', 'publisher', 'place', 'year', 'edition', 'printer']
-    stats = {k: {'read': 0, 'archive_has': 0, 'both': 0, 'agrees': 0, 'can_fill': 0} for k in flds}
+    stats = {k: {'read': 0, 'archive_has': 0, 'both': 0, 'agrees': 0, 'can_fill': 0, 'kept_both': 0, 'kept_agrees': 0} for k in flds}
     sugg, books, serials = [], 0, 0
     for ident, r in sorted(found.items()):
         m = metas.get(ident)
@@ -509,15 +539,21 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
                 stats[k]['both'] += 1; stats[k]['agrees'] += status == 'agrees'
             elif v['conf'] >= min_conf:
                 stats[k]['can_fill'] += 1
-            sure = v['conf'] >= (CHECK_CONF.get(k, min_conf) if status == 'differs' else min_conf)
+            passes = v['conf'] >= min_conf
             if k in ('title', 'author', 'editor', 'translator', 'publisher') and readable(v['value'], lex) < 0.5:
-                sure = False  # most of its words are in no word list: a misread line, not a name
+                passes = False  # most of its words are in no word list: a misread line, not a name
+            if not namelike(k, v['value']) or (k in ('author', 'editor', 'translator') and one_word_dictionary(v['value'], lex)):
+                passes = False
+            if passes and status != 'missing':  # agreement of the readings that pass the checks: the reader's useful accuracy
+                stats[k]['kept_both'] += 1; stats[k]['kept_agrees'] += status == 'agrees'
+            sure = passes and v['conf'] >= (CHECK_CONF.get(k, min_conf) if status == 'differs' else min_conf)
             if status != 'agrees' and sure and k != 'printer':
                 sugg.append({'identifier': ident, 'field': k, 'archive': theirs, 'suggested': v['value'], 'conf': v['conf'],
                              'kind': 'fill' if status == 'missing' else 'check', 'leaf': v['leaf'], 'how': v['how'],
                              'page': f'https://archive.org/details/{ident}/page/n{v["leaf"]}'})
     for s in stats.values():
         s['agreement'] = round(s['agrees'] / s['both'], 3) if s['both'] else None
+        s['kept_agreement'] = round(s['kept_agrees'] / s['kept_both'], 3) if s['kept_both'] else None
     rnd = random.Random(20261228)
     with_title = sorted(i for i, r in found.items() if 'title' in r['fields'] and i in metas and not is_serial(metas[i]))
     sample = rnd.sample(with_title, min(25, len(with_title)))
@@ -544,9 +580,9 @@ def suggest(meta_csv, found_paths, out, review, min_conf=0.55):
                    'keys': keys, 'rows': [[s[k] for k in keys] for s in sugg]},
                   open(review, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'{books} books read ({serials} newspaper, magazine, gazette or debate issues left out); {len(sugg)} suggestions ({score["fill"]} to fill an empty field, {score["check"]} that differ from the record)')
-    print('field | we read | Archive has | both | agree')
+    print('field | we read | Archive has | both | agree | both, after checks | agree, after checks')
     for k, s in stats.items():
-        print(f'{k} | {s["read"]} | {s["archive_has"]} | {s["both"]} | {s["agreement"]}')
+        print(f'{k} | {s["read"]} | {s["archive_has"]} | {s["both"]} | {s["agreement"]} | {s["kept_both"]} | {s["kept_agreement"]}')
 
 
 # ---------------------------------------------------------------- self-check

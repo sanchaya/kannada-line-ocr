@@ -106,10 +106,17 @@ Each field then falls into one of three groups:
 - **check:** both have a value and they differ;
 - **agrees:** both have the same value, so there is nothing to suggest.
 
-A value becomes a suggestion only when its confidence is 0.55 or more. A check on a title or an author needs 0.7 or
-more, because the record's title and author are right far more often than our reading. A title, author, editor,
-translator or publisher is also dropped when fewer than half its words are in the Kannada word lists (docs/words,
-with endings taken off as on the proofreading page): those are lines the model misread, not names.
+A value becomes a suggestion only when it passes these checks:
+
+- its confidence is 0.55 or more; to question a title, author or publisher the record already has, 0.7 or more,
+  because the record is right there far more often than our reading;
+- for a title, author, editor, translator or publisher, at least half its words are in the Kannada word lists
+  (docs/words, with endings taken off as on the proofreading page); a garbled line fails;
+- a person's name is five words or fewer, is not a sentence or a piece of one (no case endings such as …ಗೆ, …ಕ್ಕೆ,
+  …ನ್ನು, …ಗಾಗಿ, …ಲ್ಲಿ), is not a heading or a board (ಸಂಪಾದಕ ಮಂಡಳಿ, ಸಮಿತಿ, ನಿರ್ದೇಶಕರು, ಪ್ರಧಾನ, ಪ್ರಾಯೋಜಕರು), and is
+  not a single ordinary dictionary word (ಮೂಲ, ಪ್ರಧಾನ);
+- a publisher names a publishing body (ಪ್ರಕಾಶನ, ಪರಿಷತ್ತು, ಇಲಾಖೆ, ಸರ್ಕಾರ and the other words in step 6) and is
+  more than a label such as ಪ್ರಕಾಶಕರು or ಮುದ್ರಕರು.
 
 ## Accuracy
 
@@ -117,18 +124,22 @@ There are two measures.
 
 **Agreement with the record.** For every field where both we and the record have a value, the share that agree.
 The record is not always right, so this is a floor for our accuracy, not the accuracy itself; but it is free and it
-covers every book. The review page shows the current figures. On the first 195 books (December 28, 2026):
+covers every book. It is given twice: for everything read, and for the readings that pass the checks above, which are
+the ones that can become suggestions. The review page shows the current figures. On the first 232 books
+(December 28, 2026, with 284 serial issues left out):
 
-| Field | Read | Record has one | Agree with the record |
-|---|---|---|---|
-| title | 109 | 195 | 22% |
-| author | 62 | 176 | 25% |
-| publisher | 140 | 178 | 50% |
-| place | 136 | 24 in the record | 75% |
-| year | 51 | 138 | 85% |
-| edition | 73 | none | (all are additions) |
+| Field | Read | Both have one | Agree | Pass the checks, both have one | Agree |
+|---|---|---|---|---|---|
+| title | 123 | 123 | 22% | 95 | 28% |
+| author | 71 | 66 | 27% | 24 | 42% |
+| editor | 84 | 15 | 100% | 13 | 100% |
+| publisher | 165 | 160 | 53% | 91 | 69% |
+| place | 169 | 26 | 77% | 24 | 75% |
+| year | 67 | 49 | 88% | 38 | 89% |
+| edition | 89 | none | | | (all are additions) |
 
-What this says plainly: the year, the place and the edition are the useful parts. A year that differs from the record
+What this says plainly: the year, the place, the edition and the publisher are the useful parts, and most
+suggestions are fills of fields the record leaves empty (the place above all). A year that differs from the record
 is often this copy's reprint year where the record gives the first edition (ಚಿರಸ್ಮರಣೆ, for example, is the 10th
 printing of 2013 and the record says 1955), which is worth knowing. Titles and authors are read correctly only when
 the title page is printed clearly in Kannada type; decorative type, wood-block titles and pages in English are read
