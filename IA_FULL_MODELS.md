@@ -6,3 +6,5 @@ The full read of SOK's Kannada books (workflow ia-full.yml, plan and models in r
 - Every other batch, read from 2026-12-28 16:10 UTC: the average of rounds 4 and 5 (seeds/lstm-r4r5.pt, step 45343, 2.11% CER), now model.pt in release ia-full.
 
 models.json in release ia-full logs each swap (made with ia-full-model.yml), and from that swap on each batch's batch.json names its model's sha256 and step.
+
+At the end of the plan the chain goes back to batch 0 (up to 3 times) for batches that failed or stopped early, and re-reads the round-4 batches listed in ia_full_redo.json with model.pt, replacing their zips. A listed batch whose zip is newer than ia_full_redo.json's "after" time has been re-read.
