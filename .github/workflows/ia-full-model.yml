@@ -1,0 +1,48 @@
+name: Swap the full read's model
+# Replaces model.pt in release ia-full, which every batch job of the full read downloads when it starts.
+# The model it replaces is kept beside it as model-<old step>.pt, and models.json logs each swap with its time,
+# so batches read before a swap can be told apart (batch.json also names the model's sha256 from now on).
+on:
+  workflow_dispatch:
+    inputs:
+      ckpt:
+        description: New model, a repo path or release:NAME (that release's last.pt)
+        default: seeds/lstm-r4r5.pt
+permissions:
+  contents: write
+concurrency:
+  group: ia-full-model
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Swap model.pt
+        env:
+          CKPT: ${{ inputs.ckpt }}
+        run: |
+          python -m venv .venv && .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          mkdir -p old new
+          gh release download ia-full --pattern model.pt --dir old
+          gh release download ia-full --pattern models.json --dir old 2>/dev/null || echo '[]' > old/models.json
+          if [[ "$CKPT" == release:* ]]; then gh release download "${CKPT#release:}" --pattern last.pt --dir new && mv new/last.pt new/model.pt; else cp "$CKPT" new/model.pt; fi
+          .venv/bin/python - <<'PY'
+          import hashlib, json, os, time, torch
+          def who(f):
+              ck = torch.load(f, map_location='cpu', weights_only=False)
+              return {'sha256': hashlib.sha256(open(f, 'rb').read()).hexdigest(), 'step': ck.get('step'), 'note': ck.get('note', '')}
+          old, new = who('old/model.pt'), who('new/model.pt')
+          assert old['sha256'] != new['sha256'], 'that model is already in use'
+          log = json.load(open('old/models.json'))
+          log.append({'time': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'from': old, 'to': new, 'source': os.environ['CKPT']})
+          json.dump(log, open('new/models.json', 'w'), indent=1)
+          os.rename('old/model.pt', f"old/model-step{old['step']}.pt")
+          print(json.dumps(log[-1], indent=1))
+          PY
+          gh release upload ia-full old/model-step*.pt
+          gh release upload ia-full new/model.pt new/models.json --clobber
