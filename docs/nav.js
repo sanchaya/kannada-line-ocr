@@ -2,7 +2,7 @@
 (() => {
   const repo = 'https://github.com/sanchaya/kannada-line-ocr';
   const pages = [['./', 'Try it'], ['inscriptions.html', 'Inscriptions & palm leaves'], ['how.html', 'How it works'],
-                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['about.html', 'About']];
+                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['proofread.html', 'Proofread'], ['about.html', 'About']];
   const here = location.pathname.split('/').pop() || './';
   const cur = here === 'index.html' ? './' : here;
   const nav = document.createElement('nav');
