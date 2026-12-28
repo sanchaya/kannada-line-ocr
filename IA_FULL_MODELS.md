@@ -8,3 +8,5 @@ The full read of SOK's Kannada books (workflow ia-full.yml, plan and models in r
 models.json in release ia-full logs each swap (made with ia-full-model.yml), and from that swap on each batch's batch.json names its model's sha256 and step.
 
 At the end of the plan the chain goes back to batch 0 (up to 3 times) for batches that failed or stopped early, and re-reads the round-4 batches listed in ia_full_redo.json with model.pt, replacing their zips. A listed batch whose zip is newer than ia_full_redo.json's "after" time has been re-read.
+
+From commit after 9c41756, each batch zip also holds spot.csv and spot-pages.jsonl: each page's script and language from langid.py (docs/SPOTTING.md). Batches read before that have none; run ia_spot.py on their folder to add them. Sanskrit, Tulu and Konkani tags are leads to check, not facts.

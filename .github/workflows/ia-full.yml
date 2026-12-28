@@ -115,10 +115,14 @@ jobs:
           code=$?
           set -e
           [ $code = 0 ] || [ $code = 3 ] || exit $code
+          # each page's script and language (spot.csv, spot-pages.jsonl); leads to check, and never a reason to fail the batch
+          ( mkdir -p data/scans && for n in SanskritPagesUsingKannadaScript TuluDocuments KonkaniDocumentsInKannadaScript; do
+              git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/MILE-IISc/$n" "data/scans/$n" && git -C "data/scans/$n" sparse-checkout set groundtruth; done &&
+            .venv/bin/python langid.py build data/langid.json && .venv/bin/python ia_spot.py out/full ) || echo "::warning::language tags skipped for batch $B"
           name=$(printf 'batch-%04d' "$B"); [ $code = 0 ] || name="$name-part"
           (cd out/full && zip -qr "../../$name.zip" .)
           tag="ia-full-results-$((B / 500))"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "All SOK Kannada books: text, batches $((B / 500 * 500))-$((B / 500 * 500 + 499))" --notes "Our model's text for every page; one zip per batch of plan.json in release ia-full. Each book: ID.txt (pages split by a form feed) and ID.json (line boxes, text, confidence)." || true
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "All SOK Kannada books: text, batches $((B / 500 * 500))-$((B / 500 * 500 + 499))" --notes "Our model's text for every page; one zip per batch of plan.json in release ia-full. Each book: ID.txt (pages split by a form feed) and ID.json (line boxes, text, confidence); spot.csv and spot-pages.jsonl tag each page's script and language (leads, not facts)." || true
           gh release upload "$tag" "$name.zip" --clobber
   next:
     needs: [plan, read]
