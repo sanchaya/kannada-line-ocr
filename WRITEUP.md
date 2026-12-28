@@ -210,6 +210,29 @@ both can train at once. The test page will switch once the transformer scores be
 It exports to ONNX with the newer exporter (the older one fixes attention to one line width), quantizes to 2.5 MB, and
 reads a line in about the same time in ONNX Runtime and in the browser.
 
+**Real scans.** MILE-IISc, who made the test pages, also publish three sets of scanned pages printed in Kannada script
+with checked text and line boxes, under the Apache 2.0 licence: Sanskrit (60 pages), Tulu (60) and Konkani (40)
+documents. Every fifth page of each is kept out for testing; the other 128 pages give 2,786 real lines (102 Konkani
+lines with a degree sign or a stray byte-order mark are skipped). Round 2 was trained for 30 more minutes on the same
+CPU twice, once with a fifth of each batch taken from these lines and once with drawn lines only:
+
+| test lines | round 2 | 30 min, drawn lines only | 30 min, a fifth real lines | Tesseract |
+|---|---|---|---|---|
+| 16 MILE Kannada pages (477) | 4.27% | 3.46% | **2.51%** | 4.75% |
+| Sanskrit test pages (155) | 7.22% | 6.55% | **3.27%** | 6.41% |
+| Tulu test pages (345) | 2.84% | 3.36% | **1.47%** | 2.52% |
+| Konkani test pages (196) | 5.13% | 5.72% | **3.39%** | 6.14% |
+
+Real lines help everywhere, also on the Kannada test pages, whose books were not among them; part of that may be
+that MILE scanned all these pages the same way, so a test on other scanners' pages (such as SOK's) is still needed.
+With the real lines the letter model no longer helps (2.68% against 2.51%): its two settings were picked for the
+round-2 network and need picking again, and on Tulu, Sanskrit and Konkani a Kannada letter model fits less well
+anyway. `fetch_scans.sh` fetches the three sets, keeps the same test pages out and writes the rest to
+`data/real-scans`; `train.sh` mixes them in from round 4 on, together with lines corrected on the test page (`real/`).
+
+MILE's main Kannada set has 250 pages with checked text, but no licence, so it is used only for scoring. On the 234
+pages that are not among the 16 (7,795 lines from 32 books), round 2 gets 5.42% wrong, 4.48% with the letter model.
+
 Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
 
 - Karnata revival: Karnata F Kittel, Karnata Bandipur, Karnata GTN (regular and bold), Karnata German Mission Press,
@@ -243,7 +266,8 @@ display, pixel and handwriting styles that books are not printed in.
 
 ## 8. Cons and limits
 
-- It has never seen a real scan. Drawn lines miss real damage: bleed-through, torn edges, curved pages, faded ink.
+- Until round 4 it had never seen a real scan, and the real lines it now sees are all from one scanning project
+  (MILE-IISc). Drawn lines miss real damage: bleed-through, torn edges, curved pages, faded ink.
 - The scores come from 16 test pages, about 480 lines. That is enough to compare engines, not to promise a number on
   other books.
 - The line finder is a simple profile method: it can merge lines on tightly set or tilted pages, and reads tables row by row.
@@ -256,10 +280,11 @@ display, pixel and handwriting styles that books are not printed in.
 
 ## 9. What next
 
-1. **Real scans:** fine-tune on line crops from Servants Of Knowledge's scans with checked transcriptions (from
-   TrainOCR work or proofread Internet Archive OCR). Even a few thousand real lines usually help a model trained only on
-   drawn lines. The test page can now export corrected lines (each line image with its right text), `corrections.py`
-   adds them to `real/`, and `train.py --real` mixes them into a fifth of each batch.
+1. **Real scans from SOK:** 2,786 real lines from MILE-IISc took errors from 3.46% to 2.51% in 30 minutes, so the
+   next gain is more real lines from other scanners and eras: proofread Servants Of Knowledge pages, about 50 pages
+   across eras as a test set of our own, scored era by era, and as many other pages as possible for training. The test
+   page can export corrected lines (each line image with its right text), `corrections.py` adds them to `real/`, and
+   `train.py --real` mixes them into a fifth of each batch.
 2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
    add a matching test set.
 3. **Better line finding:** columns, frames and page numbers are handled; tables and curved lines are not. A small

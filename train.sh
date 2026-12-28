@@ -14,7 +14,8 @@ else
 fi
 CKPT=${CKPT:-ckpt/last.pt}
 # MINUTES 0 only scores; SEED and BRANCH are set by mac_train.sh; ARCH (lstm or transformer) applies to a new checkpoint only
-# Lines corrected on the test page (corrections.py writes real/lines.tsv) are mixed in when present
-REAL=$([ -s real/lines.tsv ] && echo real || true)
+# Real lines are mixed in: MILE-IISc scans (fetch_scans.sh, data/real-scans) and lines corrected on the test page (real/)
+[ -d data/scans ] || ./fetch_scans.sh || echo "could not fetch the scanned lines: training without them"
+REAL=$(for d in data/real-scans real; do [ -s $d/lines.tsv ] && echo $d; done | paste -sd, - || true)
 [ "$MIN" = 0 ] || .venv/bin/python train.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MIN" --ckpt "$CKPT" --batch "$BATCH" --workers "$WORKERS" ${SEED:+--seed "$SEED"} ${BRANCH:+--branch} ${REAL:+--real "$REAL"} ${ARCH:+--arch "$ARCH"}
 FONTS="$FONTS" CKPT="$CKPT" ./score.sh

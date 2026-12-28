@@ -52,9 +52,9 @@ class Lines(IterableDataset):
         rng = random.Random(self.seed * 1000 + (wi.id if wi else 0))
         corpus = synth.Corpus(sorted(glob.glob(self.corpus_dir + '/*.txt')), set(synth.charset()))
         fonts = synth.Fonts(self.font_dirs)
-        real = corrections.load(self.real) if self.real else []
+        real = [x for d in self.real.split(',') for x in corrections.load(d)] if self.real else []
         while True:
-            if real and rng.random() < self.share:  # a real scanned line someone corrected on the test page
+            if real and rng.random() < self.share:  # a real scanned line with checked text
                 img, t = rng.choice(real)
                 yield synth.to_input(synth.degrade(img, rng) if rng.random() < 0.3 else img), t
                 continue
@@ -107,7 +107,7 @@ def main():
     ap.add_argument('--lr', type=float, default=5e-4)
     ap.add_argument('--workers', type=int, default=2)
     ap.add_argument('--seed', type=int, help='seed for drawing lines (default: the step); give each machine its own')
-    ap.add_argument('--real', help='folder of corrected real lines (corrections.py); mixed in with the drawn lines')
+    ap.add_argument('--real', help='folders of real lines with checked text (corrections.py), comma-separated; mixed in with the drawn lines')
     ap.add_argument('--real-share', type=float, default=0.2, help='share of each batch taken from --real')
     ap.add_argument('--arch', choices=['lstm', 'transformer'], default='lstm', help='for a new checkpoint; a resumed one keeps its own')
     ap.add_argument('--branch', action='store_true', help='keep the base of a checkpoint that is still being trained apart (Mac kit)')

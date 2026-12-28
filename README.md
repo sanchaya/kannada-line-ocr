@@ -40,6 +40,12 @@ put its `last.pt` in `ckpt/` to read with it or to train on from it.
   each folder's error rate on drawn lines, so the dynasty fonts are scored on their own.
 - **Test pages:** 16 pages of the MILE-IISc Kannada OCR benchmark (`pages.txt`), read as ground-truth line crops.
   They are used only for scoring, never for training.
+- **Real scanned lines (from round 4):** MILE-IISc's Sanskrit, Tulu and Konkani pages printed in Kannada script
+  ([SanskritPagesUsingKannadaScript](https://github.com/MILE-IISc/SanskritPagesUsingKannadaScript),
+  [TuluDocuments](https://github.com/MILE-IISc/TuluDocuments),
+  [KonkaniDocumentsInKannadaScript](https://github.com/MILE-IISc/KonkaniDocumentsInKannadaScript), Apache 2.0),
+  fetched by `fetch_scans.sh`. Every fifth page is kept out for testing; the rest give 2,786 lines in `data/real-scans`.
+  In a 30-minute test they took errors on the 16 test pages from 3.46% to 2.51% (see WRITEUP.md).
 - **Comparison:** Tesseract 5 with the `tessdata_best` Kannada model (`kan`), run on the same crops with `--psm 7`.
 
 ## Run it on a Mac (Apple silicon, uses the GPU)
@@ -169,4 +175,5 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |
 | `merge.py` | averages checkpoints that grew from the same model and keeps the best on the test pages |
 | `fetch_fonts.sh`, `legacy_u2a.js` | fetch Nudi and Praja from Sanchaya's font collection; draw Praja and Kuvempu Praja lines by converting Unicode text to their pre-Unicode encodings with Sanchaya's converter (needs node) |
+| `fetch_scans.sh` | fetch MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0), keep every fifth page out for testing, and write the rest as real training lines to `data/real-scans` |
 | `setup.sh`, `train.sh`, `score.sh`, `mac_train.sh` | the commands above |

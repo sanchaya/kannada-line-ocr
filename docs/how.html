@@ -104,6 +104,7 @@
       <div class="bar-row"><span>Tesseract 5, best Kannada model</span><div class="track"><div class="fill tess" style="width:11.6%"></div></div><b>4.75%</b></div>
       <div class="bar-row"><span>Our model, round 2</span><div class="track"><div class="fill ours light" style="width:10.4%"></div></div><b>4.27%</b></div>
       <div class="bar-row"><span>Round 2 read with the letter model</span><div class="track"><div class="fill ours" style="width:8.5%"></div></div><b>3.50%</b></div>
+      <div class="bar-row"><span>Round 2 + 30 minutes with real scanned lines (a test)</span><div class="track"><div class="fill ours" style="width:6.1%"></div></div><b>2.51%</b></div>
     </div>
     <p class="sub">Tesseract scored 4.6% on one machine and 4.75% on GitHub's; the 4.75% is from the same run as round 2.
     Reading whole pages, round 2 gets 4.6% wrong on the 14 fully transcribed pages, against Tesseract's 5.6%.
@@ -136,6 +137,7 @@
       <li><b>Round 2: 320 minutes on GitHub Actions</b>446,848 lines: 4.27%, ahead of Tesseract's 4.75%. The test page goes live.</li>
       <li><b>Whole pages</b>The line finder reads full pages, in the browser and on a Mac.</li>
       <li class="now"><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Training now.</li>
+      <li><b>Real scans help a lot</b>2,786 real lines from MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0) took errors on the Kannada test pages from 3.46% to 2.51% in 30 minutes of training, and halved them on those sets' own test pages. Round 4 trains with them.</li>
       <li><b>Meanwhile, on the reading side</b>A letter model (4.27% to 3.50%), frames and columns handled on whole pages (6.6% to 4.2%), a 2.3 MB download, underlined words to check, and corrections that become training lines.</li>
     </ol>
   </section>
@@ -155,7 +157,7 @@
     <div>
       <h2>Not yet</h2>
       <ul class="pc bad">
-        <li>It has never seen a real scan: no bleed-through, torn edges, curved pages or faded ink.</li>
+        <li>Its only real scans so far come from one scanning project (MILE-IISc); drawn lines miss bleed-through, torn edges, curved pages and faded ink.</li>
         <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
         <li>Tables are read row by row, and curved lines are not straightened.</li>
         <li>The word lists catch about a quarter of the misread words, and underline about one right word in twenty, mostly long compounds.</li>
@@ -167,7 +169,7 @@
   <section class="card">
     <h2>What next</h2>
     <ol class="steps">
-      <li><b>Real scans:</b> fine-tune on checked line crops from Servants Of Knowledge's scans. Lines corrected on the test page can already be downloaded and trained on.</li>
+      <li><b>Real scans from SOK:</b> proofread Servants Of Knowledge pages from every era, about 50 as a test set of our own and as many more as possible for training. Lines corrected on the test page can already be downloaded and trained on.</li>
       <li><b>Old print:</b> score on 19th-century mission-press pages, the case the Karnata revival fonts are for.</li>
       <li><b>Better line finding:</b> two columns, tables and headings.</li>
       <li><b>Words:</b> word error rates, and the nearest listed word for an underlined one.</li>
