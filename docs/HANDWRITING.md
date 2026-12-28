@@ -12,7 +12,7 @@ is trained on it, how it is scored, what the scores mean, its limits, and what w
 | Print it keeps reading | drawn print lines and real scanned lines, mixed into every batch |
 | Trained on | GitHub Actions' free CPU runners, workflow `handwriting.yml`, release `model-handwriting` |
 | Scored on | 3,000 held-out words of the set's own test split, and the 16 MILE-IISc print test pages |
-| Scores | see [Scores](#scores) below |
+| Scores | 1.72% of characters wrong and 88% of words exactly right on 3,000 held-out words (Tesseract 68.66%); print 2.49% |
 
 ## Is there open Kannada handwriting data?
 
@@ -82,8 +82,39 @@ cp ckpt/last.pt ckpt/handwriting.pt            # start from the print model
 
 ## Scores
 
-The first run (300 minutes) is under way. Its numbers will be written here when it ends; until then the release
-[`model-handwriting`](https://github.com/sanchaya/kannada-line-ocr/releases/tag/model-handwriting) will show them first.
+First run (Dec 28, 2026; run 52332984306, 300 minutes, 18,846 steps on top of the print model, handwritten share 0.6).
+3,000 held-out handwritten words from the test split:
+
+| | characters wrong | words read exactly right |
+|---|---|---|
+| Print model before fine-tuning (rounds 4 and 5 averaged) | 53.28% | 4.2% |
+| **Handwriting model** | **1.72%** | **88.17%** |
+| Handwriting model with the letter model | 1.74% | 88.5% |
+| Tesseract, best Kannada model | 68.66% | 2.57% |
+
+Print, on the 16 MILE-IISc test pages: the handwriting model gets 2.49% of characters wrong, against 2.11% for the
+print model on the test page and 4.75% for Tesseract. So one model now reads both, and it still reads print better
+than Tesseract, but the print model stays the default for printed pages.
+
+What these numbers say:
+
+- **Before fine-tuning, handwriting was out of reach.** The print model got half the letters wrong and Tesseract
+  two thirds. Neither had seen handwriting.
+- **After one run, about 9 words in 10 are read exactly**, and about 1 letter in 60 is wrong. The paper that
+  published the set reports 1.03% for its own, larger model, so ours is close for a 2.2-million-parameter CPU model.
+- **The letter model does not help** (1.74% against 1.72%), so the handwriting model is published without it.
+- These are scores on the set's own 11 writers; read the limits below before expecting them on other people's writing.
+
+Every run adds a row to `history.csv` in the release
+[`model-handwriting`](https://github.com/sanchaya/kannada-line-ocr/releases/tag/model-handwriting), with the scores.
+
+## Try it
+
+Open the [test page with the handwriting model](https://sanchaya.github.io/kannada-line-ocr/?model=model-handwriting).
+It reads in your browser like the print model (2.3 MB, 8-bit). For one handwritten word or line, choose
+**Single line**; whole handwritten pages need the line finder to cope with sloping lines, which it may not.
+The files are in `docs/model-handwriting/`, made with
+`OUT=docs/model-handwriting python export_onnx.py last.pt score-print.json score-handwriting.json`.
 
 ## Limits: what the score does and does not tell you
 
