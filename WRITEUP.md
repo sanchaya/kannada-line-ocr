@@ -61,6 +61,8 @@ overlap or break apart differently in every typeface and every scan. Blob bounda
 and rendered font glyphs do not look like worn metal type. A model that learns from whole lines handles both.
 The code is kept in the `kannada-glyph-match` package for font identification work.
 
+![Glyph matching: cut the line into ink blobs, group them, match against font glyphs, rebuild the text](docs/how/glyph.svg)
+
 ## 4. The concept: learn from drawn lines
 
 Real scans with exact transcriptions are scarce. Fonts and text are plentiful. So every training example is made by
@@ -81,9 +83,15 @@ rounds 2 and 3 drew some lines from the same text as 41 of the 477 test lines. R
 (3.45%) than the other 436 (4.37%). From round 4, `holdout.py` removes every corpus paragraph that shares a 20-letter
 run with a test line (69 paragraphs of three works) before training and before building the letter model.
 
+![What it learns from: five font groups and the classical texts are drawn into lines, roughened and trained on, with real lines mixed in when there are any](docs/how/data.svg)
+
 ## 5. Architecture
 
+![The whole path of a page, from the scan to checked text](docs/how/page.svg)
+
 **Recogniser (`train.py`):** a CRNN with CTC, about 2.2 million parameters (8.9 MB as ONNX).
+
+![The network: six convolution layers, a two-layer bidirectional LSTM, 195 outputs per column, CTC](docs/how/model.svg)
 
 - Input: one text line, 40 px high, any width (up to 1200 px).
 - 6 convolution blocks shrink the height from 40 to 1 and the width by 4, so each output column covers 4 pixels.
@@ -126,11 +134,15 @@ for up to 320 minutes, resumes from the checkpoint kept in the repo's `model` re
 pages beside Tesseract, and saves the new checkpoint, score and history back to that release. The same scripts run on a
 Mac (`setup.sh`, `train.sh`, `score.sh`) and use its GPU through PyTorch MPS.
 
+![Training: Actions saves to and resumes from the model release; a Mac trains a copy at the same time and merge.py averages them](docs/how/training.svg)
+
 **Browser test page (`docs/`):** the model is exported to ONNX (`export_onnx.py`, checked against PyTorch to 1e-5) and
 run with ONNX Runtime Web. Tesseract.js runs Tesseract's Kannada model beside it. Everything runs in the visitor's
 browser; no image is uploaded anywhere.
 
 ## 6. Results so far
+
+![Characters wrong on the 16 test pages, for every engine and round](docs/how/scores.svg)
 
 | Round | Training | Lines seen | Line CER | Tesseract on the same machine |
 |---|---|---|---|---|

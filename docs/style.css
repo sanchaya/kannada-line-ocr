@@ -132,3 +132,9 @@ ol.page li.fixed > span:first-child { background: #eef7ee; }
 ol.page li > span[contenteditable] { outline: none; border-radius: 3px; }
 ol.page li > span[contenteditable]:focus { background: #fff7e0; }
 .fixbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.diagram { display: block; margin: 1rem 0; }
+.diagram img, img.diagram { width: 100%; max-width: 700px; height: auto; display: block; }
+.twocol .diagram.wide { grid-column: 1 / -1; }
+.twocol .diagram.wide img { border: 0; }
+.timeline img.diagram { margin-top: .5rem; max-width: 560px; }
+@media (max-width: 600px) { .diagram img, img.diagram { max-width: 270px; } .diagram img[src$="training.svg"], .diagram img[src$="data.svg"] { max-width: 100%; } }

@@ -10,8 +10,20 @@ from torch.utils.data import IterableDataset, DataLoader, get_worker_info
 import synth, corrections
 
 
+class Attention(nn.Module):
+    """A small transformer encoder in place of the LSTM: a depthwise convolution gives each column its position."""
+    def __init__(self, d=256, layers=3, heads=4):
+        super().__init__()
+        self.pos = nn.Conv1d(d, d, 7, padding=3, groups=d)
+        self.enc = nn.TransformerEncoder(nn.TransformerEncoderLayer(d, heads, 2 * d, 0.1, batch_first=True, norm_first=True), layers, enable_nested_tensor=False)
+        self.out_dim = d
+
+    def forward(self, f):
+        return (self.enc(f + self.pos(f.transpose(1, 2)).transpose(1, 2)),)
+
+
 class CRNN(nn.Module):
-    def __init__(self, nclass, hidden=192):
+    def __init__(self, nclass, hidden=192, arch='lstm'):
         super().__init__()
 
         def block(i, o, pool):
@@ -20,8 +32,11 @@ class CRNN(nn.Module):
         # height 40 -> 20 -> 10 -> 5 -> 2 -> 1; width / 4
         self.cnn = nn.Sequential(*block(1, 32, 2), *block(32, 64, 2), *block(64, 128, None), *block(128, 128, (2, 1)),
                                  *block(128, 192, (2, 1)), nn.Conv2d(192, 256, (2, 1)), nn.ReLU(True))
-        self.rnn = nn.LSTM(256, hidden, num_layers=2, bidirectional=True, batch_first=True, dropout=0.1)
-        self.fc = nn.Linear(2 * hidden, nclass)
+        if arch == 'transformer':
+            self.rnn = Attention(256); self.fc = nn.Linear(256, nclass)
+        else:
+            self.rnn = nn.LSTM(256, hidden, num_layers=2, bidirectional=True, batch_first=True, dropout=0.1)
+            self.fc = nn.Linear(2 * hidden, nclass)
 
     def forward(self, x):  # x [B, 1, 40, W] -> [B, W/4, nclass]
         f = self.cnn(x).squeeze(2).transpose(1, 2)
@@ -77,7 +92,7 @@ def decode(logits, chars):
 
 def load(path, dev):
     ck = torch.load(path, map_location='cpu', weights_only=False)
-    model = CRNN(len(ck['chars']))
+    model = CRNN(len(ck['chars']), arch=ck.get('arch', 'lstm'))
     model.load_state_dict(ck['model'])
     return model.to(dev).eval(), ck
 
@@ -94,16 +109,18 @@ def main():
     ap.add_argument('--seed', type=int, help='seed for drawing lines (default: the step); give each machine its own')
     ap.add_argument('--real', help='folder of corrected real lines (corrections.py); mixed in with the drawn lines')
     ap.add_argument('--real-share', type=float, default=0.2, help='share of each batch taken from --real')
+    ap.add_argument('--arch', choices=['lstm', 'transformer'], default='lstm', help='for a new checkpoint; a resumed one keeps its own')
     ap.add_argument('--branch', action='store_true', help='keep the base of a checkpoint that is still being trained apart (Mac kit)')
     a = ap.parse_args()
     dev = device()
     chars = synth.charset()
     idx = {c: i for i, c in enumerate(chars)}
-    model = CRNN(len(chars)).to(dev)
+    ck = torch.load(a.ckpt, map_location='cpu', weights_only=False) if os.path.exists(a.ckpt) else None
+    arch = ck.get('arch', 'lstm') if ck else a.arch
+    model = CRNN(len(chars), arch=arch).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     step, seen, base, base_seen = 0, 0, 0, 0
-    if os.path.exists(a.ckpt):
-        ck = torch.load(a.ckpt, map_location='cpu', weights_only=False)
+    if ck:
         assert ck['chars'] == chars, 'charset changed; start a new checkpoint'
         model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt'])
         step, seen = ck['step'], ck['seen']
@@ -115,7 +132,7 @@ def main():
     def save():
         os.makedirs(os.path.dirname(a.ckpt) or '.', exist_ok=True)
         torch.save({'model': model.state_dict(), 'opt': opt.state_dict(), 'step': step, 'seen': seen, 'chars': chars,
-                    'fonts': a.fonts, 'base': base, 'base_seen': base_seen}, a.ckpt + '.tmp')
+                    'fonts': a.fonts, 'arch': arch, 'base': base, 'base_seen': base_seen}, a.ckpt + '.tmp')
         os.replace(a.ckpt + '.tmp', a.ckpt)  # never leave a half-written checkpoint
 
     dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1, real=a.real, real_share=a.real_share), batch_size=a.batch, collate_fn=collate,
@@ -149,6 +166,7 @@ def main():
 
 
 if __name__ == '__main__':
-    m = CRNN(len(synth.charset()))
-    assert m(torch.zeros(2, 1, synth.HEIGHT, 120)).shape == (2, 30, len(synth.charset()))  # shape self-check
+    for arch in ('lstm', 'transformer'):
+        m = CRNN(len(synth.charset()), arch=arch)
+        assert m(torch.zeros(2, 1, synth.HEIGHT, 120)).shape == (2, 30, len(synth.charset()))  # shape self-check
     main()

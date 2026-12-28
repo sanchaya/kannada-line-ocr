@@ -34,6 +34,8 @@ def main():
     for p, c in zip(a.ckpts[1:], cks[1:]):
         if c['chars'] != first['chars']:
             print(f'skip {p}: different character set'); continue
+        if c.get('arch', 'lstm') != first.get('arch', 'lstm'):
+            print(f"skip {p}: a different network ({c.get('arch', 'lstm')})"); continue
         if 'base' in c and 'base' in first and c['base'] != first['base']:
             print(f"skip {p}: it grew from step {c['base']}, {a.ckpts[0]} from step {first['base']}"); continue
         keep.append(c); names.append(p)
@@ -45,7 +47,7 @@ def main():
     dev = device()
 
     def cer(state):
-        m = CRNN(len(first['chars'])); m.load_state_dict(state); m.to(dev).eval()
+        m = CRNN(len(first['chars']), arch=first.get('arch', 'lstm')); m.load_state_dict(state); m.to(dev).eval()
         hyps = read_all(m, first['chars'], lines, dev)
         return round(100 * sum(Levenshtein.distance(h, g) for h, g in zip(hyps, gts)) / n, 2)
 

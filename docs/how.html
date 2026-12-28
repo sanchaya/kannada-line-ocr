@@ -21,7 +21,7 @@
 
 <main>
   <section class="stats">
-    <div class="card"><b>8.9 MB</b><span>the whole model; runs on any CPU, no GPU or server</span></div>
+    <div class="card"><b>2.3 MB</b><span>the whole model as the test page downloads it; runs on any CPU, no GPU or server</span></div>
     <div class="card"><b>4.27%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
     <div class="card"><b>0</b><span>real scans used for training: every line is drawn from a font</span></div>
     <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
@@ -49,7 +49,9 @@
       <div class="step"><i>4</i><b>Learn line to text</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>the model's answer is checked against the words</small></div>
     </div>
     <p>A new line is drawn for every step of training, so the model never sees the same line twice. Round 2 saw 446,848 of them.
-    Some of the lines, one per font:</p>
+    The fonts come in five groups, and real lines can be mixed in:</p>
+    <figure class="diagram"><img src="how/data.svg" alt="Five font groups and the classical texts are drawn into lines, roughened and trained on; real lines corrected on the test page or scans with checked text are mixed in"></figure>
+    <p>Some of the lines, one per font:</p>
     <div class="wall" id="wall"></div>
   </section>
 
@@ -82,6 +84,7 @@
       </ol>
       <p class="sub">The same code runs in Python on a Mac and in JavaScript on the test page. Removing frames took whole-page errors on the 16 MILE pages from 8.1% to 5.2%; two of them print verses inside a ruled box. Tables are still read row by row.</p>
     </div>
+    <figure class="diagram wide"><picture><source media="(max-width: 600px)" srcset="how/page-tall.svg"><img src="how/page.svg" alt="The path of a page: scan, straighten, remove non-text, split columns, find lines, read each line, letter model, check the words, text"></picture><figcaption>The whole path of a page, from the scan to checked text.</figcaption></figure>
     <figure><img src="how/lines.jpg" alt="A sample page with a box drawn around each of its 22 lines"><figcaption>The sample page, straightened by 0.75°, with the 22 lines it found.</figcaption></figure>
   </section>
 
@@ -112,14 +115,24 @@
   </section>
 
   <section class="card">
+    <h2>Training for free</h2>
+    <p>GitHub Actions gives a free 4-core computer for up to six hours a run. Each run starts from the checkpoint saved in the repository's
+    <code>model</code> release, draws new lines for 320 minutes, scores itself, and saves back. A Mac can train a copy at the same time on its GPU;
+    the next run averages the two and keeps whichever scores best.</p>
+    <figure class="diagram"><img src="how/training.svg" alt="GitHub Actions saves to and resumes from the model release; a Mac trains a copy, merge.py averages them, export_onnx.py makes the test page's model"></figure>
+  </section>
+
+  <section class="card">
     <h2>6. The story so far</h2>
     <ol class="timeline">
       <li><b>Measure first</b>Tesseract, EasyOCR and IndicPhotoOCR scored on 16 MILE pages. Tesseract's 4.6% is the bar.</li>
-      <li><b>Glyph matching: did not work</b>Matching ink blobs against glyphs drawn from fonts got 19.1%, against Tesseract's 8.2% on the same pages. Kannada letters touch, overlap and break differently in every scan, so blobs don't line up with letters.</li>
+      <li><b>Glyph matching: did not work</b>Matching ink blobs against glyphs drawn from fonts got 19.1%, against Tesseract's 8.2% on the same pages. Kannada letters touch, overlap and break differently in every scan, so blobs don't line up with letters.
+        <picture><source media="(max-width: 600px)" srcset="how/glyph-tall.svg"><img class="diagram" src="how/glyph.svg" alt="Glyph matching: cut the line into ink blobs, group 1 to 3, match against font glyphs, rebuild the text"></picture></li>
       <li><b>Round 1: 50 minutes on a CPU</b>The CRNN learns from 110,624 drawn lines: 11.1%.</li>
       <li><b>Round 2: 320 minutes on GitHub Actions</b>446,848 lines: 4.27%, ahead of Tesseract's 4.75%. The test page goes live.</li>
       <li><b>Whole pages</b>The line finder reads full pages, in the browser and on a Mac.</li>
       <li class="now"><b>Round 3: 9 more open fonts</b>Anek, Badami, Hind Mysuru, Hubballi, Kedage, Kolar, Mallige, Sakal Bharati and Tiro Kannada join, all under open licences. Training now.</li>
+      <li><b>Meanwhile, on the reading side</b>A letter model (4.27% to 3.50%), frames and columns handled on whole pages (6.6% to 4.2%), a 2.3 MB download, underlined words to check, and corrections that become training lines.</li>
     </ol>
   </section>
 

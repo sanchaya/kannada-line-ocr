@@ -161,6 +161,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `corrections.py` | turns corrections downloaded from the test page into training lines in `real/` |
 | `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
+| `diagrams.py` | draws the diagrams in `docs/how/` for the How it works page and the write-up |
 | `docs/` | the browser test page and the How it works page |
 | `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |
 | `merge.py` | averages checkpoints that grew from the same model and keeps the best on the test pages |
