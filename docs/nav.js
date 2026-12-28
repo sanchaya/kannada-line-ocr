@@ -2,15 +2,19 @@
 (() => {
   const repo = 'https://github.com/sanchaya/kannada-line-ocr';
   const pages = [['./', 'Try it'], ['inscriptions.html', 'Inscriptions & palm leaves'], ['how.html', 'How it works'],
-                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['proofread.html', 'Proofread'], ['corpus.html', 'Corpus'], ['catalogue.html', 'Catalogue'], ['about.html', 'About']];
+                 ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['proofread.html', 'Proofread'],
+                 ['SOK books', [['corpus.html', 'Corpus'], ['catalogue.html', 'Catalogue'], ['handwriting.html', 'Handwriting']]], ['about.html', 'About']];
   const here = location.pathname.split('/').pop() || './';
   const cur = here === 'index.html' ? './' : here;
+  const item = ([h, t]) => `<li><a href="${h}"${h === cur ? ' aria-current="page"' : ''}>${t}</a></li>`;
   const nav = document.createElement('nav');
   nav.className = 'site';
   nav.setAttribute('aria-label', 'Site');
   nav.innerHTML = `<a class="brand" href="./"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"><span>Kannada OCR</span></a>
     <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-menu">Menu</button>
-    <ul id="site-menu">${pages.map(([h, t]) => `<li><a href="${h}"${h === cur ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}
+    <ul id="site-menu">${pages.map(([h, t]) => Array.isArray(t)  // a group: a button that opens its own short list
+      ? `<li class="group"><button type="button" aria-expanded="false"${t.some(([x]) => x === cur) ? ' class="here"' : ''}>${h}</button><ul>${t.map(item).join('')}</ul></li>`
+      : item([h, t])).join('')}
     <li><a href="${repo}">GitHub</a></li></ul>`;
   document.body.prepend(nav);
   const btn = nav.querySelector('.menu-btn');
@@ -18,6 +22,11 @@
     const open = btn.getAttribute('aria-expanded') !== 'true';
     btn.setAttribute('aria-expanded', open); nav.classList.toggle('open', open);
   });
+  const subs = [...nav.querySelectorAll('.group > button')];
+  const shut = except => subs.forEach(b => b !== except && b.setAttribute('aria-expanded', 'false'));
+  subs.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); shut(b); b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); }));
+  document.addEventListener('click', () => shut());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 
   const foot = document.querySelector('footer') || document.body.appendChild(document.createElement('footer'));
   const notes = [...foot.querySelectorAll('.page-note')];  // a page's own note stays, above the shared credits
