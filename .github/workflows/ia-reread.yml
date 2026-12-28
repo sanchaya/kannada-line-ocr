@@ -16,7 +16,7 @@ on:
         default: '8'
       ckpt:
         description: Model checkpoint in the repo, or release:NAME for that release's last.pt
-        default: seeds/lstm-r2r3.pt
+        default: seeds/lstm-r4r5.pt
 permissions:
   contents: write
 concurrency:

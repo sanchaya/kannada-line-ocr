@@ -1,6 +1,6 @@
 """Re-read sample pages of Internet Archive books with our model and Tesseract, beside the Archive's own OCR.
 
-.venv/bin/python ia_reread.py --ckpt seeds/lstm-r2r3.pt --pages 8 --out out/ia ID [ID ...]
+.venv/bin/python ia_reread.py --ckpt seeds/lstm-r4r5.pt --pages 8 --out out/ia ID [ID ...]
 For each book: page images from its JP2 zip, the Archive's text for the same pages from its hOCR (if it has one),
 our reading (line boxes, text, confidence) and Tesseract's (best kan). Writes out/ia/ID.json, a JPEG of each page read,
 and out/ia/summary.json. Nothing is sent to the Archive. Measures need no ground truth: how far apart the readings
@@ -204,7 +204,7 @@ def summarise(books):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('ids', nargs='+')
-    ap.add_argument('--ckpt', default='seeds/lstm-r2r3.pt')
+    ap.add_argument('--ckpt', default='seeds/lstm-r4r5.pt')
     ap.add_argument('--pages', type=int, default=8)
     ap.add_argument('--out', default='out/ia')
     a = ap.parse_args()

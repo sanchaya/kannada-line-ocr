@@ -89,7 +89,10 @@ def run(plan_json, n, ckpt, out, stop_after, greedy=False):
     import lm, ia_reread
     from train import load, device
     ids = json.load(open(plan_json))['batches'][n]
+    import hashlib
     dev = device(); model, ck = load(ckpt, dev); letters = None if greedy else lm.default()
+    # which model read this batch: the plan's model.pt can be swapped for a better one between runs
+    who = {'sha256': hashlib.sha256(open(ckpt, 'rb').read()).hexdigest(), 'step': ck.get('step'), 'note': ck.get('note', '')}
     assert greedy or letters is not None, 'run setup.sh first (data/lm.json)'
     lm.read = ia_reread.read_with_conf
     os.makedirs(out, exist_ok=True)
@@ -104,7 +107,7 @@ def run(plan_json, n, ckpt, out, stop_after, greedy=False):
                 r = {'identifier': ident, 'skipped': repr(e)[:300]}
             done.append(r); print(json.dumps(r, ensure_ascii=False), flush=True)
     left = ids[len(done):]
-    json.dump({'batch': n, 'ckpt': ckpt, 'books': done, 'not_reached': left}, open(os.path.join(out, 'batch.json'), 'w'), ensure_ascii=False, indent=0)
+    json.dump({'batch': n, 'ckpt': ckpt, 'model': who, 'books': done, 'not_reached': left}, open(os.path.join(out, 'batch.json'), 'w'), ensure_ascii=False, indent=0)
     pg = sum(r.get('pages', 0) for r in done)
     print(f'batch {n}: {len(done)} books, {pg} pages in {time.time() - t0:.0f}s; {len(left)} books not reached')
     return not left
