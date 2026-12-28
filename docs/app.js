@@ -389,7 +389,31 @@ async function ocrCanvas(canvas, mode, onProgress = () => {}, columns = $('cols'
 window.ocrCanvas = ocrCanvas;
 
 // ---------- UI ----------
-async function fileToCanvas(file) {
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+const isPDF = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+let pdfDoc = null, pdfFile = null;
+async function pdfCanvas(file, n) {
+  if (!window.pdfjsLib) await new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js'; s.onload = ok; s.onerror = () => no(new Error("the PDF reader didn't load")); document.head.append(s);
+  });
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  if (pdfFile !== file) {
+    pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; pdfFile = file;
+    $('pdf-page').innerHTML = '';
+    for (let i = 1; i <= pdfDoc.numPages; i++) $('pdf-page').append(new Option(i, i));
+    $('pdf-n').textContent = `of ${pdfDoc.numPages}`;
+  }
+  $('pdf-page').value = n; $('pdf-pick').hidden = pdfDoc.numPages < 2;
+  const page = await pdfDoc.getPage(n), v1 = page.getViewport({ scale: 1 });
+  const v = page.getViewport({ scale: Math.min(5, 2600 / Math.max(v1.width, v1.height)) });  // about 300 dpi for an A4 page
+  const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: x, viewport: v }).promise;
+  return c;
+}
+async function fileToCanvas(file, n = 1) {
+  if (isPDF(file)) return pdfCanvas(file, n);
+  $('pdf-pick').hidden = true;
   const c = document.createElement('canvas');
   if (/\.tiff?$/i.test(file.name) || file.type === 'image/tiff') {
     const buf = await file.arrayBuffer(), ifd = UTIF.decode(buf)[0];
@@ -420,7 +444,7 @@ function showLines(el, lines) {
     markWords(t, l.fixed ?? l.text);
     if (el.id === 'ours') {  // our lines can be corrected in place, and downloaded as training lines
       t.contentEditable = 'plaintext-only'; t.spellcheck = false; t.title = 'Tap to correct this line';
-      t.addEventListener('input', () => { l.fixed = t.textContent.replace(/\s+/g, ' ').trim(); li.classList.toggle('fixed', l.fixed !== l.text); fixCount(); });
+      t.addEventListener('input', () => { l.fixed = t.textContent.replace(/\s+/g, ' ').trim(); li.classList.toggle('fixed', l.fixed !== l.text); fixCount(); drawText(); });
       t.addEventListener('blur', () => { if (l.fixed != null) markWords(t, l.fixed); });
     }
     c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
@@ -430,11 +454,34 @@ function showLines(el, lines) {
 }
 
 // ---------- the image being read, with its line boxes ----------
-function showImage(canvas) {
-  const fig = $('view-fig'), svg = $('view-boxes');
+function showImage(canvas, title) {
+  const fig = $('view-fig'), svg = $('view-boxes'), vb = `0 0 ${canvas.width} ${canvas.height}`;
   fig.querySelector('canvas')?.remove(); fig.prepend(canvas);
-  svg.setAttribute('viewBox', `0 0 ${canvas.width} ${canvas.height}`); svg.innerHTML = '';
-  $('view').hidden = false;
+  svg.setAttribute('viewBox', vb); svg.innerHTML = ''; $('view-text').setAttribute('viewBox', vb); $('view-text').innerHTML = '';
+  fig.style.setProperty('--aspect', canvas.width / canvas.height);  // fit the whole page on screen unless zoomed
+  const was = $('view').classList.contains('empty');
+  $('view').classList.remove('empty'); $('who').hidden = $('zoom').hidden = false;
+  $('view-title').textContent = title || 'The page being read';
+  document.querySelector('input[name=who][value=ours]').checked = true; document.querySelector('input[name=who][value=tess]').disabled = true;
+  if (was && matchMedia('(max-width: 800px)').matches) $('view').scrollIntoView({ behavior: 'smooth' });
+}
+// the text read from each line, drawn over the page where that line is, so the divider can wipe between the two
+function drawText() {
+  const svg = $('view-text'), ns = 'http://www.w3.org/2000/svg', canvas = ours?.canvas;
+  if (!canvas) return;
+  const who = document.querySelector('input[name=who]:checked').value, lines = who === 'tess' && tess ? tess.lines : ours.res;
+  svg.innerHTML = `<rect width="${canvas.width}" height="${canvas.height}" fill="#fff"/>`;
+  lines.forEach((l, i) => {
+    const text = l.fixed ?? l.text;
+    if (!l.box || !text) return;
+    const [x0, y0, x1, y1] = l.box, h = y1 - y0, el = document.createElementNS(ns, 'text');
+    Object.entries({ x: x0, y: y0 + 0.68 * h, 'font-size': 0.62 * h, 'data-i': who === 'ours' ? i : nearest(l.box) }).forEach(([k, v]) => el.setAttribute(k, v));
+    el.textContent = text; svg.append(el);
+    // shrink a line that runs past its box; spread a short one by its word gaps (letter spacing would break up the conjuncts)
+    const len = el.getComputedTextLength(), gaps = (text.match(/ /g) || []).length;
+    if (len > x1 - x0) el.setAttribute('font-size', 0.62 * h * (x1 - x0) / len);
+    else if (gaps && len) el.setAttribute('word-spacing', Math.min(h, (x1 - x0 - len) / gaps));
+  });
 }
 function showBoxes(res) {
   const svg = $('view-boxes'), ns = 'http://www.w3.org/2000/svg';
@@ -446,6 +493,7 @@ function showBoxes(res) {
     el.addEventListener('click', () => select(i, false));
     svg.append(el);
   });
+  drawText();
 }
 // the Tesseract line whose middle is nearest this box's middle (its lines don't come in the same order or number)
 function nearest(box) {
@@ -458,7 +506,8 @@ function nearest(box) {
 function select(i, fromText) {
   if (i < 0 || !ours?.res) return;
   const box = ours.res[i].box, y = (box[1] + box[3]) / 2;
-  document.querySelectorAll('#view-boxes rect, ol.page li').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll('#view-boxes rect, #view-text text, ol.page li').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll(`#view-text text[data-i="${i}"]`).forEach(e => e.classList.add('on'));
   const rect = document.querySelector(`#view-boxes rect[data-i="${i}"]`); rect?.classList.add('on');
   const mine = $('ours').children[i]; mine?.classList.add('on');
   let tl = null, d = Infinity;  // Tesseract line at the same height
@@ -487,6 +536,8 @@ async function tesseract(canvas, mode, id) {
     tessText = lines.map(l => l.text).join('\n');
     showLines($('tess'), lines);
     tess = { time: secs(t0), conf: Math.round(data.confidence ?? pageConf(lines)), n: lines.length, load, lines };
+    document.querySelector('input[name=who][value=tess]').disabled = !lines.some(l => l.box);
+    summary();
     $('tess-meta').textContent = `Tesseract.js with Tesseract's Kannada model: ${tess.n} lines in ${tess.time} s, confidence ${tess.conf}%.` + (load ? ` Loading it took ${load} s the first time.` : '');
     score();
   } catch (e) {
@@ -494,13 +545,25 @@ async function tesseract(canvas, mode, id) {
   }
 }
 
-async function run(file) {
+const MAX_MB = 25;
+let pageNo = 1, pageTitle = '';
+function summary() {
+  if (!ours) { $('summary').hidden = true; return; }
+  const ms = n => Math.round(n * 1000).toLocaleString('en-IN') + ' ms';
+  $('summary').hidden = false;
+  $('summary').textContent = `${ours.n} line${ours.n === 1 ? '' : 's'} · ${ours.pages > 1 ? `page ${pageNo} of ${ours.pages}` : '1 page'} · ${ms(ours.time)}`
+    + (tess ? ` · Tesseract ${ms(tess.time)}` : '');
+}
+async function run(file, n = 1, title = file.name) {
   if (!session) return;
+  if (file.size > MAX_MB * 1024 * 1024) { $('status').textContent = `That file is ${Math.round(file.size / 1048576)} MB; this page takes files up to ${MAX_MB} MB.`; return; }
   const id = ++runId, mode = document.querySelector('input[name=mode]:checked').value;
-  $('status').textContent = 'Reading the image…'; $('out').hidden = true; ours = tess = null; $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
+  pageNo = n; pageTitle = title;
+  $('status').textContent = 'Reading the image…'; $('out').hidden = true; ours = tess = null; summary(); $('ours-meta').textContent = ''; $('tess-meta').textContent = 'Waiting…';
   try {
-    const t0 = performance.now(), canvas = await fileToCanvas(file);
-    showImage(canvas);
+    const t0 = performance.now(), canvas = await fileToCanvas(file, n);
+    if (id !== runId) return;
+    showImage(canvas, title);
     const res = await ocrCanvas(canvas, mode, (i, n) => { $('status').textContent = `Reading line ${i + 1} of ${n}…`; });
     if (id !== runId) return;
     const ol = $('lines'); ol.innerHTML = '';
@@ -511,13 +574,14 @@ async function run(file) {
     }
     lastText = res.map(r => r.text).join('\n');
     showLines($('ours'), res);
-    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length, res, canvas: res.canvas, name: file.name };
+    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length, res, canvas: res.canvas, name: file.name, pages: isPDF(file) ? pdfDoc.numPages : 1 };
     fixCount(); $('fix-note').textContent = '';
     showBoxes(res);
     $('ours-meta').textContent = `${meta.name || 'Model'}: ${ours.n} line${ours.n === 1 ? '' : 's'} in ${ours.time} s, confidence ${ours.conf}%.` + (res.length ? '' : ' No text lines found; try Single line.');
     $('count').textContent = `Each line it found, beside its text (${res.length})`;
     $('status').textContent = '';
     $('out').hidden = false;
+    summary();
     score();
     tesseract(res.canvas, mode, id);  // the straightened page, so its lines line up with the boxes
   } catch (e) {
@@ -552,12 +616,46 @@ $('truth').addEventListener('input', () => { clearTimeout(score.t); score.t = se
 window.cer = cer;
 
 $('file').addEventListener('change', e => { $('truth').value = ''; e.target.files[0] && run(e.target.files[0]); });
-$('sample').addEventListener('click', async () => {
-  const [img, txt] = await Promise.all([fetch('sample/page.jpg').then(r => r.blob()), fetch('sample/page.txt').then(r => r.text())]);
-  document.querySelector('input[name=mode][value=page]').checked = true;
-  $('truth').value = txt;  // its correct text, so both error rates show at once
-  run(new File([img], 'sample-page.jpg', { type: 'image/jpeg' }));
+$('pdf-page').addEventListener('change', e => { $('truth').value = ''; pdfFile && run(pdfFile, +e.target.value); });
+
+// ---------- examples: each with its checked text, so both error rates show at once ----------
+const EXAMPLES = [
+  { name: 'tulu', title: 'Tulu story book', tags: ['Tulu', 'Book scan'] },
+  { name: 'sanskrit', title: 'Gita verses with Kannada meaning', tags: ['Sanskrit', 'Framed page'] },
+  { name: 'konkani', title: 'Konkani prose, open book', tags: ['Konkani', 'Two pages'] },
+  { name: 'page', title: 'Classical Kannada, drawn from our fonts', tags: ['Kannada', 'Not a scan'] },
+];
+for (const ex of EXAMPLES) {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.className = 'example'; b.type = 'button';
+  b.innerHTML = `<img src="sample/thumbs/${ex.name}.jpg" alt=""><span><b></b><small></small></span>`;
+  b.querySelector('b').textContent = ex.title; b.querySelector('small').textContent = ex.tags.join(' · ');
+  b.addEventListener('click', async () => {
+    document.querySelectorAll('.example').forEach(e => e.classList.toggle('on', e === b));
+    const [img, txt] = await Promise.all([fetch(`sample/${ex.name}.jpg`).then(r => r.blob()), fetch(`sample/${ex.name}.txt`).then(r => r.text())]);
+    document.querySelector('input[name=mode][value=page]').checked = true;
+    $('truth').value = txt;
+    run(new File([img], `${ex.name}.jpg`, { type: 'image/jpeg' }), 1, ex.title);
+  });
+  li.append(b); $('examples').append(li);
+}
+{  // palm leaves and stone need their own reader
+  const li = document.createElement('li');
+  li.innerHTML = '<a class="example" href="inscriptions.html"><img src="sample/thumbs/leaf-real.jpg" alt=""><span><b>Palm leaves and inscriptions</b><small>On their own page, with their own model</small></span></a>';
+  $('examples').append(li);
+}
+
+// ---------- the divider between the scan and its text ----------
+function setSplit(p) { p = Math.max(0, Math.min(100, p)); $('view-fig').style.setProperty('--split', p + '%'); $('split').value = p; }
+$('split').addEventListener('input', e => setSplit(+e.target.value));
+$('grip').addEventListener('pointerdown', e => {
+  e.preventDefault(); $('grip').setPointerCapture(e.pointerId);
+  const move = ev => { const r = $('view-fig').getBoundingClientRect(); setSplit((ev.clientX - r.left) / r.width * 100); };
+  const up = () => { $('grip').removeEventListener('pointermove', move); $('grip').removeEventListener('pointerup', up); };
+  $('grip').addEventListener('pointermove', move); $('grip').addEventListener('pointerup', up);
 });
+document.querySelectorAll('input[name=who]').forEach(r => r.addEventListener('change', drawText));
+$('zoom').addEventListener('click', () => { const z = $('view').classList.toggle('zoomed'); $('zoom').textContent = z ? 'Fit page' : 'Full width'; });
 
 // ---------- what it was trained on ----------
 fetch('train/fonts.json').then(r => r.json()).then(fonts => {

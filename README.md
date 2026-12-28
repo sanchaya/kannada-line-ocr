@@ -176,4 +176,5 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `merge.py` | averages checkpoints that grew from the same model and keeps the best on the test pages |
 | `fetch_fonts.sh`, `legacy_u2a.js` | fetch Nudi and Praja from Sanchaya's font collection; draw Praja and Kuvempu Praja lines by converting Unicode text to their pre-Unicode encodings with Sanchaya's converter (needs node) |
 | `fetch_scans.sh` | fetch MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0), keep every fifth page out for testing, and write the rest as real training lines to `data/real-scans` |
+| `make_examples.py` | write the test page's example pages (MILE-IISc test pages, never trained on, with their checked text) and thumbnails to `docs/sample` |
 | `setup.sh`, `train.sh`, `score.sh`, `mac_train.sh` | the commands above |

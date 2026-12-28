@@ -21,26 +21,52 @@
 <main>
   <section class="card" id="model">Loading the model…</section>
 
-  <section class="card">
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="image/*,.tif,.tiff">
-      <strong>Choose a scan</strong> or drop it here
-      <small>PNG, JPEG, WebP or TIFF</small>
-    </label>
-    <div class="opts">
-      <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
-      <label><input type="radio" name="mode" value="line"> Single line</label>
-      <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
-      <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
+  <section class="studio">
+    <div class="card stage empty" id="view">
+      <div class="bar">
+        <h2 id="view-title">Pick an example or upload a page</h2>
+        <span class="who" id="who" hidden><label><input type="radio" name="who" value="ours" checked> Sanchaya</label><label><input type="radio" name="who" value="tess" disabled> Tesseract</label></span>
+        <button id="zoom" class="quiet" hidden>Full width</button>
+      </div>
+      <div class="view" id="viewbox">
+        <figure id="view-fig">
+          <svg id="view-boxes" preserveAspectRatio="none"></svg>
+          <svg id="view-text" preserveAspectRatio="none" lang="kn" aria-hidden="true"></svg>
+          <div class="wipe" id="wipe"><span class="tag l">Original</span><span class="tag r">Extracted text</span><span class="grip" id="grip" title="Drag to compare">⇆</span></div>
+        </figure>
+        <p class="empty-note">The page shows here: the scan on the left of the divider, and the text read from it drawn in place on the right. Drag the divider to compare.</p>
+      </div>
+      <label class="split-label"><span class="sub">Divider</span> <input type="range" id="split" min="0" max="100" value="50" aria-label="Move the divider between the scan and the extracted text"></label>
+      <p class="sub" id="view-meta">Each box is a line the model found. Tap a box, or a line of text below, to see that line in both readings.</p>
     </div>
-    <p><button id="sample">Try a sample page</button> <small class="sub">A page drawn from our fonts with classical Kannada text, so it is not a real scan. It is drawn in a training font, so it flatters our model; the MILE test pages carry no licence to show here.</small></p>
-    <p id="status"></p>
-  </section>
 
-  <section class="card" id="view" hidden>
-    <div class="bar"><h2>The image being read</h2></div>
-    <p class="sub" id="view-meta">Each box is a line the model found. Tap a box, or a line of text below, to see that line in both readings.</p>
-    <div class="view"><figure id="view-fig"><svg id="view-boxes" preserveAspectRatio="none"></svg></figure></div>
+    <aside class="side">
+      <div class="card">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*,.tif,.tiff,.pdf,application/pdf">
+          <strong>Upload your own</strong>
+          <small>PNG, JPEG, WebP, TIFF or PDF, up to 25 MB. Drop it here or tap to choose.</small>
+        </label>
+        <p id="pdf-pick" hidden><label>PDF page <select id="pdf-page"></select></label> <span class="sub" id="pdf-n"></span></p>
+        <p id="status"></p>
+        <p class="summary" id="summary" hidden></p>
+      </div>
+      <div class="card">
+        <h3>Examples</h3>
+        <ul class="examples" id="examples"></ul>
+        <p class="sub">The three scans are test pages from <a href="https://github.com/MILE-IISc">MILE-IISc</a>'s Kannada-script sets (Apache 2.0, <a href="sample/MILE-IISc-LICENSE">licence</a>), never used in training. Each comes with its checked text, so the error rates show at once.</p>
+      </div>
+      <details class="card opts-box">
+        <summary>Reading options</summary>
+        <div class="opts">
+          <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
+          <label><input type="radio" name="mode" value="line"> Single line</label>
+          <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
+          <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
+        </div>
+      </details>
+      <p class="sub private">Your files stay in your browser. Both readers run on your device and nothing is uploaded.</p>
+    </aside>
   </section>
 
   <section id="out" hidden>
