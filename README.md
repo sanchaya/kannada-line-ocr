@@ -9,7 +9,8 @@ in a 45-minute test (10.4% against 14.9% of characters wrong); both now train si
 
 Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
 [Model card](docs/MODEL.md) (what the model is, its scores, limits and licences, and whether it is AI) ·
-[Training guide](docs/TRAINING.md) (every way to train it, step by step).
+[Training guide](docs/TRAINING.md) (every way to train it, step by step) ·
+[Handwriting](docs/HANDWRITING.md) (fine-tuning it to read handwritten Kannada).
 
 Kannada corpus: the text of every SOK book from the full read, cleaned, counted and searchable at [corpus.html](https://sanchaya.github.io/kannada-line-ocr/corpus.html); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
 
@@ -158,6 +159,12 @@ To show a newer model, export it and commit `docs/model/`:
 .venv/bin/python export_onnx.py ckpt/last.pt score.json
 ```
 Put other models in their own folder under `docs/` and open the page with `?model=FOLDER` to compare them.
+
+## Handwriting
+
+`handwriting.yml` fine-tunes the print model on IIIT Hyderabad's handwritten Kannada words (CC BY 4.0, downloaded on
+the runner, never stored here) and publishes to the release `model-handwriting`. Data, training, scores and limits:
+[docs/HANDWRITING.md](docs/HANDWRITING.md), also at https://sanchaya.github.io/kannada-line-ocr/handwriting.html.
 
 ## Catalogue help
 `catalogue.py` reads the title and imprint pages of each book in the full re-read of SOK's Kannada books (title, author,

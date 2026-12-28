@@ -8,7 +8,7 @@ fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
   el.querySelectorAll('h2, h3').forEach(h => { h.id = slug(h.textContent); });
   el.querySelectorAll('a[href]').forEach(a => {  // links between the two pages stay on the site; others go to the repo
     const h = a.getAttribute('href');
-    if (h === 'MODEL.md') a.href = 'model.html'; else if (h === 'TRAINING.md') a.href = 'training.html'; else if (h === 'RESULTS.md') a.href = 'results.html'; else if (h === 'ABOUT.md') a.href = 'about.html';
+    if (h === 'MODEL.md') a.href = 'model.html'; else if (h === 'TRAINING.md') a.href = 'training.html'; else if (h === 'RESULTS.md') a.href = 'results.html'; else if (h === 'ABOUT.md') a.href = 'about.html'; else if (h === 'HANDWRITING.md') a.href = 'handwriting.html';
     else if (h.startsWith('../')) a.href = repo + h.slice(3);
   });
   el.querySelectorAll('table').forEach(t => { const d = document.createElement('div'); d.className = 'scroll'; t.before(d); d.append(t); });
