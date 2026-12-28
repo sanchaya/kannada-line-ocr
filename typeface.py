@@ -335,7 +335,9 @@ def guess(rgb, tf, model, dev):
     if 'fonts' in tf:
         m = tf['fonts']
         p = softmax((((f[:512] - m['mu']) / m['sd'])[None]) @ m['W'] + m['b'])[0]
-        out['closest_type'] = {GROUPS[i][1]: round(float(v), 3) for i, v in sorted(enumerate(p), key=lambda kv: -kv[1])}
+        # weak: learned from drawn lines, it calls most real pages Unicode-like (docs/TYPEFACE.md, Type groups)
+        out['closest_of_our_fonts'] = {GROUPS[i][1]: round(float(v), 3) for i, v in sorted(enumerate(p), key=lambda kv: -kv[1])}
+        out['closest_of_our_fonts_note'] = 'weak guess: right for about 1 in 4 pages printed before 1901; see docs/TYPEFACE.md'
     return out
 
 
