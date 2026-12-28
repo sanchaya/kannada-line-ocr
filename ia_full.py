@@ -68,13 +68,16 @@ def read_book(ident, model, chars, dev, letters, out, tmp):
             res['pages'].append({'leaf': leaf, 'name': os.path.basename(name), 'error': repr(e)[:200]}); texts.append(''); continue
         k = -(-img.width // 3500) if img.width > 4500 else 1  # same scaling as ia_reread.py
         grey = np.array(img if k == 1 else img.resize((img.width // k, img.height // k), Image.LANCZOS))
-        ia_reread.CONF.clear()
+        ia_reread.CONF.clear(); ia_reread.READ.clear()
         with torch.no_grad():
             boxes, lines, deg = read_page.read_page(grey, model, chars, dev, letters, True)
+        conf = ia_reread.conf_of(lines)
         res['pages'].append({'leaf': leaf, 'name': os.path.basename(name), 'size': [img.width, img.height], 'skew': deg,
                              'boxes': [[int(v * k) for v in b] for b in boxes], 'lines': lines,
-                             'conf': [round(c, 3) for c in ia_reread.CONF[:len(lines)]]})
-        texts.append('\n'.join(lines))
+                             'conf': [round(c, 3) for c in conf]})
+        # shortcut: lines read with under half confidence (mostly pictures and ornaments read as letters) stay out of
+        # the plain text but are kept, with their confidence, in the JSON
+        texts.append('\n'.join(l for l, c in zip(lines, conf) if c >= 0.5))
     os.remove(path)
     res['seconds'] = round(time.time() - t0, 1)
     json.dump(res, open(os.path.join(out, f'{ident}.json'), 'w', encoding='utf-8'), ensure_ascii=False)

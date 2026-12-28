@@ -59,7 +59,7 @@ def _blocks(ink, x, box=None, depth=0):
         return best
 
     if b - t > 4 * x:
-        g = gaps(cols, max(1.5 * x, 0.008 * W), 0.15, 0.15, 0.25) if nb >= 8 else None
+        g = gaps(cols, max(1.0 * x, 0.005 * W), 0.15, 0.15, 0.25) if nb >= 8 else None
         if g and (g[0] < 10 * x or (r - l) - g[1] < 10 * x):
             g = None  # a column holds at least ten letters a line; narrower splits are gaps between words
         if g:
@@ -91,7 +91,7 @@ def pitch(grey, t):
     row -= row.mean()
     ac = np.correlate(row, row, 'full')[len(row) - 1:]
     ac /= ac[0] or 1
-    lo = max(12, int(1.3 * letter_height(grey < t)))  # pictures and hatching repeat at much less than a line
+    lo = max(12, int(1.6 * letter_height(grey < t)))  # a line and its leading are at least 1.6 letters high; pictures and hatching repeat closer
     if len(ac) < 3 * lo:
         return None
     i = lo + int(np.argmax(ac[lo:len(ac) // 2]))
@@ -125,10 +125,9 @@ def find_lines(grey, t, med=None):
         LAST['t'] = float(t)
         return m
     p = pitch(grey, t)
-    # use the pitch only where the page's measure looks like two lines run together; pictures repeat at other steps
-    # shortcut: pages where three or more lines run together keep the page's measure
+    # use the pitch where the page's measure looks like two to four lines run together; pictures repeat far closer
     LAST.setdefault('pitch', []).append(p); LAST.setdefault('med', []).append(med)
-    if p and med and 1.6 <= med / p <= 2.6:
+    if p and med and 1.6 <= med / p <= 4.5:
         med = p
     return _find_lines(grey, t, med)
 

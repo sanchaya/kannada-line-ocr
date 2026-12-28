@@ -65,7 +65,22 @@ def read_with_conf(model, x, chars, letters=None):
     best = p.max(-1)
     keep = best.indices != 0
     CONF.append(float(best.values[keep].mean()) if keep.any() else 0.0)
-    return decode(out, chars)[0] if letters is None else lm.beam(p.numpy(), chars, letters)
+    text = decode(out, chars)[0] if letters is None else lm.beam(p.numpy(), chars, letters)
+    READ.append(text)
+    return text
+
+
+READ = []  # the text of each line read, beside CONF
+
+
+def conf_of(lines):
+    """The confidence of each of read_page's lines: it drops a page number line first or last, so match by text."""
+    out, j = [], 0
+    for line in lines:
+        while j < len(READ) and READ[j] != line:
+            j += 1
+        out.append(CONF[j] if j < len(READ) else 0.0); j += 1
+    return out
 
 
 def tesseract(img_path):
@@ -133,12 +148,12 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
         # breaks its skew search, so very wide scans are read at half size or less. Revisit with real 600 dpi tests.
         k = -(-img.width // 3500) if img.width > 4500 else 1
         grey = np.array(img if k == 1 else img.resize((img.width // k, img.height // k), Image.LANCZOS))
-        CONF.clear()
+        CONF.clear(); READ.clear()
         t0 = time.time()
         with torch.no_grad():
             boxes, lines, deg = read_page.read_page(grey, model, chars, dev, letters, True)
         t_ours = time.time() - t0
-        conf = list(CONF)
+        conf = conf_of(lines)
         jpg = os.path.join(out, f'{ident}_{leaf:04d}.jpg')
         small = img if img.width <= 2000 else img.resize((2000, round(img.height * 2000 / img.width)))
         small.save(jpg, quality=80)
