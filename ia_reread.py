@@ -75,9 +75,9 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
     meta = json.loads(fetch(f'https://archive.org/metadata/{ident}'))
     files = [f['name'] for f in meta.get('files', [])]
     md = meta.get('metadata', {})
-    zipname = next((f for f in files if f.endswith('_jp2.zip')), None)
+    zipname = next((f for f in files if f.endswith(('_jp2.zip', '_jp2.tar'))), None)
     if not zipname:
-        return {'identifier': ident, 'skipped': 'no JP2 page images'}
+        return {'identifier': ident, 'skipped': 'no JP2 zip or tar; files: ' + ', '.join(f for f in files if 'jp2' in f.lower() or f.lower().endswith(('.pdf', '.tif', '.zip', '.tar')))[:300]}
     q = lambda s: urllib.parse.quote(s, safe='/')
     listing = fetch(f'https://archive.org/download/{ident}/{q(zipname)}/').decode('utf-8', 'replace')
     # members are linked as ..._jp2.zip/NAME_jp2%2FNAME_0001.jp2 (and again by a viewer link); keep each once
@@ -97,7 +97,10 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
     for leaf in leaves:
         raw = fetch(f'https://archive.org/download/{ident}/{q(zipname)}/{q(members[leaf])}')
         img = Image.open(io.BytesIO(raw)).convert('L')
-        grey = np.array(img)
+        # shortcut: the line finder is tuned to ~300 dpi pages (MILE pages are ~1,300 px wide); a 6,600 px scan
+        # breaks its skew search, so very wide scans are read at half size or less. Revisit with real 600 dpi tests.
+        k = -(-img.width // 3500) if img.width > 4500 else 1
+        grey = np.array(img if k == 1 else img.resize((img.width // k, img.height // k), Image.LANCZOS))
         CONF.clear()
         t0 = time.time()
         with torch.no_grad():
@@ -111,7 +114,7 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
             img.save(tf.name)
             t0 = time.time(); tess = tesseract(tf.name); t_tess = time.time() - t0
         page = {'leaf': leaf, 'size': [img.width, img.height], 'jpg_scale': small.width / img.width, 'skew': deg,
-                'ours': lines, 'boxes': [list(map(int, b)) for b in boxes], 'conf': [round(c, 4) for c in conf[:len(lines)]],
+                'ours': lines, 'boxes': [[int(v * k) for v in b] for b in boxes], 'conf': [round(c, 4) for c in conf[:len(lines)]],
                 'tesseract': tess, 'seconds': {'ours': round(t_ours, 2), 'tesseract': round(t_tess, 2)}}
         if old is not None and len(old) == total:
             page['old'] = old[leaf]

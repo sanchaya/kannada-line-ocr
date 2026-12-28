@@ -64,16 +64,15 @@ def showable(r):
 
 
 def pick(books, n):
-    """n books with page images, open or old, spread across the years, about half with the Archive's hOCR."""
+    """n books with page images, open or old, spread across the years."""
     rows = [r for r in csv.DictReader(open(books, encoding='utf-8')) if r['jp2'] == 'yes' and showable(r) and r['year'] and int(r['pages'] or 0) >= 20]
     rows.sort(key=lambda r: int(r['year']))
     if len(rows) <= n:
         return [r['identifier'] for r in rows]
     picked = []
-    for i in range(n):  # one book from each of n equal slices of the year order, alternating with/without hOCR when possible
+    for i in range(n):  # the middle book of each of n equal slices of the year order
         part = rows[i * len(rows) // n:(i + 1) * len(rows) // n]
-        want = 'yes' if i % 2 == 0 else 'no'
-        picked.append(next((r for r in part if r['hocr'] == want), part[len(part) // 2])['identifier'])
+        picked.append(part[len(part) // 2]['identifier'])
     return picked
 
 
