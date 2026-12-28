@@ -12,7 +12,9 @@ for training.
 
 | reader | CER | with the letter model | scored |
 |---|---|---|---|
-| **This model, round 4 (real scanned lines mixed in)** | **2.29%** | 2.49% | Dec 28, 2026 |
+| **This model, rounds 4 and 5 averaged** | **2.11%** | 2.34% | Dec 28, 2026 |
+| This model, round 4 (real scanned lines mixed in) | 2.29% | 2.49% | Dec 28, 2026 |
+| This model, round 5 alone (letter-spaced words added) | 2.49% | 2.54% | Dec 28, 2026 |
 | This model, transformer | 2.87% | 2.80% | Dec 28, 2026 |
 | This model, rounds 2 and 3 averaged | 3.61% | 3.08% | Dec 28, 2026 |
 | This model, round 3 alone | 4.34% | 4.02% | Dec 28, 2026 |
@@ -66,9 +68,10 @@ Each run on GitHub Actions trains for up to 320 minutes on a free computer and c
 | round 2 | LSTM | Dec 27, 2026 | 13,964 | 446,848 | 4.27% |
 | round 3 (9 more open fonts, resumed round 2) | LSTM | Dec 28, 2026 | 25,540 | 817,280 | 4.34% |
 | rounds 2 and 3 averaged (`merge.py`) | LSTM | Dec 28, 2026 | | | 3.61% |
-| round 4 (real scanned lines mixed in, starts from the average), now on the test page | LSTM | Dec 28, 2026 | 38,292 | 1,225,344 | **2.29%** |
+| round 4 (real scanned lines mixed in, starts from the average) | LSTM | Dec 28, 2026 | 38,292 | 1,225,344 | **2.29%** |
 | transformer, first short run | transformer | Dec 28, 2026 | 1,745 | 55,840 | 9.18% |
 | transformer, full run | transformer | Dec 28, 2026 | 12,490 | 399,680 | 2.87% |
-| round 5 (letter-spaced words added, resumes round 4) | LSTM | training, ends about 9:30 PM IST Dec 28 | | | |
+| round 5 (letter-spaced words added, resumes round 4) | LSTM | Dec 28, 2026 | 45,343 | 1,450,976 | 2.49% |
+| rounds 4 and 5 averaged, now on the test page | LSTM | Dec 28, 2026 | 45,343 | 1,450,976 | **2.11%** |
 
 The live runs are on the repo's [Actions page](https://github.com/sanchaya/kannada-line-ocr/actions).

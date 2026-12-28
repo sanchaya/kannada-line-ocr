@@ -14,7 +14,7 @@ on:
         options: [lstm, transformer]
         default: lstm
       start:
-        description: Start from this checkpoint file in the repo (e.g. seeds/lstm-r2r3.pt) instead of the release's last one
+        description: Start from this checkpoint file in the repo (e.g. seeds/lstm-r4r5.pt) instead of the release's last one
         default: ''
       fresh:
         description: Start a new model instead of resuming the last one

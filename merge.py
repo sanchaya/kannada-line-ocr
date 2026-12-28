@@ -38,7 +38,9 @@ def main():
             fresh = CRNN(len(first['chars']), arch=first.get('arch', 'lstm')).state_dict()
             c = dict(c, model=fit_chars(c['model'], c['chars'], first['chars'], fresh), chars=first['chars'])
             print(f'{p}: output rows matched to {a.ckpts[0]} by character')
-        if 'base' in c and 'base' in first and c['base'] != first['base']:
+        # the same base, or one is the very checkpoint the other started from (a run's start and end)
+        related = c.get('base') == first.get('base') or c.get('step') == first.get('base') or c.get('base') == first.get('step')
+        if 'base' in c and 'base' in first and not related:
             print(f"skip {p}: it grew from step {c['base']}, {a.ckpts[0]} from step {first['base']}"); continue
         keep.append(c); names.append(p)
 
