@@ -14,6 +14,9 @@ from rapidfuzz.distance import Levenshtein
 import lm, lexicon, read_page, synth
 from train import load, device, decode
 from ia_books import fetch
+import layout
+
+layout.use()  # columns and tightly set lines (layout.py)
 
 
 class Hocr(html.parser.HTMLParser):

@@ -1,0 +1,118 @@
+name: Read all SOK Kannada books
+# Reads every page of Servants Of Knowledge's Kannada books on the Internet Archive with our model, ~3,000 pages a job.
+# The first run lists the books, splits them into batches and pins the model (release ia-full: plan.json, model.pt).
+# Each batch's text goes to release ia-full-results-K as batch-NNNN.zip; a run skips batches already there and starts
+# the next run itself, so the whole job resumes after any stop. Nothing is sent to the Archive.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First batch number to look at
+        default: '0'
+      count:
+        description: Batches to look at in this run (at most 256)
+        default: '200'
+      parallel:
+        description: Jobs at once (keep it under 20 so training runs still get a runner)
+        default: '12'
+      ckpt:
+        description: Model for a new plan only, a repo path or release:NAME (that release's last.pt)
+        default: release:model
+      chain:
+        description: Start the next run when this one ends
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ia-full
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      batches: ${{ steps.pick.outputs.batches }}
+      next: ${{ steps.pick.outputs.next }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Plan and model (made once)
+        env:
+          CKPT: ${{ inputs.ckpt }}
+        run: |
+          mkdir -p plan
+          if gh release download ia-full --pattern plan.json --dir plan 2>/dev/null; then echo "Using the existing plan."; exit 0; fi
+          mkdir -p out/ia
+          python3 ia_books.py list out/ia/books.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 ia_full.py plan out/ia/books.csv plan/plan.json | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$CKPT" == release:* ]]; then gh release download "${CKPT#release:}" --pattern last.pt --dir plan && mv plan/last.pt plan/model.pt; else cp "$CKPT" plan/model.pt; fi
+          gh release create ia-full --title "All SOK Kannada books: plan and model" --notes "Plan (batches of books) and the model used for every batch of the full read. Started from $CKPT." plan/plan.json plan/model.pt out/ia/books.csv
+      - name: Pick batches not yet read
+        id: pick
+        env:
+          START: ${{ inputs.start }}
+          COUNT: ${{ inputs.count }}
+        run: |
+          : > done.txt
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[].name' >> done.txt
+          done
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          n = len(json.load(open('plan/plan.json'))['batches'])
+          done = {l.strip() for l in open('done.txt')}
+          s, c = int(os.environ['START']), min(256, int(os.environ['COUNT']))
+          todo = [b for b in range(s, min(n, s + c)) if f'batch-{b:04d}.zip' not in done]
+          print('batches=' + json.dumps(todo))
+          print('next=' + (str(s + c) if s + c < n else ''))
+          print(f'{len(done)} batch files already read; this run reads {len(todo)} of batches {s}-{min(n, s + c) - 1} (of {n})', file=open(os.environ['GITHUB_STEP_SUMMARY'], 'a'))
+          EOF
+  read:
+    needs: plan
+    if: needs.plan.outputs.batches != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix:
+        batch: ${{ fromJSON(needs.plan.outputs.batches) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python packages
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          bash setup.sh
+      - name: Read batch ${{ matrix.batch }}
+        env:
+          B: ${{ matrix.batch }}
+        run: |
+          gh release download ia-full --pattern plan.json --pattern model.pt --dir plan
+          set +e
+          OMP_NUM_THREADS=4 .venv/bin/python ia_full.py run plan/plan.json "$B" --ckpt plan/model.pt --out out/full --stop-after 18000
+          code=$?
+          set -e
+          [ $code = 0 ] || [ $code = 3 ] || exit $code
+          name=$(printf 'batch-%04d' "$B"); [ $code = 0 ] || name="$name-part"
+          (cd out/full && zip -qr "../../$name.zip" .)
+          tag="ia-full-results-$((B / 500))"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "All SOK Kannada books: text, batches $((B / 500 * 500))-$((B / 500 * 500 + 499))" --notes "Our model's text for every page; one zip per batch of plan.json in release ia-full. Each book: ID.txt (pages split by a form feed) and ID.json (line boxes, text, confidence)." || true
+          gh release upload "$tag" "$name.zip" --clobber
+  next:
+    needs: [plan, read]
+    if: always() && inputs.chain && needs.plan.outputs.next != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the next run
+        env:
+          NEXT: ${{ needs.plan.outputs.next }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ia-full.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f "inputs[start]=$NEXT" -f "inputs[count]=${{ inputs.count }}" -f "inputs[parallel]=${{ inputs.parallel }}" -f "inputs[ckpt]=${{ inputs.ckpt }}" -f "inputs[chain]=true"
