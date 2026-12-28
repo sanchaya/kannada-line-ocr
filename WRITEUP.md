@@ -153,6 +153,12 @@ model (3.5 MB, 0.9 MB compressed) and has a switch to compare. Reading whole pag
 round 2 gets 4.6% of characters wrong on the 14 fully transcribed pages, against Tesseract's 5.6% on the same pages.
 In the browser on one CPU thread it reads a 30-line page in about 3 to 4 seconds, close to Tesseract.js.
 
+**A smaller download for phones.** `quantize.py` stores each weight as an 8-bit number with one scale per output
+channel, and a standard ONNX DequantizeLinear node turns them back into floats when the model loads. The file goes
+from 8.9 MB to 2.3 MB and scores the same on the 477 test lines (4.26% greedy, 3.49% with the letter model, against
+4.27% and 3.50%). It saves download, not reading time; the test page uses it unless the address has `?full`.
+Training a smaller network from this one (distillation) would also make it faster; that is not tried yet.
+
 Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
 
 - Karnata revival: Karnata F Kittel, Karnata Bandipur, Karnata GTN (regular and bold), Karnata German Mission Press,

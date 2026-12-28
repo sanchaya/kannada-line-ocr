@@ -130,7 +130,8 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `evaluate.py` | character error rate of a checkpoint and of Tesseract on the test lines |
 | `lm.py` | the Kannada letter model and the beam search that reads with it (`python lm.py build data/corpus/texts data/lm.json`) |
 | `holdout.py` | removes paragraphs that share text with the test pages from the training text |
-| `export_onnx.py` | writes `docs/model/model.onnx` and `model.json` (characters, step, score) for the test page |
+| `export_onnx.py` | writes `docs/model/model.onnx`, its 8-bit copy `model-int8.onnx`, and `model.json` (characters, step, score) for the test page |
+| `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
 | `docs/` | the browser test page and the How it works page |
 | `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |

@@ -1,6 +1,6 @@
 """Export a checkpoint to ONNX for the browser test page.
 
-python export_onnx.py ckpt/last.pt [score.json] -> docs/model/model.onnx + model.json (+ lm.json from data/)
+python export_onnx.py ckpt/last.pt [score.json] -> docs/model/model.onnx, model-int8.onnx, model.json (+ lm.json from data/)
 """
 import json, os, sys, datetime
 import numpy as np
@@ -24,6 +24,8 @@ if os.path.exists(score):
     meta.update(cer=s.get('model', {}).get('cer'), cer_letter_model=s.get('model', {}).get('cer_letter_model'), tesseract_cer=s.get('tesseract', {}).get('cer'),
                 pages=s.get('pages'), lines=s.get('lines'))
 json.dump(meta, open(os.path.join(out, 'model.json'), 'w'), ensure_ascii=False)
+from quantize import quantize
+quantize(os.path.join(out, 'model.onnx'), os.path.join(out, 'model-int8.onnx'))  # the copy the test page downloads
 lm = os.path.join(os.path.dirname(out), '..', 'data', 'lm.json')
 if os.path.exists(lm):  # the letter model the test page reads with
     import shutil; shutil.copy(lm, os.path.join(out, 'lm.json'))

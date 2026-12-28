@@ -8,7 +8,9 @@ const $ = id => document.getElementById(id);
 
 async function loadModel() {
   meta = await (await fetch(`${MODEL_DIR}/model.json`)).json();
-  session = await ort.InferenceSession.create(`${MODEL_DIR}/model.onnx`, { executionProviders: ['wasm'] });
+  const opts = { executionProviders: ['wasm'] };  // the 8-bit copy is a quarter of the download and reads the same
+  session = params.has('full') ? null : await ort.InferenceSession.create(`${MODEL_DIR}/model-int8.onnx`, opts).catch(() => null);
+  session = session || await ort.InferenceSession.create(`${MODEL_DIR}/model.onnx`, opts);
   const fmt = n => n == null ? '?' : Number(n).toLocaleString('en-IN');
   $('model').innerHTML =
     `<div>Model: <b>${meta.name || 'step ' + fmt(meta.step)}</b>, trained on ${fmt(meta.lines_seen)} synthetic lines ` +
