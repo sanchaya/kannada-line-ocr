@@ -15,6 +15,8 @@ Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it wor
 
 Kannada corpus: the text of every SOK book from the full read, cleaned, counted and searchable at [corpus.html](https://sanchaya.github.io/kannada-line-ocr/corpus.html); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
 
+Typeface and date finder: guesses a page's printing era (five eras from before 1901 to 2006 on) and a year from the look of its letters; 75% of held-out SOK books get the right era, 97% within one era. Guide at [typeface.html](https://sanchaya.github.io/kannada-line-ocr/typeface.html), in [docs/TYPEFACE.md](docs/TYPEFACE.md) (`typeface.py`, workflow `typeface.yml`, release `typeface`).
+
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |
 |---|---|---|---|
