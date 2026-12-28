@@ -15,7 +15,7 @@ on:
         description: Pages to read from each book
         default: '8'
       ckpt:
-        description: Model checkpoint in the repo
+        description: Model checkpoint in the repo, or release:NAME for that release's last.pt
         default: seeds/lstm-r2r3.pt
 permissions:
   contents: write
@@ -51,7 +51,9 @@ jobs:
           if [ -n "$IDS" ]; then echo "$IDS" | tr ' ' '\n' > out/ia/ids.txt; else python3 ia_books.py pick out/ia/books.csv "$BOOKS" > out/ia/ids.txt; fi
           echo "Books picked: $(tr '\n' ' ' < out/ia/ids.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Read them
-        run: OMP_NUM_THREADS=4 .venv/bin/python ia_reread.py --ckpt "$CKPT" --pages "$PAGES" --out out/ia $(cat out/ia/ids.txt)
+        run: |
+          if [[ "$CKPT" == release:* ]]; then gh release download "${CKPT#release:}" --pattern last.pt --dir ckpt && CKPT=ckpt/last.pt; fi
+          OMP_NUM_THREADS=4 .venv/bin/python ia_reread.py --ckpt "$CKPT" --pages "$PAGES" --out out/ia $(cat out/ia/ids.txt)
       - name: Publish
         if: always() && hashFiles('out/ia/books.csv') != ''
         run: |
