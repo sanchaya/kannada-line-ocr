@@ -9,4 +9,4 @@ models.json in release ia-full logs each swap (made with ia-full-model.yml), and
 
 At the end of the plan the chain goes back to batch 0 (up to 3 times) for batches that failed or stopped early, and re-reads the round-4 batches listed in ia_full_redo.json with model.pt, replacing their zips. A listed batch whose zip is newer than ia_full_redo.json's "after" time has been re-read.
 
-From commit after 9c41756, each batch zip also holds spot.csv and spot-pages.jsonl: each page's script and language from langid.py (docs/SPOTTING.md). Batches read before that have none; run ia_spot.py on their folder to add them. Sanskrit, Tulu and Konkani tags are leads to check, not facts.
+From commit e3291bc (runs started after Dec 28, about 5 PM UTC), each batch zip also holds spot.csv and spot-pages.jsonl: each page's script and language from langid.py (docs/SPOTTING.md). Batches read before that have none; run ia_spot.py on their folder to add them. Sanskrit, Tulu and Konkani tags are leads to check, not facts.
