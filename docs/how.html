@@ -67,6 +67,10 @@
     </div>
     <p class="sub">Working in Unicode code points means vowel signs, viramas and subscript consonants come out in the right order with no extra rules.
     Confidence is the probability the model gave each character it chose, averaged over the line.</p>
+    <p><b>A transformer in place of the LSTM.</b> Swapping the two LSTM layers for three small transformer layers keeps the size
+    (2.19 against 2.22 million numbers) and learns much faster: after 45 minutes of training from nothing on the same computer,
+    it gets 10.4% of characters wrong against the LSTM's 14.9% (7.8% against 13.3% with the letter model).
+    Both now train side by side on GitHub Actions; the test page will switch when the transformer passes the LSTM's best.</p>
   </section>
 
   <section class="card twocol">

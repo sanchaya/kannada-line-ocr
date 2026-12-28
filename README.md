@@ -4,6 +4,8 @@ A small CRNN + CTC model (about 2.2 million parameters) that reads one line of p
 It learns from synthetic lines: Kannada text drawn in Karnata and modern Kannada fonts, then roughened
 to look like old print (ink spread, blur, uneven paper, noise, skew, JPEG). It trains on a Mac's GPU,
 on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract on the same test lines.
+`train.py --arch transformer` swaps the LSTM for a small transformer of the same size, which learned much faster
+in a 45-minute test (10.4% against 14.9% of characters wrong); both now train side by side.
 
 Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
 
@@ -88,7 +90,8 @@ On a CPU, keep `WORKERS=1` (the default there) so the cores train rather than dr
 The workflow `.github/workflows/train.yml` runs one round when started from the Actions tab
 (**Train Kannada line OCR**, **Run workflow**). It:
 1. installs Tesseract and CPU-only PyTorch, and runs `setup.sh`;
-2. downloads `last.pt` from the release named `model`, if there is one (tick **fresh** to start a new model);
+2. downloads `last.pt` from the release named `model` (or `model-transformer` when the `arch` input is `transformer`;
+   the two can train at the same time), if there is one (tick **fresh** to start a new model);
 3. trains for the chosen minutes (default 320; a job may run at most 6 hours), then scores;
 4. uploads `last.pt`, `score.json` and `history.csv` to the `model` release, and writes the score in the run summary
    and the release notes.

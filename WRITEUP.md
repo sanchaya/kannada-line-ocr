@@ -193,6 +193,23 @@ from 8.9 MB to 2.3 MB and scores the same on the 477 test lines (4.26% greedy, 3
 4.27% and 3.50%). It saves download, not reading time; the test page uses it unless the address has `?full`.
 Training a smaller network from this one (distillation) would also make it faster; that is not tried yet.
 
+**A small transformer instead of the LSTM.** `train.py --arch transformer` swaps the two LSTM layers for three
+transformer encoder layers (width 256, 4 attention heads, a 7-wide convolution for position), with the same
+convolution layers in front, almost the same size (2.19 million parameters against 2.22 million) and the same output.
+Both were trained from nothing for 45 minutes on the same CPU, with the same fonts, text and seed, and scored on the
+477 test lines:
+
+| | steps in 45 minutes | greedy | with the letter model |
+|---|---|---|---|
+| LSTM | 1,465 | 14.9% | 13.3% |
+| transformer | 1,174 | **10.4%** | **7.8%** |
+
+The transformer takes about a quarter longer per step and still learns much faster, so it is now trained beside the
+LSTM: the workflow's `arch` input picks which, and each keeps its own release (`model` and `model-transformer`), so
+both can train at once. The test page will switch once the transformer scores better than the LSTM's own best.
+It exports to ONNX with the newer exporter (the older one fixes attention to one line width), quantizes to 2.5 MB, and
+reads a line in about the same time in ONNX Runtime and in the browser.
+
 Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
 
 - Karnata revival: Karnata F Kittel, Karnata Bandipur, Karnata GTN (regular and bold), Karnata German Mission Press,

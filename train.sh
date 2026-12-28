@@ -13,8 +13,8 @@ else
   BATCH=${BATCH:-32}; WORKERS=${WORKERS:-1}
 fi
 CKPT=${CKPT:-ckpt/last.pt}
-# MINUTES 0 only scores; SEED and BRANCH are set by mac_train.sh
+# MINUTES 0 only scores; SEED and BRANCH are set by mac_train.sh; ARCH (lstm or transformer) applies to a new checkpoint only
 # Lines corrected on the test page (corrections.py writes real/lines.tsv) are mixed in when present
 REAL=$([ -s real/lines.tsv ] && echo real || true)
-[ "$MIN" = 0 ] || .venv/bin/python train.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MIN" --ckpt "$CKPT" --batch "$BATCH" --workers "$WORKERS" ${SEED:+--seed "$SEED"} ${BRANCH:+--branch} ${REAL:+--real "$REAL"}
+[ "$MIN" = 0 ] || .venv/bin/python train.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MIN" --ckpt "$CKPT" --batch "$BATCH" --workers "$WORKERS" ${SEED:+--seed "$SEED"} ${BRANCH:+--branch} ${REAL:+--real "$REAL"} ${ARCH:+--arch "$ARCH"}
 FONTS="$FONTS" CKPT="$CKPT" ./score.sh

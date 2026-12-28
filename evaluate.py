@@ -76,7 +76,7 @@ def main():
         dev = device()
         model, ck = load(a.ckpt, dev)
         hyps = read_all(model, ck['chars'], lines, dev)
-        res['model'] = {'cer': cer(hyps), 'step': ck['step'], 'lines_seen': ck['seen'], 'fonts': ck['fonts']}
+        res['model'] = {'cer': cer(hyps), 'step': ck['step'], 'lines_seen': ck['seen'], 'fonts': ck['fonts'], 'arch': ck.get('arch', 'lstm')}
         letters = lm.default()
         if letters:  # the same network, read with the letter model (beam search)
             res['model']['cer_letter_model'] = cer(read_all(model, ck['chars'], lines, dev, letters))

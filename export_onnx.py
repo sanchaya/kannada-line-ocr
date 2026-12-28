@@ -14,8 +14,15 @@ os.makedirs(out, exist_ok=True)
 
 model, ck = load(ckpt, 'cpu')
 x = torch.rand(1, 1, 40, 320)
-torch.onnx.export(model, x, os.path.join(out, 'model.onnx'), input_names=['image'], output_names=['logits'],
-                  dynamic_axes={'image': {3: 'width'}, 'logits': {1: 'steps'}}, opset_version=17, dynamo=False)
+if ck.get('arch') == 'transformer':  # the old exporter fixes attention to one line width
+    torch.onnx.export(model, (x,), os.path.join(out, 'model.onnx'), input_names=['image'], output_names=['logits'],
+                      dynamic_shapes={'x': {3: torch.export.Dim('width', min=40, max=8000)}}, opset_version=18, dynamo=True)
+    import onnx  # the new exporter puts weights in a side file; the browser wants one file
+    f = os.path.join(out, 'model.onnx'); onnx.save(onnx.load(f), f)
+    if os.path.exists(f + '.data'): os.remove(f + '.data')
+else:
+    torch.onnx.export(model, x, os.path.join(out, 'model.onnx'), input_names=['image'], output_names=['logits'],
+                      dynamic_axes={'image': {3: 'width'}, 'logits': {1: 'steps'}}, opset_version=17, dynamo=False)
 
 meta = {'chars': ck['chars'], 'step': ck.get('step'), 'lines_seen': ck.get('seen'), 'fonts': ck.get('fonts'),
         'exported': str(datetime.date.today())}

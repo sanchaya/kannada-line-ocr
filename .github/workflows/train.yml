@@ -8,6 +8,11 @@ on:
       fonts:
         description: Font folders, comma-separated; FOLDER:WEIGHT sets a folder's share (default its number of fonts)
         default: fonts/karnata,fonts/modern,fonts/open,fonts/dynasty:1,fonts/extra/nudi:4,fonts/extra/praja:3,fonts/extra/kuvempu-praja:1
+      arch:
+        description: Which model to train; each keeps its own release (model, model-transformer), so both can run at once
+        type: choice
+        options: [lstm, transformer]
+        default: lstm
       fresh:
         description: Start a new model instead of resuming the last one
         type: boolean
@@ -15,7 +20,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: train
+  group: train-${{ inputs.arch || 'lstm' }}
   cancel-in-progress: false
 jobs:
   train:
@@ -26,6 +31,8 @@ jobs:
       MINUTES: ${{ inputs.minutes }}
       FONTS: ${{ inputs.fonts }}
       FRESH: ${{ inputs.fresh }}
+      ARCH: ${{ inputs.arch || 'lstm' }}
+      RELEASE: ${{ (inputs.arch == 'transformer') && 'model-transformer' || 'model' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,9 +48,9 @@ jobs:
       - name: Fetch the last checkpoint
         run: |
           mkdir -p ckpt
-          if [ "$FRESH" != true ]; then gh release download model --pattern last.pt --pattern history.csv --dir ckpt || echo "No earlier checkpoint: starting a new model."; fi
+          if [ "$FRESH" != true ]; then gh release download "$RELEASE" --pattern last.pt --pattern history.csv --dir ckpt || echo "No earlier checkpoint: starting a new model."; fi
       - name: Merge in the Mac's checkpoint
-        if: env.FRESH != 'true'
+        if: env.FRESH != 'true' && env.ARCH == 'lstm'  # mac_train.sh trains the LSTM
         run: |
           # mac_train.sh uploads mac.pt to the release "mac"; merge.py averages it with ours if both grew from the same model
           if [ -f ckpt/last.pt ] && gh release download mac --pattern mac.pt --dir mac 2>/dev/null; then
@@ -65,7 +72,8 @@ jobs:
           if not os.path.exists(h):
               open(h, 'w').write('date,run,step,lines_seen,model_cer,tesseract_cer,fonts\n')
           open(h, 'a').write(row)
-          notes = (f"Character error rate on {s['lines']} lines of {s['pages']} MILE-IISc test pages (lower is better)\n\n"
+          notes = (f"Model: {m.get('arch', 'lstm')}\n\n"
+                   f"Character error rate on {s['lines']} lines of {s['pages']} MILE-IISc test pages (lower is better)\n\n"
                    f"| model | model read with the letter model | Tesseract best kan |\n|---|---|---|\n| {m.get('cer')}% | {m.get('cer_letter_model')}% | {t.get('cer')}% |\n\n"
                    f"Step {m.get('step')}, {m.get('lines_seen')} synthetic lines seen, fonts {m.get('fonts')}.\n\n"
                    + "".join(f"Drawn lines per font folder (not scans): {k} {v}%\n\n" for k, v in s.get('groups', {}).items())
@@ -74,6 +82,6 @@ jobs:
           open('notes.md', 'w').write(notes)
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(notes)
           PY
-          gh release view model >/dev/null 2>&1 || gh release create model --title "Latest model" --notes "Rolling checkpoint"
-          gh release upload model ckpt/last.pt ckpt/history.csv score.json --clobber
-          gh release edit model --notes-file notes.md
+          gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --title "Latest $ARCH model" --notes "Rolling checkpoint"
+          gh release upload "$RELEASE" ckpt/last.pt ckpt/history.csv score.json --clobber
+          gh release edit "$RELEASE" --notes-file notes.md
