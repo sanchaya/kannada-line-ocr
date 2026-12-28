@@ -1,0 +1,56 @@
+name: Suggest catalogue details from title pages
+# Reads the title and imprint pages of every book the full read (ia-full.yml) has finished, compares what they say with
+# each item's current Internet Archive record, and lists suggested fixes for a person to review.
+# Results: release "catalogue" (meta.csv, found.jsonl.gz, suggestions.csv, score.json, sample.csv) and
+# docs/catalogue/review.json for the review page. Nothing is written to the Archive.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * *'  # once a day, while the full read is still adding books
+permissions:
+  contents: write
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Current Archive records
+        run: |
+          mkdir -p catalogue
+          python3 catalogue.py meta catalogue/meta.csv | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read title pages of books not read before
+        run: |
+          gh release view catalogue >/dev/null 2>&1 || gh release create catalogue --title "Catalogue suggestions from title pages" \
+            --notes "Title, author, publisher, place, year and edition read from each book's title and imprint pages, compared with its Internet Archive record. Suggestions only: nothing here has been written to the Archive."
+          gh release download catalogue --pattern found.jsonl.gz --dir catalogue 2>/dev/null && gunzip catalogue/found.jsonl.gz || : > catalogue/found.jsonl
+          # books read by an older version of the reader are read again
+          python3 -c "import json, catalogue as c; rows = [json.loads(l) for l in open('catalogue/found.jsonl')]; rows = [r for r in rows if r.get('v') == c.READ_V]; open('catalogue/found.jsonl', 'w').writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in rows); print('\n'.join(sorted({r['zip'] for r in rows})))" > done.txt
+          for tag in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .tag_name' | sort); do
+            for z in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -E '^batch-[0-9]+(-part)?\.zip$' | sort); do
+              grep -qx "$tag/$z" done.txt && continue
+              gh release download "$tag" --pattern "$z" --dir zips --clobber
+              python3 catalogue.py read "zips/$z" --name "$tag/$z" >> catalogue/found.jsonl
+              rm -f "zips/$z"
+            done
+          done
+      - name: Compare and list suggestions
+        run: |
+          python3 catalogue.py suggest catalogue/meta.csv catalogue/found.jsonl --out catalogue --review docs/catalogue/review.json | tee -a "$GITHUB_STEP_SUMMARY"
+          gzip -kf catalogue/found.jsonl
+          gh release upload catalogue catalogue/meta.csv catalogue/found.jsonl.gz catalogue/suggestions.csv catalogue/score.json catalogue/sample.csv --clobber
+      - name: Commit the review list for the site
+        run: |
+          git add docs/catalogue
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Catalogue review list from title pages"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
