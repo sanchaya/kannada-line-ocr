@@ -17,9 +17,14 @@ def letters_only(ink, x):
     return keep[lab]
 
 
+LAST = {}  # what the last page's layout found, for checking runs (ia_reread.py saves it with each page)
+
+
 def blocks(ink, x, box=None, depth=0):
     m = letters_only(ink, x)
-    return _blocks(m, x, box, depth)[0]
+    out = _blocks(m, x, box, depth)[0]
+    LAST.update(x=x, blocks=[[int(v) for v in b] for b in out], pitch=[], med=[])
+    return out
 
 
 def _blocks(ink, x, box=None, depth=0):
@@ -114,10 +119,15 @@ def despeckle(grey, t):
 def find_lines(grey, t, med=None):
     grey = despeckle(grey, t)
     if med == 'measure':
-        return _find_lines(grey, t, med)
+        m = _find_lines(grey, t, med)
+        LAST.clear()
+        LAST['measure'] = m if isinstance(m, (int, float)) else None
+        LAST['t'] = float(t)
+        return m
     p = pitch(grey, t)
     # use the pitch only where the page's measure looks like two lines run together; pictures repeat at other steps
     # shortcut: pages where three or more lines run together keep the page's measure
+    LAST.setdefault('pitch', []).append(p); LAST.setdefault('med', []).append(med)
     if p and med and 1.6 <= med / p <= 2.6:
         med = p
     return _find_lines(grey, t, med)

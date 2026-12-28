@@ -152,6 +152,7 @@ def book(ident, n_pages, model, chars, dev, letters, words, out):
                 'ours': lines, 'boxes': [[int(v * k) for v in b] for b in boxes], 'conf': [round(c, 4) for c in conf[:len(lines)]],
                 'tesseract': tess, 'tesseract_boxes': [list(b) for b in tboxes],
                 'ours_on_tesseract_lines': on_tess, 'conf_on_tesseract_lines': [round(c, 4) for c in conf_t],
+                'layout': json.loads(json.dumps(layout.LAST, default=lambda v: v.item() if hasattr(v, 'item') else str(v))),
                 'seconds': {'ours': round(t_ours, 2), 'tesseract': round(t_tess, 2), 'ours_on_tesseract_lines': round(t_on, 2)}}
         if old is not None and len(old) == total:
             page['old'] = old[leaf]
