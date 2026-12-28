@@ -33,6 +33,7 @@ a { color: var(--b); }
 ol.page { list-style: none; padding: 0; margin: 0; font-family: "Noto Sans Kannada", sans-serif; font-size: 1.05rem; line-height: 1.7; max-height: 70vh; overflow: auto; }
 ol.page li { display: flex; gap: .75rem; justify-content: space-between; border-bottom: 1px solid #f1eef5; }
 .conf { color: var(--muted); font: .8rem "Noto Sans", sans-serif; white-space: nowrap; padding-top: .3rem; }
+.unk { text-decoration: underline wavy #b3261e; text-decoration-skip-ink: none; text-underline-offset: .25em; }
 .conf.low { color: #b3261e; font-weight: 600; }
 #rate { margin-top: 1rem; }
 #rate textarea { width: 100%; margin-top: .5rem; font: 1rem "Noto Sans Kannada", sans-serif; border: 1px solid var(--line); border-radius: 6px; padding: .5rem; }

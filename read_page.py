@@ -4,14 +4,14 @@
 Same layout and line finder as the browser test page (docs/app.js): removes frames, rules and pictures, splits
 columns, finds the lines in each, and leaves out a page number on its own at the top or bottom.
 """
-import argparse, re
+import argparse, re, sys
 import numpy as np
 import cv2
 import torch
 from PIL import Image
 import synth
 from train import load, device
-import lm
+import lm, lexicon
 
 
 def skew_angle(grey, t):
@@ -193,7 +193,9 @@ def main():
     ap.add_argument('--boxes', action='store_true', help='print each line box before its text')
     ap.add_argument('--one-column', action='store_true', help="don't look for columns")
     ap.add_argument('--greedy', action='store_true', help="don't use the letter model (data/lm.json)")
+    ap.add_argument('--words', action='store_true', help='mark words not in the word lists (docs/words) as ⟨word⟩ and say what share were found')
     a = ap.parse_args()
+    words = lexicon.load() if a.words else None
     dev = device()
     model, ck = load(a.ckpt, dev)
     letters = lm.default()
@@ -202,8 +204,14 @@ def main():
         boxes, lines, deg = read_page(grey, model, ck['chars'], dev, None if a.greedy else letters, not a.one_column)
         if len(a.pages) > 1:
             print(f'== {path} ({len(lines)} lines)')
+        n = f = 0
         for box, text in zip(boxes, lines):
+            if words:
+                ws = lexicon.check(text, words); n += len(ws); f += sum(ok for _, ok in ws)
+                text = re.sub('[\u0C80-\u0CFF\u200C\u200D]+', lambda m: m.group(0) if lexicon.found(m.group(0), words) else f'⟨{m.group(0)}⟩', text)
             print(f'{box}\t{text}' if a.boxes else text)
+        if words and n:
+            print(f'# {path}: {100 * f / n:.0f}% of {n} words found in the word lists', file=sys.stderr)
 
 
 if __name__ == '__main__':

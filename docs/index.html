@@ -50,7 +50,7 @@
         <p class="sub" id="ours-meta"></p>
         <ol class="page" id="ours" lang="kn"></ol>
         <div class="fixbar"><button id="fixes">Download corrections</button> <label><input type="checkbox" id="fix-all"> with unchanged lines</label> <span id="fix-note" class="sub"></span></div>
-        <p class="sub">Tap a line to correct it. The download holds each line image with its right text, ready to train on (see <a href="https://github.com/sanchaya/kannada-line-ocr#train-on-your-own-corrected-lines">how</a>). It stays on your device until you share it.</p>
+        <p class="sub">Words underlined in red are in none of the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">word lists</a>: check them first. Tap a line to correct it. The download holds each line image with its right text, ready to train on (see <a href="https://github.com/sanchaya/kannada-line-ocr#train-on-your-own-corrected-lines">how</a>). It stays on your device until you share it.</p>
       </div>
       <div class="card">
         <div class="bar"><h2>Tesseract.js (<code>kan</code>)</h2><button id="copy-tess">Copy</button></div>
@@ -91,6 +91,7 @@
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script src="lex.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

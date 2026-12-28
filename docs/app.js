@@ -3,7 +3,7 @@ const H = 40, MAX_W = 1200;  // must match synth.HEIGHT and synth.to_input
 const params = new URLSearchParams(location.search);
 const MODEL_DIR = (params.get('model') || 'model').replace(/[^\w\-./]/g, '');
 ort.env.wasm.numThreads = 1;
-let session, meta, letters;
+let session, meta, letters, words;
 const $ = id => document.getElementById(id);
 
 async function loadModel() {
@@ -23,6 +23,35 @@ async function loadModel() {
     letters = new Letters(d);
     $('lm-opt').hidden = false;
   }).catch(() => {});
+  // word lists (docs/words/README.md) to underline words that may be misread
+  Promise.all(['ck', 'alar'].map(n => fetch(`words/${n}.txt`).then(r => r.ok ? r.text() : ''))).then(ts => {
+    const s = new Set(ts.join('\n').split('\n').filter(Boolean));
+    if (!s.size) return;
+    words = s;
+    if (ours && !ours.res.some(r => r.fixed != null)) showLines($('ours'), ours.res);
+    if (tess) showLines($('tess'), tess.lines);
+    if (ours) score();
+  }).catch(() => {});
+}
+
+// ---------- words not in the word lists (a port of lexicon.py) ----------
+const WORD = /([\u0C80-\u0CFF\u200C\u200D]+)/;
+function known(w) {
+  const c = Lex.clean(w);
+  return !c || /^[\u0CE6-\u0CEF]+$/.test(c) || words.has(Lex.norm(c)) || Lex.candidates(c).some(x => words.has(x));
+}
+function markWords(el, text) {  // the text, with words not in the lists underlined
+  el.textContent = '';
+  if (!words || !text) { el.textContent = text || '—'; return; }
+  text.split(WORD).forEach((p, i) => {
+    if (i % 2 && !known(p)) { const u = document.createElement('span'); u.className = 'unk'; u.title = 'Not in the word lists: check this word'; u.textContent = p; el.append(u); }
+    else el.append(p);
+  });
+}
+function wordShare(lines) {  // share of a reading's words found in the lists
+  let n = 0, f = 0;
+  for (const l of lines) for (const w of (l.fixed ?? l.text ?? '').split(WORD).filter((p, i) => i % 2)) { n++; f += known(w); }
+  return n ? Math.round(100 * f / n) : null;
 }
 
 // ---------- letter model and beam search (a port of lm.py) ----------
@@ -388,10 +417,11 @@ function showLines(el, lines) {
   el.innerHTML = '';
   lines.forEach((l, i) => {
     const li = document.createElement('li'), t = document.createElement('span'), c = document.createElement('span');
-    t.textContent = l.text || '—';
+    markWords(t, l.fixed ?? l.text);
     if (el.id === 'ours') {  // our lines can be corrected in place, and downloaded as training lines
       t.contentEditable = 'plaintext-only'; t.spellcheck = false; t.title = 'Tap to correct this line';
       t.addEventListener('input', () => { l.fixed = t.textContent.replace(/\s+/g, ' ').trim(); li.classList.toggle('fixed', l.fixed !== l.text); fixCount(); });
+      t.addEventListener('blur', () => { if (l.fixed != null) markWords(t, l.fixed); });
     }
     c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
     li.append(t, c); el.append(li);
@@ -510,9 +540,11 @@ function lev(a, b) {
 const cer = (hyp, ref) => 100 * lev(normText(hyp), ref) / Math.max(1, [...ref].length);
 function score() {
   const ref = normText($('truth').value), n = [...ref].length;
+  const share = r => { const v = r && words ? wordShare(r.res || r.lines) : null; return v == null ? '…' : v + '%'; };
   const row = (name, r, text) => `<tr><th>${name}</th><td>${r ? r.n : '…'}</td><td>${r ? r.time + ' s' : '…'}</td><td>${r ? r.conf + '%' : '…'}</td>` +
+    (words ? `<td>${share(r)}</td>` : '') +
     (ref ? `<td class="num">${r ? cer(text, ref).toFixed(1) + '%' : '…'}</td>` : '') + '</tr>';
-  $('score').innerHTML = `<table><tr><th></th><th>Lines</th><th>Time to read</th><th>Own confidence</th>${ref ? `<th>Characters wrong (of ${n})</th>` : ''}</tr>` +
+  $('score').innerHTML = `<table><tr><th></th><th>Lines</th><th>Time to read</th><th>Own confidence</th>${words ? '<th>Words in the word lists</th>' : ''}${ref ? `<th>Characters wrong (of ${n})</th>` : ''}</tr>` +
     row('Sanchaya model', ours, lastText) + row('Tesseract.js', tess, tessText) + '</table>' +
     (ref ? '' : '<p class="sub">Paste the correct text above to add the characters each engine got wrong.</p>');
 }

@@ -153,6 +153,28 @@ model (3.5 MB, 0.9 MB compressed) and has a switch to compare. Reading whole pag
 round 2 gets 4.6% of characters wrong on the 14 fully transcribed pages, against Tesseract's 5.6% on the same pages.
 In the browser on one CPU thread it reads a 30-line page in about 3 to 4 seconds, close to Tesseract.js.
 
+**Words to check.** Confidence says how sure the network is of each character; it cannot tell a sure misreading
+that makes a word that does not exist. So the test page and `read_page.py --words` look up each word in three lists:
+Kittel's dictionary headwords as published on classicalkannada.org (17,626), the words seen three or more times in the
+classical texts (with the test pages' paragraphs held out), and the 137,026 headwords of V. Krishna's Alar dictionary
+(ODbL). The lookup is classicalkannada.org's own (`lex.js`, ported to `lexicon.py`, the two agree on all 5,493 words
+checked): a word counts as found if it, or the word with up to five aksharas of ending taken off, is in a list, after
+writing a nasal before a stop as anusvara. On the 16 test pages:
+
+| | Kittel alone | All three lists |
+|---|---|---|
+| correct words found | 85% | 93% |
+| round 2's wrong words that are underlined | 35% | 27% |
+| round 2's right words that are underlined | 12% | 5% |
+| underlined words that are wrong | 34% | 49% |
+
+15% of all the words round 2 reads are wrong, so an underlined word is about three times as likely to be wrong. Lines
+the model is at least 90% sure of have 2.5% of characters wrong when every word is found (288 lines) and 4.3% when a
+word is underlined (171 lines); lines with two or more underlined words have 7.4%. Confidence and the word lists hardly
+agree on which lines are bad (correlation −0.10), so each finds errors the other misses. The training text gives only
+classical words and Kittel is from 1894; Alar adds modern Kannada. A list from modern prose would add more, but none
+with a clear open licence was found on GitHub (the lists there carry no licence).
+
 **A smaller download for phones.** `quantize.py` stores each weight as an 8-bit number with one scale per output
 channel, and a standard ONNX DequantizeLinear node turns them back into floats when the model loads. The file goes
 from 8.9 MB to 2.3 MB and scores the same on the 477 test lines (4.26% greedy, 3.49% with the letter model, against
@@ -199,7 +221,8 @@ display, pixel and handwriting styles that books are not printed in.
 - Its own confidence (around 96%) is not comparable with Tesseract's (80 to 90%); the two are computed differently.
   Compare error rates against correct text instead.
 - The sample page on the test page is drawn from a training font, so it flatters this model.
-- Greedy reading with no dictionary or language model: a word-level corrector could fix many of the remaining errors.
+- The word lists catch only about a quarter of the misread words, and underline about one right word in twenty,
+  mostly long compounds and English words written in Kannada.
 - A GitHub Actions job stops at 6 hours, so long training takes several manual runs.
 
 ## 9. What next
@@ -212,8 +235,8 @@ display, pixel and handwriting styles that books are not printed in.
    add a matching test set.
 3. **Better line finding:** columns, frames and page numbers are handled; tables and curved lines are not. A small
    line detector could be trained on drawn pages.
-4. **Words:** the letter model is in (3.50%). Next, flag words not in the classical-kannada lexicon beside the
-   confidence, and report word error rate too.
+4. **Words:** the letter model is in (3.50%), and words in no word list are underlined. Next: report word error
+   rates, and suggest the nearest listed word for an underlined one.
 5. **Bigger model if needed:** the plan written earlier recommends tuning PaddleOCR's 5 MB mobile Kannada recogniser on the
    same drawn lines plus SOK scans, about 40 to 60 GPU hours, if this small model stops improving.
 6. **Dynasty fonts:** a separate model for inscription-style text, once their licence is clear.

@@ -105,6 +105,10 @@
     <p>The letter model learns which Kannada letter tends to follow which four, from the same classical texts. The network's output is read
     by keeping the 12 likeliest readings of each line and preferring spellings that exist. Its two settings were picked on 8 of the pages;
     on the other 8 it cuts errors from 4.30% to 3.63%. The test page reads with it, and has a switch to turn it off.</p>
+    <p>Words in none of three word lists are underlined: Kittel's dictionary and the classical texts from classicalkannada.org,
+    and V. Krishna's Alar dictionary for modern Kannada. 93% of the test pages' words are in them. An underlined word is wrong about
+    half the time, against 15% for all words, and lines with an underlined word have more errors even when the model is sure of them
+    (4.3% of characters wrong, against 2.5%). Confidence and the word lists point to different lines, so both are shown.</p>
   </section>
 
   <section class="card">
@@ -137,7 +141,7 @@
         <li>It has never seen a real scan: no bleed-through, torn edges, curved pages or faded ink.</li>
         <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
         <li>Tables are read row by row, and curved lines are not straightened.</li>
-        <li>No word list yet: the letter model knows spelling patterns, not words.</li>
+        <li>The word lists catch about a quarter of the misread words, and underline about one right word in twenty, mostly long compounds.</li>
         <li>Its confidence and Tesseract's are worked out differently, so compare error rates instead.</li>
       </ul>
     </div>
@@ -149,7 +153,7 @@
       <li><b>Real scans:</b> fine-tune on checked line crops from Servants Of Knowledge's scans. Lines corrected on the test page can already be downloaded and trained on.</li>
       <li><b>Old print:</b> score on 19th-century mission-press pages, the case the Karnata revival fonts are for.</li>
       <li><b>Better line finding:</b> two columns, tables and headings.</li>
-      <li><b>Words:</b> flag words not in the classical-kannada lexicon beside the confidence, and word error rates too.</li>
+      <li><b>Words:</b> word error rates, and the nearest listed word for an underlined one.</li>
       <li><b>A bigger model if this one stops improving:</b> PaddleOCR's 5 MB Kannada recogniser tuned on the same lines, about 40 to 60 GPU hours.</li>
     </ol>
     <p>The full write-up, with every number and decision: <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">WRITEUP.md</a>.

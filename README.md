@@ -102,7 +102,19 @@ It straightens the scan (up to 5°), removes frames, rules and pictures, splits 
 finds the lines by their row profile, reads each line with the model, and leaves out a page number that stands on
 its own at the top or bottom. Add `--boxes` to print each line's position, `--ckpt` to choose a checkpoint (default
 `ckpt/last.pt`), and `--one-column` if a page of verse with a wide gap between half-lines is read in the wrong order.
-Tables are still read row by row as text.
+Tables are still read row by row as text. Add `--words` to mark words found in none of the word lists in
+`docs/words` as ⟨word⟩, and to print the share of words found for each page.
+
+## Words to check
+The test page underlines words that are in none of the word lists, beside each line's confidence, and gives the share
+of words found for both engines. The lists (`docs/words`, with their licences) are Kittel's dictionary headwords
+and the words seen three or more times in the classical Kannada texts, from classicalkannada.org (34,647 words,
+CC BY-SA 4.0), and the headwords of V. Krishna's Alar dictionary (137,026 words, ODbL). A word counts as found if it,
+or the word with up to five aksharas of ending taken off, is in a list, using classicalkannada.org's own lookup
+(`lex.js`, ported to `lexicon.py`). On the 16 test pages, 93% of the correct words are found. Of the words round 2
+reads (with the letter model), 15% are wrong; of the words it underlines, 49% are wrong, and it underlines 27% of the
+wrong ones. Lines the model is at least 90% sure of have 2.5% of characters wrong when every word is found and 4.3%
+when a word is underlined, so the two signals point to different lines.
 
 ## Train on your own corrected lines
 On the test page, read a scan, tap any line of our reading that is wrong and correct it, then press **Download
@@ -145,6 +157,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `lm.py` | the Kannada letter model and the beam search that reads with it (`python lm.py build data/corpus/texts data/lm.json`) |
 | `holdout.py` | removes paragraphs that share text with the test pages from the training text |
 | `export_onnx.py` | writes `docs/model/model.onnx`, its 8-bit copy `model-int8.onnx`, and `model.json` (characters, step, score) for the test page |
+| `lexicon.py` | looks up words in the word lists in `docs/words` (`python lexicon.py build` makes the lists) |
 | `corrections.py` | turns corrections downloaded from the test page into training lines in `real/` |
 | `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |

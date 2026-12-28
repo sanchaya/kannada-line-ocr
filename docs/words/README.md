@@ -1,0 +1,10 @@
+# Word lists
+
+The test page and `read_page.py --words` underline words that are in none of these lists, as words to check. Each file has one word per line, in the spelling `lexicon.py` matches on (anusvara for a nasal before a stop, ಱ as ರ, ೞ as ಳ). `python lexicon.py build` makes them again.
+
+| File | Words | From | Licence |
+|---|---|---|---|
+| `ck.txt` | 34,647 | the headwords of Kittel's Kannada-English dictionary (1894) as published on [classicalkannada.org](https://classicalkannada.org) ([sanchaya/classical-kannada](https://github.com/sanchaya/classical-kannada)), and the words seen three or more times in its classical Kannada texts, leaving out the paragraphs that are on the test pages | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `alar.txt` | 137,026 | the headwords of the [Alar](https://alar.ink) Kannada-English dictionary, © V. Krishna ([alar-dict/data](https://github.com/alar-dict/data)) | [ODC Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/): this list is a database made from Alar and is offered under the same licence |
+
+The lookup code, `lex.js`, is from classicalkannada.org (CC BY-SA 4.0); `lexicon.py` is a port of it.
