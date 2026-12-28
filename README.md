@@ -104,6 +104,20 @@ its own at the top or bottom. Add `--boxes` to print each line's position, `--ck
 `ckpt/last.pt`), and `--one-column` if a page of verse with a wide gap between half-lines is read in the wrong order.
 Tables are still read row by row as text.
 
+## Train on your own corrected lines
+On the test page, read a scan, tap any line of our reading that is wrong and correct it, then press **Download
+corrections** (tick "with unchanged lines" to include the lines that were already right). The file holds each line
+image with its text and never leaves your device unless you share it. Then:
+
+```
+.venv/bin/python corrections.py page-corrections.json --out real    # adds the lines to real/ (PNG files + lines.tsv)
+bash train.sh 60                                                     # mixes real/ into training, a fifth of each batch
+```
+
+`train.py --real DIR --real-share 0.2` sets the folder and the share. GitHub Actions uses `real/` too if it is
+committed to the repository; this repository is public, so commit only scans that may be shown publicly. Keep the
+MILE test pages out of `real/`, or the score stops meaning anything.
+
 ## Read single lines
 `.venv/bin/python read_line.py line1.png line2.png` prints the text of each cropped line image.
 
@@ -131,6 +145,7 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 | `lm.py` | the Kannada letter model and the beam search that reads with it (`python lm.py build data/corpus/texts data/lm.json`) |
 | `holdout.py` | removes paragraphs that share text with the test pages from the training text |
 | `export_onnx.py` | writes `docs/model/model.onnx`, its 8-bit copy `model-int8.onnx`, and `model.json` (characters, step, score) for the test page |
+| `corrections.py` | turns corrections downloaded from the test page into training lines in `real/` |
 | `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
 | `docs/` | the browser test page and the How it works page |

@@ -206,7 +206,8 @@ display, pixel and handwriting styles that books are not printed in.
 
 1. **Real scans:** fine-tune on line crops from Servants Of Knowledge's scans with checked transcriptions (from
    TrainOCR work or proofread Internet Archive OCR). Even a few thousand real lines usually help a model trained only on
-   drawn lines.
+   drawn lines. The test page can now export corrected lines (each line image with its right text), `corrections.py`
+   adds them to `real/`, and `train.py --real` mixes them into a fifth of each batch.
 2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
    add a matching test set.
 3. **Better line finding:** columns, frames and page numbers are handled; tables and curved lines are not. A small

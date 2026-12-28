@@ -388,7 +388,12 @@ function showLines(el, lines) {
   el.innerHTML = '';
   lines.forEach((l, i) => {
     const li = document.createElement('li'), t = document.createElement('span'), c = document.createElement('span');
-    t.textContent = l.text || '—'; c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
+    t.textContent = l.text || '—';
+    if (el.id === 'ours') {  // our lines can be corrected in place, and downloaded as training lines
+      t.contentEditable = 'plaintext-only'; t.spellcheck = false; t.title = 'Tap to correct this line';
+      t.addEventListener('input', () => { l.fixed = t.textContent.replace(/\s+/g, ' ').trim(); li.classList.toggle('fixed', l.fixed !== l.text); fixCount(); });
+    }
+    c.className = 'conf' + (l.conf < 80 ? ' low' : ''); c.textContent = l.conf == null ? '' : Math.round(l.conf) + '%';
     li.append(t, c); el.append(li);
     li.addEventListener('click', () => select(el.id === 'ours' ? i : nearest(l.box), true));
   });
@@ -476,7 +481,8 @@ async function run(file) {
     }
     lastText = res.map(r => r.text).join('\n');
     showLines($('ours'), res);
-    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length, res };
+    ours = { time: secs(t0), conf: Math.round(pageConf(res)), n: res.length, res, canvas: res.canvas, name: file.name };
+    fixCount(); $('fix-note').textContent = '';
     showBoxes(res);
     $('ours-meta').textContent = `${meta.name || 'Model'}: ${ours.n} line${ours.n === 1 ? '' : 's'} in ${ours.time} s, confidence ${ours.conf}%.` + (res.length ? '' : ' No text lines found; try Single line.');
     $('count').textContent = `Each line it found, beside its text (${res.length})`;
@@ -538,9 +544,31 @@ const drop = $('drop');
 ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
 drop.addEventListener('drop', e => { e.preventDefault(); $('truth').value = ''; e.dataTransfer.files[0] && run(e.dataTransfer.files[0]); });
-$('copy').addEventListener('click', () => navigator.clipboard.writeText(lastText));
+const corrected = () => ours ? ours.res.map(r => r.fixed ?? r.text).join('\n') : lastText;
+function fixCount() {
+  const n = ours ? ours.res.filter(r => r.fixed != null && r.fixed !== r.text).length : 0;
+  $('fixes').textContent = n ? `Download ${n} correction${n === 1 ? '' : 's'}` : 'Download corrections';
+}
+// corrections as training lines: each line image (PNG) with its corrected text; train.py reads them through corrections.py
+$('fixes').addEventListener('click', () => {
+  if (!ours) return;
+  const all = $('fix-all').checked, lines = [];
+  ours.res.forEach(r => {
+    const text = r.fixed ?? r.text, changed = r.fixed != null && r.fixed !== r.text;
+    if (!text || !(changed || all)) return;
+    const [l, t, rr, b] = r.box, c = document.createElement('canvas'); c.width = rr - l; c.height = b - t;
+    c.getContext('2d').drawImage(ours.canvas, l, t, rr - l, b - t, 0, 0, rr - l, b - t);
+    lines.push({ text, read: r.text, changed, image: c.toDataURL('image/png') });
+  });
+  if (!lines.length) { $('fix-note').textContent = 'Correct a line first, or tick “with unchanged lines”.'; return; }
+  const data = { format: 'kannada-line-ocr corrections 1', page: ours.name, model: meta.name || `step ${meta.step}`, saved: new Date().toISOString(), lines };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = (ours.name || 'page').replace(/\.[^.]+$/, '') + '-corrections.json'; a.click();
+  $('fix-note').textContent = `${lines.length} line${lines.length === 1 ? '' : 's'} saved.`;
+});
+$('copy').addEventListener('click', () => navigator.clipboard.writeText(corrected()));
 $('copy-tess').addEventListener('click', () => navigator.clipboard.writeText(tessText));
 $('save').addEventListener('click', () => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lastText], { type: 'text/plain' })); a.download = 'kannada-ocr.txt'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([corrected()], { type: 'text/plain' })); a.download = 'kannada-ocr.txt'; a.click();
 });
 loadModel().catch(e => { $('model').textContent = `Couldn't load the model: ${e.message}`; });

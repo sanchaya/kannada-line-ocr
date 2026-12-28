@@ -127,3 +127,7 @@ img, canvas, svg { max-width: 100%; }
 .view rect.on { fill: rgba(172, 49, 125, .18); stroke-width: 3; }
 ol.page li { cursor: pointer; }
 ol.page li.on { background: #f6e9f2; }
+ol.page li.fixed > span:first-child { background: #eef7ee; }
+ol.page li > span[contenteditable] { outline: none; border-radius: 3px; }
+ol.page li > span[contenteditable]:focus { background: #fff7e0; }
+.fixbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }

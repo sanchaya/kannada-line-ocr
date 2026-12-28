@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import IterableDataset, DataLoader, get_worker_info
-import synth
+import synth, corrections
 
 
 class CRNN(nn.Module):
@@ -29,15 +29,20 @@ class CRNN(nn.Module):
 
 
 class Lines(IterableDataset):
-    def __init__(self, corpus_dir, font_dirs, seed):
-        self.corpus_dir, self.font_dirs, self.seed = corpus_dir, font_dirs, seed
+    def __init__(self, corpus_dir, font_dirs, seed, real=None, real_share=0.0):
+        self.corpus_dir, self.font_dirs, self.seed, self.real, self.share = corpus_dir, font_dirs, seed, real, real_share
 
     def __iter__(self):
         wi = get_worker_info()
         rng = random.Random(self.seed * 1000 + (wi.id if wi else 0))
         corpus = synth.Corpus(sorted(glob.glob(self.corpus_dir + '/*.txt')), set(synth.charset()))
         fonts = synth.Fonts(self.font_dirs)
+        real = corrections.load(self.real) if self.real else []
         while True:
+            if real and rng.random() < self.share:  # a real scanned line someone corrected on the test page
+                img, t = rng.choice(real)
+                yield synth.to_input(synth.degrade(img, rng) if rng.random() < 0.3 else img), t
+                continue
             x, t, _ = synth.sample(corpus, fonts, rng)
             yield x, t
 
@@ -87,6 +92,8 @@ def main():
     ap.add_argument('--lr', type=float, default=5e-4)
     ap.add_argument('--workers', type=int, default=2)
     ap.add_argument('--seed', type=int, help='seed for drawing lines (default: the step); give each machine its own')
+    ap.add_argument('--real', help='folder of corrected real lines (corrections.py); mixed in with the drawn lines')
+    ap.add_argument('--real-share', type=float, default=0.2, help='share of each batch taken from --real')
     ap.add_argument('--branch', action='store_true', help='keep the base of a checkpoint that is still being trained apart (Mac kit)')
     a = ap.parse_args()
     dev = device()
@@ -111,7 +118,7 @@ def main():
                     'fonts': a.fonts, 'base': base, 'base_seen': base_seen}, a.ckpt + '.tmp')
         os.replace(a.ckpt + '.tmp', a.ckpt)  # never leave a half-written checkpoint
 
-    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1), batch_size=a.batch, collate_fn=collate,
+    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1, real=a.real, real_share=a.real_share), batch_size=a.batch, collate_fn=collate,
                     num_workers=a.workers, persistent_workers=a.workers > 0)
     ctc = nn.CTCLoss(zero_infinity=True)
     t0 = last_save = time.time()
