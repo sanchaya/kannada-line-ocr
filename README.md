@@ -10,7 +10,8 @@ in a 45-minute test (10.4% against 14.9% of characters wrong); both now train si
 Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
 [Model card](docs/MODEL.md) (what the model is, its scores, limits and licences, and whether it is AI) ·
 [Training guide](docs/TRAINING.md) (every way to train it, step by step) ·
-[Handwriting](docs/HANDWRITING.md) (fine-tuning it to read handwritten Kannada).
+[Handwriting](docs/HANDWRITING.md) (fine-tuning it to read handwritten Kannada) ·
+[Languages](docs/SPOTTING.md) (tagging each page as Kannada, Sanskrit, Tulu or Konkani, and reading it with that language's letter model and word list).
 
 Kannada corpus: the text of every SOK book from the full read, cleaned, counted and searchable at [corpus.html](https://sanchaya.github.io/kannada-line-ocr/corpus.html); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
 
@@ -165,6 +166,14 @@ Put other models in their own folder under `docs/` and open the page with `?mode
 `handwriting.yml` fine-tunes the print model on IIIT Hyderabad's handwritten Kannada words (CC BY 4.0, downloaded on
 the runner, never stored here) and publishes to the release `model-handwriting`. Data, training, scores and limits:
 [docs/HANDWRITING.md](docs/HANDWRITING.md), also at https://sanchaya.github.io/kannada-line-ocr/handwriting.html.
+
+## Language and script of each page
+`langid.py` tags each line and page with its script (Kannada, Latin, or a page we could not read) and, in Kannada
+script, its language: Kannada, Sanskrit, Tulu or Konkani, with the share of letters each took on mixed pages. It
+tags 97.5% of MILE-IISc's held-out pages right from our own reading (each Sanskrit, Tulu and Konkani book scored
+by a spotter built without it). `read_lang.py` then reads a page with its own language's letter model and word list,
+and `spot_books.py` tags every page of the re-read of SOK's books (`docs/languages/books.csv`). How it works, scores
+and limits: [docs/SPOTTING.md](docs/SPOTTING.md), also at https://sanchaya.github.io/kannada-line-ocr/spotting.html.
 
 ## Catalogue help
 `catalogue.py` reads the title and imprint pages of each book in the full re-read of SOK's Kannada books (title, author,
