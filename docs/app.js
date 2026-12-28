@@ -287,9 +287,19 @@ function clean({ g, w, h }, t) {
     const cw = x1[r] - x0[r] + 1, ch = y1[r] - y0[r] + 1;
     big[r] = (cw > 6 * xh && ch > 6 * xh) || (cw > 30 * xh && ch < 0.6 * xh) || (ch > 15 * xh && cw < xh);
   }
-  const ink = new Uint8Array(n), gone = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (lab[i] >= 0) { if (big[lab[i]]) gone[i] = 1; else ink[i] = 1; }
-  return { ink, gone, x: xh };
+  // letter-sized pieces only (gutters are found on these), and specks far smaller than a dot (whited out)
+  const keep = new Uint8Array(k), speck = new Uint8Array(k);
+  for (let r = 0; r < k; r++) {
+    if (!area[r] || big[r]) continue;
+    const cw = x1[r] - x0[r] + 1, ch = y1[r] - y0[r] + 1;
+    keep[r] = ch <= 4 * xh && cw <= 6 * xh && area[r] >= Math.max(6, 0.02 * xh * xh) && area[r] >= 0.08 * cw * ch;
+    speck[r] = area[r] < Math.max(4, 0.02 * xh * xh);
+  }
+  const ink = new Uint8Array(n), gone = new Uint8Array(n), letters = new Uint8Array(n), specks = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (lab[i] >= 0) {
+    const r = lab[i]; if (big[r]) gone[i] = 1; else { ink[i] = 1; letters[i] = keep[r]; specks[i] = speck[r]; }
+  }
+  return { ink, gone, letters, specks, x: xh };
 }
 
 // white out the removed pieces, two pixels wider, in a copy of the grey page
@@ -300,7 +310,9 @@ function whiteOut({ g, w, h }, gone) {
   return { g: o, w, h };
 }
 
-// text blocks in reading order (recursive XY cut); [blocks, whether a column gutter was found]
+// text blocks in reading order (recursive XY cut) on the letters-only mask; [blocks, whether a column gutter was found].
+// A gutter is a run of pixel columns that is blank in most bands three letters high, so a picture or rule crossing it
+// doesn't join the columns (same as read_page.py).
 function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
   let [l, t, r, b] = box;
   const prof = (l, t, r, b) => {
@@ -312,11 +324,20 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
   const first = a => a.findIndex(v => v > 0), last = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] > 0) return i; return -1; };
   if (first(cols) < 0 || depth > 8) return [[], false];
   [l, r, t, b] = [l + first(cols), l + last(cols) + 1, t + first(rows), t + last(rows) + 1];
-  [cols, rows] = prof(l, t, r, b);
-  const gap = (p, size, lo, hi) => {  // the widest blank run of at least size, with lo..hi of the extent on each side
+  [, rows] = prof(l, t, r, b);
+  const k = Math.max(1, Math.floor(x / 3)), bh = Math.max(1, Math.floor(3 * x)), nb = Math.max(1, Math.floor((b - t) / bh)), W2 = r - l;
+  const band = new Float32Array(W2), has = new Uint8Array(W2), pre = new Int32Array(W2 + 1);
+  for (let i = 0; i < nb; i++) {
+    has.fill(0);
+    for (let y = t + i * bh; y < Math.min(b, t + (i + 1) * bh); y++) for (let c = l; c < r; c++) if (ink[y * w + c]) has[c - l] = 1;
+    for (let c = 0; c < W2; c++) pre[c + 1] = pre[c] + has[c];
+    for (let c = 0; c < W2; c++) if (pre[Math.min(W2, c + k + 1)] > pre[Math.max(0, c - k)]) band[c]++;  // ink within k pixels
+  }
+  for (let c = 0; c < W2; c++) band[c] /= nb;
+  const gap = (p, size, lo, hi, blank) => {  // the widest run at or under blank, of at least size, with lo..hi of the extent on each side
     let best = null;
     for (let i = 0, s = -1; i <= p.length; i++) {
-      const v = i < p.length && p[i] <= 0;
+      const v = i < p.length && p[i] <= blank;
       if (v && s < 0) s = i;
       if (!v && s >= 0) {
         if (i - s >= size && s >= lo * p.length && p.length - i >= hi * p.length && (!best || i - s > best[1] - best[0])) best = [s, i];
@@ -325,12 +346,15 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
     }
     return best;
   };
-  let g = b - t > 4 * x ? gap(cols, Math.max(2.5 * x, 0.015 * w), 0.2, 0.2) : null;
-  if (g) {
-    const A = blocks(ink, w, h, x, [l, t, l + g[0], b], depth + 1), C = blocks(ink, w, h, x, [l + g[1], t, r, b], depth + 1);
-    return [A[0].concat(C[0]), true];
+  if (b - t > 4 * x) {
+    let g = nb >= 8 ? gap(band, Math.max(x, 0.005 * w), 0.15, 0.15, 0.25) : null;
+    if (g && (g[0] < 10 * x || W2 - g[1] < 10 * x)) g = null;  // a column holds at least ten letters a line; narrower splits are gaps between words
+    if (g) {
+      const A = blocks(ink, w, h, x, [l, t, l + g[0], b], depth + 1), C = blocks(ink, w, h, x, [l + g[1], t, r, b], depth + 1);
+      return [A[0].concat(C[0]), true];
+    }
   }
-  g = gap(rows, 2 * x, 0, 0);
+  const g = gap(rows, 2 * x, 0, 0, 0);
   if (g) {
     const A = blocks(ink, w, h, x, [l, t, r, t + g[0]], depth + 1), C = blocks(ink, w, h, x, [l, t + g[1], r, b], depth + 1);
     if (A[1] || C[1]) return [A[0].concat(C[0]), true];
@@ -338,17 +362,44 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
   return [[[l, t, r, b]], false];
 }
 
+// the distance from one text line to the next in a block, from the repeat in its row profile, or null. On tightly set
+// pages the line finder sees two lines as one band, so the page-wide line height comes out double (same as read_page.py)
+function pitch({ g, w, h }, t, x) {
+  if (h < 40) return null;
+  const row = new Float64Array(h);
+  for (let y = 0; y < h; y++) for (let c = 0; c < w; c++) if (g[y * w + c] < t) row[y]++;
+  let mx = 0, mean = 0; for (const v of row) { mx = Math.max(mx, v); mean += v / h; }
+  if (mx <= 0) return null;
+  for (let y = 0; y < h; y++) row[y] -= mean;
+  const lo = Math.max(12, Math.floor(1.6 * x));
+  if (h < 3 * lo) return null;
+  const n = h >> 1, ac = new Float64Array(n);
+  for (let d = 0; d < n; d++) { let s = 0; for (let y = 0; y + d < h; y++) s += row[y] * row[y + d]; ac[d] = s; }
+  const a0 = ac[0] || 1; for (let d = 0; d < n; d++) ac[d] /= a0;
+  let i = lo; for (let d = lo; d < n; d++) if (ac[d] > ac[i]) i = d;
+  for (let d = 2; d < 5; d++) {  // the first strong peak, not a multiple of it
+    const j = Math.round(i / d), s0 = Math.max(lo, j - 3);
+    if (j < lo) continue;
+    let m = s0; for (let q = s0; q < Math.min(n, j + 4); q++) if (ac[q] > ac[m]) m = q;
+    if (ac[m] > 0.6 * ac[i]) { i = m; break; }
+  }
+  return ac[i] > 0.15 ? i : null;
+}
+
 const NUMBER = /^[\s0-9೦-೯.\-–—()\[\]|]+$/;
 
 // frames and pictures out, columns split, lines found in each: [boxes, cleaned grey page]
 function layout(grey, t, columns = true) {
-  const { ink, gone, x } = clean(grey, t);
+  const { gone, letters, specks, x } = clean(grey, t);
   grey = whiteOut(grey, gone);
-  const med = findLines(grey, t, 'measure'), bl = columns ? blocks(ink, grey.w, grey.h, x)[0] : [];
+  for (let i = 0; i < specks.length; i++) if (specks[i]) grey.g[i] = 255;  // scan specks in every row hide the gaps between lines
+  const med = findLines(grey, t, 'measure'), bl = columns ? blocks(letters, grey.w, grey.h, x)[0] : [];
   const boxes = [];
   for (const [l, tp, r, b] of bl.length > 1 ? bl : [[0, 0, grey.w, grey.h]]) {
     if (b - tp < 0.6 * x) continue;  // a thin block is a broken rule, not text
-    for (const [bl2, bt, br, bb] of findLines(crop(grey, [l, tp, r, b]), t, med)) boxes.push([bl2 + l, bt + tp, br + l, bb + tp]);
+    const part = crop(grey, [l, tp, r, b]), p = pitch(part, t, x);
+    const m = p && typeof med === 'number' && med / p >= 1.6 && med / p <= 4.5 ? p : med;  // two to four lines run together
+    for (const [bl2, bt, br, bb] of findLines(part, t, m)) boxes.push([bl2 + l, bt + tp, br + l, bb + tp]);
   }
   return [boxes, grey];
 }

@@ -34,7 +34,7 @@ def rotate(grey, deg):
     return cv2.warpAffine(grey, m, (w, h), flags=cv2.INTER_LINEAR, borderValue=255)
 
 
-def find_lines(grey, t, med=None):
+def _find_lines(grey, t, med=None):
     """[(left, top, right, bottom)] for each text line, top to bottom. med: the page's line height, when this is one
     block of a page; otherwise measured here."""
     h, w = grey.shape
@@ -112,31 +112,50 @@ def clean(ink):
     return ink & ~big[lab], x
 
 
+# Columns: cut the page at gutters found on a mask that keeps only letter-sized ink, so that specks, a faint picture
+# behind the text or a thin rule in a gutter don't join two columns into one long line.
+def letters_only(ink, x):
+    """The ink mask with pictures, rules and long strokes taken out: keep pieces about the size of letters."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    w, h, a = st[:, cv2.CC_STAT_WIDTH], st[:, cv2.CC_STAT_HEIGHT], st[:, cv2.CC_STAT_AREA]
+    keep = (h <= 4 * x) & (w <= 6 * x) & (a >= max(6, 0.02 * x * x)) & (a >= 0.08 * w * h)  # thin open strokes are drawings, not letters
+    keep[0] = False
+    return keep[lab]
+
+
+LAST = {}  # what the last page's layout found, for checking runs (ia_reread.py saves it with each page)
+
+
 def blocks(ink, x, box=None, depth=0):
-    return _blocks(ink, x, box, depth)[0]
+    m = letters_only(ink, x)
+    out = _blocks(m, x, box, depth)[0]
+    LAST.update(x=x, blocks=[[int(v) for v in b] for b in out], pitch=[], med=[])
+    return out
 
 
 def _blocks(ink, x, box=None, depth=0):
-    """Split the page into text blocks in reading order: a column gutter splits left from right, a wide blank band
-    splits top from bottom (recursive XY cut). shortcut: two half-verses with a gutter-wide gap between them would be
-    read as two columns; --one-column turns this off."""
     H, W = ink.shape
     l, t, r, b = box or (0, 0, W, H)
     sub = ink[t:b, l:r]
     cols, rows = sub.sum(0), sub.sum(1)
-    xs, ys = np.nonzero(cols)[0], np.nonzero(rows)[0]
+    xs, ys = np.nonzero(cols > 0)[0], np.nonzero(rows > 0)[0]
     if not len(xs) or depth > 8:
         return [], False
     l, r, t, b = l + xs[0], l + xs[-1] + 1, t + ys[0], t + ys[-1] + 1
     sub = ink[t:b, l:r]
-    cols, rows = sub.sum(0), sub.sum(1)
+    # for each column of pixels, the share of letter-high bands where it holds no ink: a gutter is blank in most bands
+    # even where a picture or a rule crosses it
+    k, bh = max(1, int(x / 3)), max(1, int(3 * x))
+    wide = cv2.dilate(sub.astype(np.uint8), np.ones((1, 2 * k + 1), np.uint8)) > 0
+    nb = max(1, (b - t) // bh)
+    bands = np.array([wide[i * bh:(i + 1) * bh].any(0) for i in range(nb)])
+    cols = bands.mean(0)
+    rows = sub.sum(1)
 
-    def gaps(prof, size, lo, hi):
-        """The widest blank run of at least `size`, with at least lo..hi of the ink extent on each side."""
+    def gaps(prof, size, lo, hi, blank):
         best, s = None, -1
-        blank = prof <= 0
         for i in range(len(prof) + 1):
-            v = i < len(prof) and blank[i]
+            v = i < len(prof) and prof[i] <= blank
             if v and s < 0:
                 s = i
             if not v and s >= 0:
@@ -145,16 +164,75 @@ def _blocks(ink, x, box=None, depth=0):
                 s = -1
         return best
 
-    g = gaps(cols, max(2.5 * x, 0.015 * W), 0.2, 0.2) if b - t > 4 * x else None
+    if b - t > 4 * x:
+        g = gaps(cols, max(1.0 * x, 0.005 * W), 0.15, 0.15, 0.25) if nb >= 8 else None
+        if g and (g[0] < 10 * x or (r - l) - g[1] < 10 * x):
+            g = None  # a column holds at least ten letters a line; narrower splits are gaps between words
+        if g:
+            a, c = _blocks(ink, x, (l, t, l + g[0], b), depth + 1), _blocks(ink, x, (l + g[1], t, r, b), depth + 1)
+            return a[0] + c[0], True
+    g = gaps(rows, 2 * x, 0, 0, 0)
     if g:
-        a, c = _blocks(ink, x, (l, t, l + g[0], b), depth + 1), _blocks(ink, x, (l + g[1], t, r, b), depth + 1)
-        return a[0] + c[0], True
-    g = gaps(rows, 2 * x, 0, 0)
-    if g:  # a heading or a full-width paragraph above or below columns; keep the block whole if no columns turn up
         a, c = _blocks(ink, x, (l, t, r, t + g[0]), depth + 1), _blocks(ink, x, (l, t + g[1], r, b), depth + 1)
         if a[1] or c[1]:
             return a[0] + c[0], True
     return [(l, t, r, b)], False
+
+
+def letter_height(ink):
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    hs = st[1:, cv2.CC_STAT_HEIGHT][(st[1:, cv2.CC_STAT_AREA] >= 15) & (st[1:, cv2.CC_STAT_HEIGHT] >= 5)]
+    return float(np.median(hs)) if len(hs) else 20.0
+
+
+def pitch(grey, t):
+    """The distance from one text line to the next in this block, from the repeat in its row profile, or None.
+    On tightly set pages the line finder sees two lines as one band, so the page-wide line height comes out double."""
+    row = (grey < t).sum(1).astype(float)
+    if len(row) < 40 or row.max() <= 0:
+        return None
+    row -= row.mean()
+    ac = np.correlate(row, row, 'full')[len(row) - 1:]
+    ac /= ac[0] or 1
+    lo = max(12, int(1.6 * letter_height(grey < t)))  # a line and its leading are at least 1.6 letters high; pictures and hatching repeat closer
+    if len(ac) < 3 * lo:
+        return None
+    i = lo + int(np.argmax(ac[lo:len(ac) // 2]))
+    # the first strong peak, not a multiple of it
+    for d in range(2, 5):
+        j = round(i / d)
+        if j >= lo and ac[max(lo, j - 3):j + 4].max() > 0.6 * ac[i]:
+            i = max(lo, j - 3) + int(np.argmax(ac[max(lo, j - 3):j + 4]))
+            break
+    return i if ac[i] > 0.15 else None
+
+
+def despeckle(grey, t):
+    """The page with specks far smaller than a dot or vowel sign whited out: scan noise in every row hides the gaps
+    between lines."""
+    ink = grey < t
+    n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    a = st[:, cv2.CC_STAT_AREA]
+    x = letter_height(ink)
+    tiny = a < max(4, 0.02 * x * x)
+    tiny[0] = False
+    return np.where(tiny[lab], 255, grey).astype(np.uint8)
+
+
+def find_lines(grey, t, med=None):
+    grey = despeckle(grey, t)
+    if med == 'measure':
+        m = _find_lines(grey, t, med)
+        LAST.clear()
+        LAST['measure'] = m if isinstance(m, (int, float)) else None
+        LAST['t'] = float(t)
+        return m
+    p = pitch(grey, t)
+    # use the pitch where the page's measure looks like two to four lines run together; pictures repeat far closer
+    LAST.setdefault('pitch', []).append(p); LAST.setdefault('med', []).append(med)
+    if p and med and 1.6 <= med / p <= 4.5:
+        med = p
+    return _find_lines(grey, t, med)
 
 
 NUMBER = re.compile(r'^[\s0-9೦-೯.\-–—()\[\]|]+$')

@@ -6,12 +6,12 @@ GitHub Actions. It reads whole pages with a simple line finder in front of it. T
 
 | | |
 |---|---|
-| Model on the test page | Rounds 2 and 3 averaged (Dec 28, 2026): LSTM, 25,540 steps, 817,280 lines seen |
+| Model on the test page | Round 4 (Dec 28, 2026): LSTM, 38,292 steps, 1,225,344 lines seen, a fifth of them real scanned lines |
 | Size | 2.2 million parameters; 2.3 MB in the browser (8-bit), 8.9 MB full |
 | Input | a grey image of one line, scaled to 40 pixels high |
 | Output | Unicode Kannada text, with a confidence for each line |
 | Runs on | any CPU, in a browser tab or with Python; no GPU, no server, no internet once loaded |
-| Characters wrong | 3.61% on the 16 MILE-IISc test pages (3.08% with the letter model); Tesseract 4.75% |
+| Characters wrong | 2.29% on the 16 MILE-IISc test pages; Tesseract 4.75%. The letter model no longer helps (2.49%), so the test page reads without it by default |
 
 ## Is it AI? How is it different from traditional OCR?
 
@@ -124,7 +124,8 @@ alone got 4.34%. The other sets above have not yet been scored with the average.
 
 Round 2 had never seen a real scan. A 30-minute trial on Dec 28 that mixed in real scanned lines (a fifth of each
 batch) took the 16 test pages from 4.27% to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to 3.39%, ahead of
-Tesseract on all four. The runs now training (round 4, and the transformer) include those lines.
+Tesseract on all four. Round 4 trained with those lines for a full run and scores **2.29%** on the 16 test pages (2.49% with the letter
+model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 4 is on the test page.
 
 The 234 other pages show the 16 test pages flatter this model: on a wider set of books Tesseract is still ahead.
 More real scans from different books and scanners are the main way to close that gap.
