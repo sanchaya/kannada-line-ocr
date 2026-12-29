@@ -96,6 +96,7 @@ jobs:
           cat docs/testset/sok/score.json >> "$GITHUB_STEP_SUMMARY"
       - name: Commit the score
         run: |
+          [ -f docs/testset/sok/score.json ] || exit 0
           git add docs/testset/sok/score.json
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
