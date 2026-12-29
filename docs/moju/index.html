@@ -38,9 +38,9 @@
 // and sharing), puts its intro and board here, then runs its script. One game at a time, so the games' ids never clash.
 (() => {
   const tabs = [...document.querySelectorAll('.tabs a')], names = tabs.map(a => a.dataset.g);
-  const asked = new URLSearchParams(location.search).get('g'), last = Moju.get('moju:game', '');
-  const g = names.includes(asked) ? asked : names.includes(last) ? last : names[0];
-  Moju.set('moju:game', g);
+  // a visit with no game named opens a random one, so people meet every game
+  const asked = new URLSearchParams(location.search).get('g');
+  const g = names.includes(asked) ? asked : names[Math.floor(Math.random() * names.length)];
   tabs.forEach(a => a.setAttribute('aria-current', a.dataset.g === g ? 'page' : 'false'));
   // arrows beside the games row when it is too long for the screen, so no game is missed
   const nav = document.querySelector('.tabs'), [back, more] = document.querySelectorAll('.tabbar .arrow');
