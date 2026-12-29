@@ -28,3 +28,14 @@ footer a { color: var(--b); }
 .wc-tags[hidden] { display: none; }
 .wc-q { font-size: .9rem; color: var(--muted); margin: .2rem 0 0; }
 header p.aka { font-size: .85rem; }
+.game { text-align: center; }
+.game .q { font-family: 'Noto Sans Kannada', sans-serif; font-size: 2.4rem; font-weight: 600; min-height: 3.6rem; margin: .5rem 0; letter-spacing: .05em; }
+.tiles { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: .75rem 0; min-height: 3.4rem; }
+.tiles button { font-family: 'Noto Sans Kannada', sans-serif; font-size: 1.6rem; min-width: 3.2rem; padding: .3rem .7rem; background: #fff; color: var(--b); border: 2px solid var(--line); }
+.tiles.answer button { border-color: var(--a); }
+.tiles button.right { background: #1f7a3d; color: #fff; border-color: #1f7a3d; }
+.tiles button.wrong { background: #b3261e; color: #fff; border-color: #b3261e; }
+.blank { display: inline-block; min-width: 2.2em; border-bottom: 3px solid var(--a); color: var(--a); }
+.msg { min-height: 1.5em; color: var(--muted); }
+.row2 { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.row2 button.quiet { background: #fff; color: var(--b); border: 1px solid var(--line); }
