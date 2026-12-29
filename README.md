@@ -1,15 +1,25 @@
 # Kannada line OCR: a small trainable recognizer
 
 A small CRNN + CTC model (about 2.2 million parameters) that reads one line of printed Kannada.
-It learns from synthetic lines: Kannada text drawn in Karnata and modern Kannada fonts, then roughened
-to look like old print (ink spread, blur, uneven paper, noise, skew, JPEG). It trains on a Mac's GPU,
-on a plain CPU, or on GitHub Actions, and each round is scored against Tesseract on the same test lines.
-`train.py --arch transformer` swaps the LSTM for a small transformer of the same size, which learned much faster
-in a 45-minute test (10.4% against 14.9% of characters wrong); both now train side by side.
+It learns mostly from synthetic lines: Kannada text drawn in 66 font files (Karnata revival, modern, open, dynasty,
+Nudi and Praja), then roughened to look like old print (ink spread, blur, uneven paper, noise, skew, JPEG). Since
+round 4 a fifth of each batch is a real scanned line with checked text (MILE-IISc's Sanskrit, Tulu and Konkani pages
+in Kannada script, and lines proofread on the site). It trains on a Mac's GPU, on a plain CPU, or on GitHub Actions,
+and each round is scored against Tesseract on the same test lines.
+`train.py --arch transformer` swaps the LSTM for a small transformer of the same size; it learned faster in a
+45-minute test (10.4% against 14.9%) but reached 2.87% in a full run, behind the LSTM, so the LSTM stays on the test page.
+
+**Now (round 6, Dec 28, 2026):** 2.08% of characters wrong on the 16 MILE-IISc test pages against Tesseract's 4.75%,
+and ahead of Tesseract on every other printed set too (all scores in [docs/RESULTS.md](docs/RESULTS.md)). It is reading
+all of SOK's Kannada books on the Internet Archive; no SOK page is in its training yet, but proofread SOK lines join it
+through `corrections/`.
 
 Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it works](https://sanchaya.github.io/kannada-line-ocr/how.html) · full write-up in [WRITEUP.md](WRITEUP.md): idea, design, evaluations, pros, cons and what next.
 [Model card](docs/MODEL.md) (what the model is, its scores, limits and licences, and whether it is AI) ·
+[Results](docs/RESULTS.md) (every score, with its date) ·
 [Training guide](docs/TRAINING.md) (every way to train it, step by step) ·
+[Proofreading page](https://sanchaya.github.io/kannada-line-ocr/proofread.html) (check a page's lines and save them for training) ·
+[Inscriptions and palm leaves](https://sanchaya.github.io/kannada-line-ocr/inscriptions.html) (an experimental reader, notes in [HERITAGE.md](HERITAGE.md)) ·
 [Handwriting](docs/HANDWRITING.md) (fine-tuning it to read handwritten Kannada) ·
 [Languages](docs/SPOTTING.md) (tagging each page as Kannada, Sanskrit, Tulu or Konkani, and reading it with that language's letter model and word list).
 
@@ -24,14 +34,20 @@ Typeface and date finder: guesses a page's printing era (five eras from before 1
 |---|---|---|---|
 | Tesseract best `kan` | | | 4.6% (4.75% with Ubuntu's Tesseract on Actions) |
 | 1 (50 minutes, Karnata + modern fonts) | 4-core CPU | 110,624 | 11.1% |
-| 2 (320 minutes, Karnata + modern fonts) | GitHub Actions | 446,848 | 4.27% |
-| 2, read with the letter model (`lm.py`) | | | **3.50%** |
+| 2 (320 minutes, Karnata + modern fonts) | GitHub Actions | 446,848 | 4.27% (3.50% with the letter model) |
+| 2 and 3 averaged (9 more open fonts in round 3) | GitHub Actions | 817,280 | 3.61% (3.08% with the letter model) |
+| 4 (real scanned lines mixed in, more fonts) | GitHub Actions | 1,225,344 | 2.29% |
+| 4 and 5 averaged (letter-spaced words in round 5) | GitHub Actions | 1,450,976 | 2.11% |
+| 6, averaged with its start (on the test page) | GitHub Actions | 1,846,208 | **2.08%** |
 
-Whole pages read with `read_page.py` (round 2): 4.6% character errors on the 14 test pages that are fully transcribed.
+Whole pages read with `read_page.py` (round 6 averaged): 1.80% character errors on the 14 test pages that are fully
+transcribed (2.34% on all 16), against Tesseract's 5.6% on the 14. Round 6 also gets 2.02% on 234 other MILE pages
+(Tesseract 3.93%) and 1.44%, 0.72% and 1.85% on the held-out Sanskrit, Tulu and Konkani pages (Tesseract 6.41%, 2.52%, 6.14%).
 
 The letter model (a Kannada letter 5-gram from the training text) is used by `read_page.py`, `evaluate.py` and the
-test page once `setup.sh` has built `data/lm.json`; `read_page.py --greedy` reads without it. Its two settings were
-picked on 8 of the 16 test pages; on the other 8 it lowers errors from 4.30% to 3.63%.
+test page once `setup.sh` has built `data/lm.json`; `read_page.py --greedy` reads without it. It helped round 2
+(4.30% to 3.63% on the 8 pages its settings were not picked on), but since round 4 it makes things slightly worse
+(round 6: 2.21% against 2.08%), so the test page reads without it by default.
 
 Rounds 2 and 3 drew some training lines from the text of two test pages (Vaddaradhane and Sahasabhimavijaya are also
 in the classical-kannada corpus). On the 436 test lines whose text was never drawn, round 2 gets 4.37%, still under
@@ -49,7 +65,8 @@ put its `last.pt` in `ckpt/` to read with it or to train on from it.
   Each folder can take a share: `fonts/dynasty:1` gives the four dynasty fonts the weight of one font. The score lists
   each folder's error rate on drawn lines, so the dynasty fonts are scored on their own.
 - **Test pages:** 16 pages of the MILE-IISc Kannada OCR benchmark (`pages.txt`), read as ground-truth line crops.
-  They are used only for scoring, never for training.
+  They, and the benchmark's other 234 pages, are used only for scoring, never for training. The SOK test set
+  (`docs/TESTSET.md`) is kept out of training the same way.
 - **Real scanned lines (from round 4):** MILE-IISc's Sanskrit, Tulu and Konkani pages printed in Kannada script
   ([SanskritPagesUsingKannadaScript](https://github.com/MILE-IISc/SanskritPagesUsingKannadaScript),
   [TuluDocuments](https://github.com/MILE-IISc/TuluDocuments),
@@ -136,9 +153,11 @@ wrong ones. Lines the model is at least 90% sure of have 2.5% of characters wron
 when a word is underlined, so the two signals point to different lines.
 
 ## Train on your own corrected lines
-On the test page, read a scan, tap any line of our reading that is wrong and correct it, then press **Download
-corrections** (tick "with unchanged lines" to include the lines that were already right). The file holds each line
-image with its text and never leaves your device unless you share it. Then:
+On the [proofreading page](https://sanchaya.github.io/kannada-line-ocr/proofread.html), check every line of a page and
+press **Save for training**; on the test page, tap any line of our reading that is wrong, correct it, and press
+**Download corrections** (tick "with unchanged lines" to include the lines that were already right). The file holds
+each line image with its text and never leaves your device unless you share it. Upload it to `corrections/` on GitHub
+and the corrections workflow adds its lines to `real/` for the next training run. By hand:
 
 ```
 .venv/bin/python corrections.py page-corrections.json --out real    # adds the lines to real/ (PNG files + lines.tsv)
@@ -203,7 +222,7 @@ How it works and how well: [docs/CATALOGUE.md](docs/CATALOGUE.md).
 | `quantize.py` | stores the model's weights as 8-bit numbers: 2.3 MB instead of 8.9 MB, the same 4.27% on the test pages |
 | `make_samples.py` | the training-line samples, font list and sample page shown on the test page (`python make_samples.py data/corpus/texts`) |
 | `diagrams.py` | draws the diagrams in `docs/how/` for the How it works page and the write-up |
-| `docs/` | the browser test page and the How it works page |
+| `docs/` | the GitHub Pages site: test page, proofreading, How it works, model card, results, training guide, SOK books pages |
 | `WRITEUP.md` | how it was built: idea, design, evaluations, pros, cons, what next |
 | `merge.py` | averages checkpoints that grew from the same model and keeps the best on the test pages |
 | `fetch_fonts.sh`, `legacy_u2a.js` | fetch Nudi and Praja from Sanchaya's font collection; draw Praja and Kuvempu Praja lines by converting Unicode text to their pre-Unicode encodings with Sanchaya's converter (needs node) |
