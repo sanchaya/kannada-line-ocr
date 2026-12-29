@@ -82,3 +82,4 @@ footer a { color: var(--b); }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs a { flex: none; }
 }
+@media (max-height: 700px) { .fine { display: none; } }  /* short phones: the answer count gives way to the game */
