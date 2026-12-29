@@ -1,12 +1,13 @@
 // Moju Sanchaya on moju.sanchaya.net. The game pages live in docs/moju on GitHub Pages and are passed through from there,
 // so every push to main shows up here; the other fun names (aata, padaata, ...) redirect to moju.sanchaya.net.
 //   GET  /api/config        {turnstile: site key} so the pages know the service is here
-//   POST /api/round         {game, player, round: {at, items: [{w, real, tag}]}, token}: one round, after Turnstile
+//   POST /api/round         {game, player, round: {at, items: [{w, real, tag, fix?}]}, token}: one round, after Turnstile
 //   GET  /api/answers?after=ID   rounds as a wordcheck.py answers file; open, as rounds carry only a random browser id
 //        (set the EXPORT_TOKEN secret to require Authorization: Bearer EXPORT_TOKEN)
 const MAIN = 'moju.sanchaya.net';
 const LICENCE = 'CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): released to build an open Kannada corpus';
 export const GAMES = ['pada'];
+const FIX = /^[\u0C80-\u0CFF\u200C\u200D]{1,40}( [\u0C80-\u0CFF\u200C\u200D]{1,40}){0,2}$/;  // the right word for a misread one
 const TAGS = ['', 'noun', 'name', 'pronoun', 'verb', 'adjective', 'adverb', 'other', 'unsure'];
 const REAL = ['yes', 'no', 'unsure'];
 let checks = null, checksAt = 0;
@@ -29,7 +30,8 @@ export function clean(b) {
   const out = [];
   for (const i of items) {
     if (typeof i?.w !== 'string' || !/^[\u0C80-\u0CFF\u200C\u200D]{1,40}$/.test(i.w) || !REAL.includes(i.real) || !TAGS.includes(i.tag ?? '')) return null;
-    out.push({ w: i.w, real: i.real, tag: i.real === 'yes' ? i.tag ?? '' : '' });
+    const fix = typeof i.fix === 'string' ? i.fix.trim() : '';
+    out.push({ w: i.w, real: i.real, tag: i.real === 'yes' ? i.tag ?? '' : '', ...(i.real === 'no' && FIX.test(fix) && fix !== i.w ? { fix } : {}) });
   }
   return out;
 }
@@ -57,7 +59,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname !== MAIN && url.hostname.endsWith('.sanchaya.net'))
-      return Response.redirect(`https://${MAIN}${url.pathname}${url.search}`, 301);
+      return Response.redirect('https://' + MAIN + url.pathname + url.search, 301);
     if (!url.pathname.startsWith('/api/')) return page(url, env);
     if (url.pathname === '/api/config') return json({ turnstile: env.TURNSTILE_SITEKEY || '' });
     if (url.pathname === '/api/round' && request.method === 'POST') {
@@ -70,7 +72,7 @@ export default {
       return json({ ok });
     }
     if (url.pathname === '/api/answers') {
-      if (env.EXPORT_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.EXPORT_TOKEN}`) return json({ error: 'not allowed' }, 401);
+      if (env.EXPORT_TOKEN && request.headers.get('Authorization') !== 'Bearer ' + env.EXPORT_TOKEN) return json({ error: 'not allowed' }, 401);
       const after = Number(url.searchParams.get('after') || 0), game = url.searchParams.get('game') || 'pada';
       const { results } = await env.DB.prepare('SELECT id, player, at, items FROM rounds WHERE game = ? AND id > ? ORDER BY id LIMIT 50000')
         .bind(game, after).all();

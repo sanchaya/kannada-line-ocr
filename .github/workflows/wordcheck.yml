@@ -1,5 +1,5 @@
 name: Word check answers into the word lists
-# Counts the word check answers (wordcheck/answers/*.json, and Moju Sanchaya's from moju.sanchaya.net/api/answers) into docs/words/checked.txt, misreads.tsv and word-tags.tsv,
+# Counts the word check answers (wordcheck/answers/*.json, and Moju Sanchaya's from moju.sanchaya.net/api/answers) into docs/words/checked.txt, misreads.tsv, word-tags.tsv and fixes.tsv,
 # then picks the next words to ask about from the corpus's likely words (release corpus, words.tsv) into
 # docs/wordcheck/words.json. Runs when answers are added, every day after the corpus run, and by hand.
 on:

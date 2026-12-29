@@ -15,6 +15,9 @@ assert.deepEqual(await (await post(bad)).json(), { ok: false });
 assert.equal((await post({ ...good, player: 'x' })).status, 400);
 assert.equal((await post({ ...good, round: { items: [{ w: '<script>', real: 'yes' }] } })).status, 400);
 assert.equal(clean({ ...good, round: { items: [{ w: 'ಮನೆ', real: 'no', tag: 'noun' }] } })[0].tag, '');
+assert.equal(clean({ ...good, round: { items: [{ w: 'ಮನೆ', real: 'no', tag: '', fix: ' ಮನೆಗೆ ' }] } })[0].fix, 'ಮನೆಗೆ');
+assert.equal(clean({ ...good, round: { items: [{ w: 'ಮನೆ', real: 'no', tag: '', fix: '<b>x' }] } })[0].fix, undefined);  // a bad fix is dropped, the round kept
+assert.equal(clean({ ...good, round: { items: [{ w: 'ಮನೆ', real: 'yes', tag: '', fix: 'ಮನೆಗೆ' }] } })[0].fix, undefined);
 assert.equal(judge([{ w: 'ಮನೆ', real: 'yes' }], { real: new Set(['ಮನೆ']), fake: new Set(['ನೆಮ']) }), false);
 const ex = req => worker.fetch(new Request('https://moju.sanchaya.net/api/answers', { headers: req }), env);
 assert.equal((await ex({})).status, 401);

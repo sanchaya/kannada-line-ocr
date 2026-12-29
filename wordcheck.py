@@ -2,7 +2,7 @@
 The answers grow the word lists the site checks spelling with (docs/words/) and the corpus counts known words with.
 
 python wordcheck.py build WORDS_TSV           write docs/wordcheck/words.json: words to ask about and check words
-python wordcheck.py tally ANSWERS_DIR         count the answers, write docs/words/checked.txt, word-tags.tsv, misreads.tsv
+python wordcheck.py tally ANSWERS_DIR         count the answers, write docs/words/checked.txt, word-tags.tsv, misreads.tsv, fixes.tsv
 python wordcheck.py                           self-check
 
 WORDS_TSV is the corpus's likely words (release corpus, words.tsv: word, count, books). Words to ask about are the most
@@ -12,7 +12,7 @@ answer is known, one real and one made-up, as reCAPTCHA does: a round that gets 
 Answers files (ANSWERS_DIR/*.json, from the page's download or from Moju Sanchaya's service, whose rounds each carry
 their own "player"):
   {"format": "kannada-word-check answers 1", "player": "<random id>", "rounds": [
-     {"at": "...", "items": [{"w": "<word>", "real": "yes|no|unsure", "tag": "<tag or empty>"}]}]}
+     {"at": "...", "items": [{"w": "<word>", "real": "yes|no|unsure", "tag": "<tag or empty>", "fix": "<the right word, optional, for no>"}]}]}
 
 A word is settled when at least NEED counted players answered it and AGREE of their yes/no answers agree: a real word
 goes in checked.txt (which lexicon.load reads with the other lists, so the corpus and read_page.py use it), a misreading
@@ -27,6 +27,7 @@ OUT = os.path.join(HERE, 'docs', 'wordcheck', 'words.json')
 NEED, AGREE, ASK, REAL_CHECKS, FAKE_CHECKS = 3, 0.8, 20000, 2000, 2000
 TAGS = ['noun', 'name', 'pronoun', 'verb', 'adjective', 'adverb', 'other', 'unsure']
 FORMAT = 'kannada-word-check answers 1'
+FIX = re.compile(r'[\u0C80-\u0CFF\u200C\u200D]{1,40}( [\u0C80-\u0CFF\u200C\u200D]{1,40}){0,2}')  # the right word for a misread one
 
 
 def read_tsv(path):
@@ -86,7 +87,7 @@ def build(words_tsv, out=OUT, seed=1):
 def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
     c = json.load(open(checks, encoding='utf-8'))
     real, fakes = set(c['real']), set(c['fake'])
-    votes, tags, counted, dropped = defaultdict(dict), defaultdict(Counter), 0, 0
+    votes, tags, fixes, counted, dropped = defaultdict(dict), defaultdict(Counter), defaultdict(dict), 0, 0
     for p in sorted(glob.glob(os.path.join(answers_dir, '*.json'))):
         d = json.load(open(p, encoding='utf-8'))
         if d.get('format') != FORMAT: print(f'{p}: not an answers file, skipped'); continue
@@ -103,6 +104,8 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
                 if w in real or w in fakes or i.get('real') not in ('yes', 'no', 'unsure'): continue
                 votes[w][player] = i['real']  # one vote per player per word: their latest
                 if i['real'] == 'yes' and i.get('tag') in TAGS and i['tag'] != 'unsure': tags[w][player + '\t' + i['tag']] = 1
+                fix = i.get('fix').strip() if i['real'] == 'no' and isinstance(i.get('fix'), str) else ''
+                if fix and fix != w and FIX.fullmatch(fix): fixes[w][player] = fix
     yes, no, tagged = [], [], {}
     for w, v in votes.items():
         n = Counter(v.values()); decided = n['yes'] + n['no']
@@ -114,6 +117,12 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
         if t:
             top, k = t.most_common(1)[0]
             if k >= 2 and k / sum(t.values()) > 0.5: tagged[w] = top
+    fixed = {}
+    for w in no:  # the right word for a misread one: two players or more give it, and more than half of the fixes given
+        f = Counter(fixes[w].values())
+        if f:
+            top, k = f.most_common(1)[0]
+            if k >= 2 and k / sum(f.values()) > 0.5: fixed[w] = top
     # earlier results stay unless the new answers settle the word the other way
     def old(name):
         p = os.path.join(words, name)
@@ -124,10 +133,13 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
     tag_rows = {r[0]: r[1] for r in old('word-tags.tsv')[1:] if r[0] not in flip_no} | tagged
     open(os.path.join(words, 'checked.txt'), 'w', encoding='utf-8').writelines(f'{w}\n' for w in sorted(real_words))
     open(os.path.join(words, 'misreads.tsv'), 'w', encoding='utf-8').writelines(f'{w}\n' for w in sorted(mis))
+    fix_rows = {r[0]: r[1] for r in old('fixes.tsv')[1:] if r[0] not in flip_yes} | fixed
+    with open(os.path.join(words, 'fixes.tsv'), 'w', encoding='utf-8') as f:
+        f.write('misread\tright\n'); f.writelines(f'{w}\t{r}\n' for w, r in sorted(fix_rows.items()))
     with open(os.path.join(words, 'word-tags.tsv'), 'w', encoding='utf-8') as f:
         f.write('word\ttag\n'); f.writelines(f'{w}\t{t}\n' for w, t in sorted(tag_rows.items()))
     print(f'{counted} rounds counted, {dropped} not counted (a check word wrong or missing); '
-          f'{len(votes)} words answered: {len(yes)} real, {len(no)} misread, {len(tagged)} tagged now; '
+          f'{len(votes)} words answered: {len(yes)} real, {len(no)} misread, {len(tagged)} tagged now, {len(fixed)} fixed now; '
           f'{len(real_words)} words in checked.txt, {len(mis)} in misreads.tsv')
 
 
@@ -139,7 +151,9 @@ def selfcheck():
         checks = os.path.join(t, 'w.json')
         json.dump({'real': ['ಮನೆಯಲ್ಲಿ'], 'fake': ['ಯನೆಮಲ್ಲಿ'], 'tags': TAGS}, open(checks, 'w'))
         good = [{'w': 'ಮನೆಯಲ್ಲಿ', 'real': 'yes'}, {'w': 'ಯನೆಮಲ್ಲಿ', 'real': 'no'}]
-        r = lambda k: {'player': f'p{k}', 'items': good + [{'w': 'ಬೆಂಗಳೂರಿನ', 'real': 'yes', 'tag': 'name'}, {'w': 'ಂಗಂಟೆಗೆ', 'real': 'no'}]}
+        # two of the three players give the same right word for the misread one, so it goes in fixes.tsv
+        r = lambda k: {'player': f'p{k}', 'items': good + [{'w': 'ಬೆಂಗಳೂರಿನ', 'real': 'yes', 'tag': 'name'},
+                                                            {'w': 'ಂಗಂಟೆಗೆ', 'real': 'no', 'fix': 'ಗಂಟೆಗೆ' if k else 'ಗಂಟೆ'}]}
         json.dump({'format': FORMAT, 'player': 'p0', 'rounds': [r(0)]}, open(os.path.join(ans, '0.json'), 'w'))
         json.dump({'format': FORMAT, 'player': 'moju', 'rounds': [r(1), r(2)]}, open(os.path.join(ans, 'moju-1.json'), 'w'))
         # a spammer who says yes to everything fails the made-up check word, so their round is dropped
@@ -150,6 +164,7 @@ def selfcheck():
         rd = lambda n: open(os.path.join(words, n), encoding='utf-8').read()
         assert rd('checked.txt') == 'ಬೆಂಗಳೂರಿನ\n', rd('checked.txt')
         assert rd('misreads.tsv') == 'ಂಗಂಟೆಗೆ\n' and 'ಬೆಂಗಳೂರಿನ\tname' in rd('word-tags.tsv')
+        assert rd('fixes.tsv') == 'misread\tright\nಂಗಂಟೆಗೆ\tಗಂಟೆಗೆ\n', rd('fixes.tsv')
         assert lexicon.found('ಬೆಂಗಳೂರಿನ', lexicon.load(words))
         f = fake('ಮನೆಯಲ್ಲಿ', set(), random.Random(3))
         assert f is None or f != 'ಮನೆಯಲ್ಲಿ'

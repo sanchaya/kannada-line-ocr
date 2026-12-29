@@ -8,6 +8,7 @@
     ['pronoun', 'ಸರ್ವನಾಮ', 'pronoun'], ['verb', 'ಕ್ರಿಯಾಪದ', 'verb'], ['adjective', 'ಗುಣವಾಚಕ', 'adjective'],
     ['adverb', 'ಕ್ರಿಯಾವಿಶೇಷಣ', 'adverb'], ['other', 'ಅವ್ಯಯ / ಇತರೆ', 'other (and, but, also…)'], ['unsure', 'ಗೊತ್ತಿಲ್ಲ', 'not sure']];
   const REAL = [['yes', 'ಹೌದು, ಕನ್ನಡ ಪದ', 'yes, a word'], ['no', 'ಅಲ್ಲ', 'no: misread, or a piece of a word'], ['unsure', 'ಗೊತ್ತಿಲ್ಲ', 'not sure']];
+  const FIX = /^[\u0C80-\u0CFF\u200C\u200D]+( [\u0C80-\u0CFF\u200C\u200D]+)*$/;  // Kannada letters, a space between words
   const $ = id => document.getElementById(id);
   const store = Moju, player = Moju.player;
   let data, round = [], api = null, widget = null;
@@ -23,6 +24,8 @@
       <p class="wc-w" lang="kn">${it.w}</p>
       <p class="wc-q">ಇದು ಕನ್ನಡ ಪದವೇ? · Is this a Kannada word?</p>
       <div class="wc-row" role="group" aria-label="Is ${it.w} a Kannada word?">${REAL.map(([v, kn, en]) => `<button type="button" data-real="${v}" aria-pressed="false"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}</div>
+      <div class="wc-fix" hidden><label class="wc-q" for="wc-fix-${i}">ಸರಿಯಾದ ಪದ ಯಾವುದು? · What should it be? Type the right word if you know it (you can skip this)</label>
+        <input type="text" id="wc-fix-${i}" lang="kn" autocomplete="off" spellcheck="false" maxlength="40"></div>
       <div class="wc-tags" hidden><p class="wc-q">ಯಾವ ಬಗೆಯ ಪದ? · What kind of word? (you can skip this)</p>
         <div class="wc-row" role="group" aria-label="What kind of word is ${it.w}?">${TAGS.map(([v, kn, en]) => `<button type="button" data-tag="${v}" aria-pressed="false"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}</div></div>
     </li>`).join('');
@@ -36,8 +39,15 @@
     const it = round[li.dataset.i], key = b.dataset.real ? 'real' : 'tag';
     it[key] = b.dataset[key];
     b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (key === 'real') { li.querySelector('.wc-tags').hidden = it.real !== 'yes'; if (it.real !== 'yes') it.tag = ''; }
+    if (key === 'real') {
+      li.querySelector('.wc-tags').hidden = it.real !== 'yes'; if (it.real !== 'yes') it.tag = '';
+      li.querySelector('.wc-fix').hidden = it.real !== 'no';
+    }
     $('wc-next').disabled = round.some(i => !i.real);
+  });
+
+  $('wc-words').addEventListener('input', e => {  // the word as it should read, for a misread word
+    const li = e.target.closest('li'); if (li) round[li.dataset.i].fix = e.target.value.trim();
   });
 
   $('wc-next').addEventListener('click', async () => {
@@ -48,7 +58,7 @@
     }
     const checks = round.filter(i => data.real.includes(i.w) || data.fake.includes(i.w));
     const ok = checks.every(i => i.real === (data.real.includes(i.w) ? 'yes' : 'no'));
-    const r = { at: new Date().toISOString(), items: round.map(({ w, real, tag }) => ({ w, real, tag })) };
+    const r = { at: new Date().toISOString(), items: round.map(({ w, real, tag, fix }) => ({ w, real, tag, ...(real === 'no' && FIX.test(fix || '') ? { fix } : {}) })) };
     const rounds = store.get('wordcheck:rounds', []); rounds.push(r); store.set('wordcheck:rounds', rounds);
     // the service and wordcheck.py tally check the check words again; telling the player here helps honest mistakes
     if (api) {

@@ -49,3 +49,5 @@ header p.aka { font-size: .85rem; }
 .intro p { margin: .2rem 0 0; color: var(--muted); }
 .about { max-width: 900px; margin: 0 auto; padding: 0 1rem; color: var(--muted); }
 .about p { margin: .3rem 0; }
+.wc-fix[hidden] { display: none; }
+.wc-fix input { font: 1.4rem "Noto Sans Kannada", sans-serif; width: 100%; max-width: 22rem; padding: .3rem .5rem; margin-top: .2rem; border: 1px solid var(--line); border-radius: 6px; }
