@@ -69,7 +69,7 @@ jobs:
         run: |
           # fetch the scanned lines first (train.sh skips this once they are here), so the check sees every training line
           [ -d data/scans ] || bash fetch_scans.sh || echo "could not fetch the scanned lines: training without them"
-          python3 testset.py check
+          .venv/bin/python testset.py check  # the packages are in .venv, not the system python
       - name: Train and score
         run: BATCH=32 WORKERS=1 bash train.sh "$MINUTES" "$FONTS"
       - name: Average with the starting checkpoint
