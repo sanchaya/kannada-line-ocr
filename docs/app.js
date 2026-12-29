@@ -13,7 +13,7 @@ async function loadModel() {
   session = session || await ort.InferenceSession.create(`${MODEL_DIR}/model.onnx`, opts);
   const fmt = n => n == null ? '?' : Number(n).toLocaleString('en-IN');
   $('model').innerHTML =
-    `<div>Model: <b>${meta.name || 'step ' + fmt(meta.step)}</b>, trained on ${fmt(meta.lines_seen)} synthetic lines ` +
+    `<div>Model: <b>${meta.name || 'step ' + fmt(meta.step)}</b>, trained on ${fmt(meta.lines_seen)} lines ` +
     `(${(meta.fonts || '').replace(/fonts\//g, '').split(/[,;]/).map(f => f[0].toUpperCase() + f.slice(1)).join(' + ')} fonts), exported ${meta.exported}.</div>` +
     (meta.cer != null ? `<div>On the ${meta.pages} MILE-IISc test pages it gets <span class="num">${meta.cer}%</span> of characters wrong` +
       (meta.cer_letter_model != null ? `, or <span class="num">${meta.cer_letter_model}%</span> read with the letter model` : '') +

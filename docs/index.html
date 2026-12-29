@@ -99,10 +99,12 @@
 
   <section class="card" id="training">
     <h2>What the model learned from</h2>
-    <p>It has never seen a real scan. Every training line is drawn by a script: a few words of classical Kannada text from
+    <p>Four lines in five are drawn by a script: a few words of classical Kannada text from
     <a href="https://github.com/sanchaya/classical-kannada">Sanchaya's classical-kannada collection</a> (CC BY-SA 4.0), set in one of these
-    <span id="font-count"></span> fonts at a random size, then roughened like old print (ink spread, blur, uneven paper, noise, slight skew, JPEG).
-    Each row shows one such line, exactly as the model sees it; hover for its text.</p>
+    <span id="font-count"></span> fonts at a random size, sometimes letter-spaced, then roughened like old print (ink spread, blur, uneven paper, noise, slight skew, show-through, JPEG).
+    The fifth is a real scanned line with checked text: MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0), and lines proofread on the
+    <a href="proofread.html">proofreading page</a> once they are saved to the repository. The MILE-IISc test pages are never trained on.
+    Each row shows one drawn line, exactly as the model sees it; hover for its text.</p>
     <div class="scroll"><table><thead><tr><th>Training line</th><th>Font</th><th>Group</th><th>Licence</th></tr></thead><tbody id="fonts"></tbody></table></div>
     <p class="sub">Fonts from Sanchaya's collection at fonts.sanchaya.net. Read <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">how it was built</a>.</p>
   </section>

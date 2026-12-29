@@ -12,8 +12,8 @@ from read_page import skew_angle, rotate, find_lines
 
 GROUPS = {'karnata': 'Karnata revival', 'modern': 'Modern', 'open': 'Open', 'dynasty': 'Dynasty',
           'extra/nudi': 'Nudi (fetched)', 'extra/praja': 'Praja, pre-Unicode (fetched)', 'extra/kuvempu-praja': 'Kuvempu Praja, pre-Unicode (fetched)'}
-TRAINED = {'karnata', 'modern', 'open'}  # what the model on the test page saw; the rest join in round 4
-NEW = {'Benne-Regular.ttf', 'Kaveri-Regular.ttf', 'Kaveri-Bold.ttf', 'Nanni-Regular.ttf', 'Sampige.ttf', 'Devama.ttf'}
+TRAINED = set(GROUPS)  # every folder has been drawn since round 4
+NEW = set()  # fonts not yet in the model on the test page
 
 
 def licence(path):
