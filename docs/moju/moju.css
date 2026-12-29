@@ -40,3 +40,10 @@ header p.aka { font-size: .85rem; }
 .row2 { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
 .row2 button.quiet { background: #fff; color: var(--b); border: 1px solid var(--line); }
 .licence { margin: .3rem 0; }
+.tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tabs a { padding: .45rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--b); text-decoration: none; font-weight: 600; }
+.tabs a span { font-weight: 400; color: var(--muted); font-size: .85em; }
+.tabs a[aria-current="page"] { color: #fff; background: linear-gradient(90deg, var(--a), var(--b)); border-color: transparent; }
+.tabs a[aria-current="page"] span { color: #fff; }
+.intro { margin: 0 0 .75rem; }
+.intro p { margin: .2rem 0 0; color: var(--muted); }

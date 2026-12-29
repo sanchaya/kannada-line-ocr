@@ -11,38 +11,45 @@
 <meta property="og:url" content="https://moju.sanchaya.net/">
 <meta property="og:image" content="https://moju.sanchaya.net/img/sanchaya-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="moju.css?v=20261229c">
-<script src="moju.js?v=20261229c"></script>
+<link rel="stylesheet" href="moju.css?v=20261229d">
+<script src="moju.js?v=20261229d"></script>
 </head>
 <body>
 <header>
-  <div class="top"><a class="brand" href="./"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya">ಮೋಜು ಸಂಚಯ</a></div>
+  <div class="top"><a class="brand" href="./"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya">ಮೋಜು ಸಂಚಯ</a>
+    <div class="score"><div><b data-moju="points">0</b>ಅಂಕ · points</div><div><b data-moju="streak">0</b>ದಿನಗಳ ಸರಣಿ · days in a row</div></div></div>
   <h1>ಮೋಜು ಸಂಚಯ <span>Moju Sanchaya</span></h1>
   <p lang="kn">ಕನ್ನಡ ಪದಗಳ ಆಟಗಳು. ಆಡುತ್ತಾ ಕನ್ನಡ ಪದಕೋಶ ಮತ್ತು ಕನ್ನಡ ಓಸಿಆರ್ ಬೆಳೆಸಲು ನೆರವಾಗಿ.</p>
   <p>Kannada word games. Every answer helps grow open Kannada word lists and Sanchaya's Kannada OCR.</p>
   <p class="aka"><span lang="kn">ಆಟ ಸಂಚಯ · ಪದಾಟ · ಒಗಟು ಸಂಚಯ · ಚಿನ್ನಾಟ</span> · also called Aata Sanchaya, Padaata, Ogatu Sanchaya and Chinnaata.</p>
 </header>
 <main>
-  <section class="card">
-    <h2>ನಿಮ್ಮ ಅಂಕ <span>Your score</span></h2>
-    <div class="score"><div><b data-moju="points">0</b>ಅಂಕ · points</div><div><b data-moju="streak">0</b>ದಿನಗಳ ಸರಣಿ · days in a row</div></div>
-  </section>
-  <a class="card" href="pada.html">
-    <h3>ಪದ ಪತ್ತೆ <span>Find the word</span></h3>
-    <p lang="kn">ಹಳೆಯ ಪುಸ್ತಕಗಳಿಂದ ಓದಿದ ಪದ ನಿಜವಾದ ಕನ್ನಡ ಪದವೇ? ಹೇಳಿ, ಪದದ ಬಗೆ ಆರಿಸಿ.</p>
-    <p>Is this word, read from old books, a real Kannada word? Say so, and pick what kind of word it is.</p>
-  </a>
-  <a class="card" href="jodane.html">
-    <h3>ಪದ ಜೋಡಣೆ <span>Word scramble</span></h3>
-    <p lang="kn">ಕಲಸಿದ ಅಕ್ಷರಗಳನ್ನು ಜೋಡಿಸಿ ಪದ ಮಾಡಿ.</p>
-    <p>Put the mixed-up aksharas back in order to make the word.</p>
-  </a>
-  <a class="card" href="ottu.html">
-    <h3>ಒತ್ತಕ್ಷರ ಆಟ <span>Ottakshara puzzle</span></h3>
-    <p lang="kn">ಪದದಲ್ಲಿ ಬಿಟ್ಟ ಒತ್ತಕ್ಷರ ಯಾವುದು?</p>
-    <p>Which conjunct letter is missing from the word?</p>
-  </a>
+  <nav class="tabs" aria-label="ಆಟಗಳು · Games">
+    <a href="?g=pada" data-g="pada">ಪದ ಪತ್ತೆ <span>Find the word</span></a>
+    <a href="?g=jodane" data-g="jodane">ಪದ ಜೋಡಣೆ <span>Word scramble</span></a>
+    <a href="?g=ottu" data-g="ottu">ಒತ್ತಕ್ಷರ ಆಟ <span>Ottakshara puzzle</span></a>
+  </nav>
+  <div id="play"><section class="card"><p class="msg">Loading the game…</p></section></div>
 </main>
+<script>
+// The home page plays a game straight away: it takes the chosen game's own page (pada.html and so on, kept for search
+// and sharing), puts its intro and board here, then runs its script. One game at a time, so the games' ids never clash.
+(() => {
+  const tabs = [...document.querySelectorAll('.tabs a')], names = tabs.map(a => a.dataset.g);
+  const asked = new URLSearchParams(location.search).get('g'), last = Moju.get('moju:game', '');
+  const g = names.includes(asked) ? asked : names.includes(last) ? last : names[0];
+  Moju.set('moju:game', g);
+  tabs.forEach(a => a.setAttribute('aria-current', a.dataset.g === g ? 'page' : 'false'));
+  fetch(g + '.html').then(r => r.text()).then(html => {
+    const d = new DOMParser().parseFromString(html, 'text/html'), play = document.getElementById('play');
+    const intro = document.createElement('section'); intro.className = 'intro';
+    intro.append(...[...d.querySelectorAll('header h1, header > p')].map(e => { if (e.tagName === 'H1') { const h = document.createElement('h2'); h.innerHTML = e.innerHTML; return h; } return e; }));
+    play.replaceChildren(intro, ...d.querySelector('main').children);
+    const src = [...d.querySelectorAll('script[src]')].map(e => e.getAttribute('src')).find(x => x.startsWith(g + '.js'));
+    const s = document.createElement('script'); s.src = src; document.body.append(s);
+  }).catch(() => { document.querySelector('#play .msg').innerHTML = 'The game could not load. <a href="' + g + '.html">Open it on its own page</a>.'; });
+})();
+</script>
 <footer><p><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a></p>
   <p class="licence" lang="kn">ಇಲ್ಲಿ ಸಂಗ್ರಹವಾಗುವ ಪದಗಳು ಮತ್ತು ಪದಗಳ ಬಗೆಗಳನ್ನು, ವಿಕಿಡೇಟಾ ಮತ್ತು ವಿಕ್ಷನರಿಯಂತೆ, ಮುಕ್ತ ಕನ್ನಡ ಕಾರ್ಪಸ್ (ಪದ ಸಂಗ್ರಹ) ಕಟ್ಟಲು CC BY-SA 4.0 ಪರವಾನಗಿಯಲ್ಲಿ ಬಿಡುಗಡೆ ಮಾಡಲಾಗುತ್ತದೆ.</p>
   <p class="licence">The words and word kinds collected here are released under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> to build an open Kannada corpus, like Wikidata and Wiktionary, in <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">Sanchaya's open word lists</a>. Answers are kept with a random id for this browser; we ask for no name or email.</p></footer>
