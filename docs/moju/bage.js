@@ -20,8 +20,8 @@
       <p class="q" lang="kn">${it.w}</p>
       <p class="msg">ಯಾವ ಬಗೆಯ ಪದ? · What kind of word is it?</p>
       <div class="wc-row" id="pick" role="group" aria-label="What kind of word is ${it.w}?">${TAGS.map(([v, kn, en]) =>
-        `<button type="button" data-tag="${v}"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}
-        <button type="button" data-tag="" class="quiet"><span lang="kn">ಇದು ಪದವಲ್ಲ</span> · not a word</button></div>`;
+        `<button type="button" data-tag="${v}"><span lang="kn">${kn}</span><small>${en}</small></button>`).join('')}
+        <button type="button" data-tag="" class="quiet"><span lang="kn">ಇದು ಪದವಲ್ಲ</span><small>not a word</small></button></div>`;
     $('#pick').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       Object.assign(it, b.dataset.tag ? { real: 'yes', tag: b.dataset.tag } : { real: 'no', tag: '' });

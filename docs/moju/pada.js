@@ -22,11 +22,11 @@
     $('wc-words').innerHTML = round.map((it, i) => `<li data-i="${i}">
       <p class="wc-w" lang="kn">${it.w}</p>
       <p class="wc-q">ಇದು ಕನ್ನಡ ಪದವೇ? · Is this a Kannada word?</p>
-      <div class="wc-row" role="group" aria-label="Is ${it.w} a Kannada word?">${REAL.map(([v, kn, en]) => `<button type="button" data-real="${v}" aria-pressed="false"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}</div>
+      <div class="wc-row wc-real" role="group" aria-label="Is ${it.w} a Kannada word?">${REAL.map(([v, kn, en]) => `<button type="button" data-real="${v}" aria-pressed="false"><span lang="kn">${kn}</span><small>${en}</small></button>`).join('')}</div>
       <div class="wc-fix" hidden><label class="wc-q" for="wc-fix-${i}">ಸರಿಯಾದ ಪದ ಯಾವುದು? · What should it be? Type the right word if you know it (you can skip this)</label>
         <input type="text" id="wc-fix-${i}" lang="kn" autocomplete="off" spellcheck="false" maxlength="40"></div>
       <div class="wc-tags" hidden><p class="wc-q">ಯಾವ ಬಗೆಯ ಪದ? · What kind of word? (you can skip this)</p>
-        <div class="wc-row" role="group" aria-label="What kind of word is ${it.w}?">${TAGS.map(([v, kn, en]) => `<button type="button" data-tag="${v}" aria-pressed="false"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}</div></div>
+        <div class="wc-row" role="group" aria-label="What kind of word is ${it.w}?">${TAGS.map(([v, kn, en]) => `<button type="button" data-tag="${v}" aria-pressed="false"><span lang="kn">${kn}</span><small>${en}</small></button>`).join('')}</div></div>
     </li>`).join('');
     $('wc-status').textContent = '';
     $('wc-next').disabled = true;
