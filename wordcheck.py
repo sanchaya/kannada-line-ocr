@@ -16,7 +16,8 @@ their own "player"):
 
 A word is settled when at least NEED counted players answered it and AGREE of their yes/no answers agree: a real word
 goes in checked.txt (which lexicon.load reads with the other lists, so the corpus and read_page.py use it), a misreading
-in misreads.tsv. A tag is kept when at least two players gave it and it is more than half of the tags given.
+in misreads.tsv. A tag is kept when at least two players gave it and it is more than half of the tags given; the
+known real check words are tagged this way too. An agreed right word for a misread one goes in fixes.tsv and checked.txt.
 """
 import glob, json, os, random, re, sys
 from collections import Counter, defaultdict
@@ -101,6 +102,8 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
             counted += 1
             for i in items:
                 w = i['w']
+                if w in real and i.get('real') == 'yes' and i.get('tag') in TAGS and i['tag'] != 'unsure':
+                    tags[w][player + '\t' + i['tag']] = 1  # known real words get tagged too (the word kinds game)
                 if w in real or w in fakes or i.get('real') not in ('yes', 'no', 'unsure'): continue
                 votes[w][player] = i['real']  # one vote per player per word: their latest
                 if i['real'] == 'yes' and i.get('tag') in TAGS and i['tag'] != 'unsure': tags[w][player + '\t' + i['tag']] = 1
@@ -112,7 +115,7 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
         if decided < NEED: continue
         if n['yes'] / decided >= AGREE: yes.append(w)
         elif n['no'] / decided >= AGREE: no.append(w)
-    for w in yes:
+    for w in yes + sorted(real & tags.keys()):
         t = Counter(k.split('\t')[1] for k in tags[w])
         if t:
             top, k = t.most_common(1)[0]
@@ -131,9 +134,11 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
     real_words = {r[0] for r in old('checked.txt') if r[0] not in flip_no} | {lexicon.norm(w) for w in yes}
     mis = {r[0] for r in old('misreads.tsv') if r[0] not in flip_yes} | set(no)
     tag_rows = {r[0]: r[1] for r in old('word-tags.tsv')[1:] if r[0] not in flip_no} | tagged
+    fix_rows = {r[0]: r[1] for r in old('fixes.tsv')[1:] if r[0] not in flip_yes} | fixed
+    # the agreed right word for a misread one is a real word too, so the spell check (plain word lists) knows it
+    real_words |= {lexicon.norm(x) for r in fix_rows.values() for x in r.split()} - {lexicon.norm(w) for w in mis}
     open(os.path.join(words, 'checked.txt'), 'w', encoding='utf-8').writelines(f'{w}\n' for w in sorted(real_words))
     open(os.path.join(words, 'misreads.tsv'), 'w', encoding='utf-8').writelines(f'{w}\n' for w in sorted(mis))
-    fix_rows = {r[0]: r[1] for r in old('fixes.tsv')[1:] if r[0] not in flip_yes} | fixed
     with open(os.path.join(words, 'fixes.tsv'), 'w', encoding='utf-8') as f:
         f.write('misread\tright\n'); f.writelines(f'{w}\t{r}\n' for w, r in sorted(fix_rows.items()))
     with open(os.path.join(words, 'word-tags.tsv'), 'w', encoding='utf-8') as f:
@@ -150,7 +155,7 @@ def selfcheck():
         os.makedirs(words); os.makedirs(ans)
         checks = os.path.join(t, 'w.json')
         json.dump({'real': ['ಮನೆಯಲ್ಲಿ'], 'fake': ['ಯನೆಮಲ್ಲಿ'], 'tags': TAGS}, open(checks, 'w'))
-        good = [{'w': 'ಮನೆಯಲ್ಲಿ', 'real': 'yes'}, {'w': 'ಯನೆಮಲ್ಲಿ', 'real': 'no'}]
+        good = [{'w': 'ಮನೆಯಲ್ಲಿ', 'real': 'yes', 'tag': 'noun'}, {'w': 'ಯನೆಮಲ್ಲಿ', 'real': 'no'}]  # check words can be tagged too
         # two of the three players give the same right word for the misread one, so it goes in fixes.tsv
         r = lambda k: {'player': f'p{k}', 'items': good + [{'w': 'ಬೆಂಗಳೂರಿನ', 'real': 'yes', 'tag': 'name'},
                                                             {'w': 'ಂಗಂಟೆಗೆ', 'real': 'no', 'fix': 'ಗಂಟೆಗೆ' if k else 'ಗಂಟೆ'}]}
@@ -162,8 +167,8 @@ def selfcheck():
             open(os.path.join(ans, 'spam.json'), 'w'))
         tally(ans, checks, words)
         rd = lambda n: open(os.path.join(words, n), encoding='utf-8').read()
-        assert rd('checked.txt') == 'ಬೆಂಗಳೂರಿನ\n', rd('checked.txt')
-        assert rd('misreads.tsv') == 'ಂಗಂಟೆಗೆ\n' and 'ಬೆಂಗಳೂರಿನ\tname' in rd('word-tags.tsv')
+        assert rd('checked.txt') == 'ಗಂಟೆಗೆ\nಬೆಂಗಳೂರಿನ\n', rd('checked.txt')  # the agreed fix is a known word too
+        assert rd('misreads.tsv') == 'ಂಗಂಟೆಗೆ\n' and 'ಬೆಂಗಳೂರಿನ\tname' in rd('word-tags.tsv') and 'ಮನೆಯಲ್ಲಿ\tnoun' in rd('word-tags.tsv')
         assert rd('fixes.tsv') == 'misread\tright\nಂಗಂಟೆಗೆ\tಗಂಟೆಗೆ\n', rd('fixes.tsv')
         assert lexicon.found('ಬೆಂಗಳೂರಿನ', lexicon.load(words))
         f = fake('ಮನೆಯಲ್ಲಿ', set(), random.Random(3))

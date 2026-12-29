@@ -51,3 +51,5 @@ header p.aka { font-size: .85rem; }
 .about p { margin: .3rem 0; }
 .wc-fix[hidden] { display: none; }
 .wc-fix input { font: 1.4rem "Noto Sans Kannada", sans-serif; width: 100%; max-width: 22rem; padding: .3rem .5rem; margin-top: .2rem; border: 1px solid var(--line); border-radius: 6px; }
+.wc-row button.quiet { border-style: dashed; color: #b3261e; }
+.last { color: var(--a); border-bottom: 3px solid var(--a); }
