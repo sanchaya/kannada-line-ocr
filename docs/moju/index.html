@@ -12,14 +12,14 @@
 <meta property="og:url" content="https://moju.sanchaya.net/">
 <meta property="og:image" content="https://moju.sanchaya.net/img/sanchaya-mark.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="moju.css?v=20261229h">
-<script src="moju.js?v=20261229h"></script>
+<link rel="stylesheet" href="moju.css?v=20261229i">
+<script src="moju.js?v=20261229i"></script>
 </head>
 <body>
 <header>
   <div class="top"><a class="brand" href="./"><img src="img/sanchaya-mark.png" alt="">ಮೋಜು ಸಂಚಯ</a>
-    <div class="score"><div><b data-moju="points">0</b>ಅಂಕ · points</div><div><b data-moju="streak">0</b>ದಿನಗಳ ಸರಣಿ · days in a row</div></div></div>
-  <h1>ಮೋಜು ಸಂಚಯ <span>Moju Sanchaya</span></h1>
+    <div class="score"><div><b data-moju="points">0</b> ಅಂಕ<span class="en"> · points</span></div><div><b data-moju="streak">0</b> ದಿನಗಳ ಸರಣಿ<span class="en"> · days in a row</span></div></div></div>
+  <h1 class="sr">ಮೋಜು ಸಂಚಯ <span>Moju Sanchaya</span></h1>
 </header>
 <main>
   <nav class="tabs" aria-label="ಆಟಗಳು · Games">
@@ -42,21 +42,18 @@
   tabs.forEach(a => a.setAttribute('aria-current', a.dataset.g === g ? 'page' : 'false'));
   fetch(g + '.html').then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), play = document.getElementById('play');
-    const intro = document.createElement('section'); intro.className = 'intro';
-    intro.append(...[...d.querySelectorAll('header h1, header > p')].map(e => { if (e.tagName === 'H1') { const h = document.createElement('h2'); h.innerHTML = e.innerHTML; return h; } return e; }));
-    play.replaceChildren(intro, ...d.querySelector('main').children);
+    play.replaceChildren(...d.querySelectorAll('header .how'), ...d.querySelector('main').children);  // the tab names the game
     const src = [...d.querySelectorAll('script[src]')].map(e => e.getAttribute('src')).find(x => x.startsWith(g + '.js'));
     const s = document.createElement('script'); s.src = src; document.body.append(s);
   }).catch(() => { document.querySelector('#play .msg').innerHTML = 'The game could not load. <a href="' + g + '.html">Open it on its own page</a>.'; });
 })();
 </script>
-<section class="about">
+<footer><details class="info"><summary><span lang="kn">ಮಾಹಿತಿ</span> · About</summary><div>
   <p lang="kn">ಕನ್ನಡ ಪದಗಳ ಆಟಗಳು. ಆಡುತ್ತಾ ಕನ್ನಡ ಪದಕೋಶ ಮತ್ತು ಕನ್ನಡ ಓಸಿಆರ್ ಬೆಳೆಸಲು ನೆರವಾಗಿ.</p>
   <p>Kannada word games. Every answer helps grow open Kannada word lists and Sanchaya's Kannada OCR.</p>
   <p class="aka"><span lang="kn">ಆಟ ಸಂಚಯ · ಪದಾಟ · ಒಗಟು ಸಂಚಯ · ಚಿನ್ನಾಟ</span> · also called Aata Sanchaya, Padaata, Ogatu Sanchaya and Chinnaata.</p>
-</section>
-<footer><p><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a></p>
   <p class="licence" lang="kn">ಇಲ್ಲಿ ಸಂಗ್ರಹವಾಗುವ ಪದಗಳು ಮತ್ತು ಪದಗಳ ಬಗೆಗಳನ್ನು, ವಿಕಿಡೇಟಾ ಮತ್ತು ವಿಕ್ಷನರಿಯಂತೆ, ಮುಕ್ತ ಕನ್ನಡ ಕಾರ್ಪಸ್ (ಪದ ಸಂಗ್ರಹ) ಕಟ್ಟಲು CC BY-SA 4.0 ಪರವಾನಗಿಯಲ್ಲಿ ಬಿಡುಗಡೆ ಮಾಡಲಾಗುತ್ತದೆ.</p>
-  <p class="licence">The words and word kinds collected here are released under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> to build an open Kannada corpus, like Wikidata and Wiktionary, in <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">Sanchaya's open word lists</a>. Answers are kept with a random id for this browser; we ask for no name or email.</p></footer>
+  <p class="licence">The words and word kinds collected here are released under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> to build an open Kannada corpus, like Wikidata and Wiktionary, in <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">Sanchaya's open word lists</a>. Answers are kept with a random id for this browser; we ask for no name or email.</p></div></details>
+  <p><a href="https://sanchaya.org">ಸಂಚಯ Sanchaya</a></p></footer>
 </body>
 </html>

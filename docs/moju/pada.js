@@ -10,7 +10,7 @@
   const FIX = /^[\u0C80-\u0CFF\u200C\u200D]+( [\u0C80-\u0CFF\u200C\u200D]+)*$/;  // Kannada letters, a space between words
   const $ = id => document.getElementById(id);
   const store = Moju, player = Moju.player;
-  let data, round = [], api = null, widget = null;
+  let data, round = [], api = null, widget = null, step = 0;  // one word on screen at a time, so a round fits a phone
   const pick = (a, n, avoid) => { const out = []; while (out.length < n && out.length < a.length) { const w = a[Math.floor(Math.random() * a.length)]; if (!out.includes(w) && !avoid.has(w)) out.push(w); } return out; };
 
   function newRound() {
@@ -28,9 +28,27 @@
       <div class="wc-tags" hidden><p class="wc-q">ಯಾವ ಬಗೆಯ ಪದ? · What kind of word? (you can skip this)</p>
         <div class="wc-row" role="group" aria-label="What kind of word is ${it.w}?">${TAGS.map(([v, kn, en]) => `<button type="button" data-tag="${v}" aria-pressed="false"><span lang="kn">${kn}</span> · ${en}</button>`).join('')}</div></div>
     </li>`).join('');
-    $('wc-status').textContent = 'Answer every word, then go to the next round.';
+    $('wc-status').textContent = '';
     $('wc-next').disabled = true;
+    step = 0; show();
   }
+
+  function show() {
+    const last = step === round.length - 1;
+    $('wc-words').querySelectorAll('li').forEach((li, i) => li.hidden = i !== step);
+    $('wc-step-n').textContent = `ಪದ ${step + 1} / ${round.length} · word ${step + 1} of ${round.length}`;
+    $('wc-back').hidden = step === 0; $('wc-step').hidden = last; $('wc-next').hidden = !last;
+    $('wc-step').disabled = !round[step].real;
+    $('wc-check').hidden = !last;
+    if (last) turn();
+  }
+
+  function turn() {  // Cloudflare's check that a person, not a bot, is answering: shown with the round's last word
+    if (!api?.turnstile || !window.turnstile) return;
+    if (widget === null) widget = turnstile.render('#wc-check', { sitekey: api.turnstile }); else turnstile.reset(widget);
+  }
+  $('wc-step').addEventListener('click', () => { step++; show(); });
+  $('wc-back').addEventListener('click', () => { step--; show(); });
 
   $('wc-words').addEventListener('click', e => {
     const b = e.target.closest('button'), li = e.target.closest('li');
@@ -43,6 +61,7 @@
       li.querySelector('.wc-fix').hidden = it.real !== 'no';
     }
     $('wc-next').disabled = round.some(i => !i.real);
+    $('wc-step').disabled = !round[step].real;
   });
 
   $('wc-words').addEventListener('input', e => {  // the word as it should read, for a misread word
@@ -63,7 +82,6 @@
     if (api) {
       fetch('/api/round', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'pada', player, round: r, token }) })
         .then(x => { if (!x.ok) $('wc-status').textContent = "That round couldn't be sent, so it is kept in this browser only."; }).catch(() => {});
-      window.turnstile?.reset(widget);
     }
     if (ok) Moju.add(round.length - checks.length);
     count();
@@ -81,9 +99,9 @@
     api = c; if (!api) return;
     $('wc-send-note').textContent = 'Each round is sent to Sanchaya to be counted, and also kept in this browser.';
     if (!api.turnstile) return;
-    const s = document.createElement('script');  // Cloudflare's check that a person, not a bot, is answering
+    const s = document.createElement('script');
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.onload = () => { widget = turnstile.render('#wc-check', { sitekey: api.turnstile }); };
+    s.onload = () => { if (round.length && step === round.length - 1) turn(); };
     document.head.append(s);
   });
   count();
