@@ -14,10 +14,10 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "moju"
-database_id = "REPLACE_WITH_THE_ID_FROM_wrangler_d1_create"
+database_id = "752590f9-21f1-4968-b4b7-235063f061b4"
 
 [vars]
 PAGES_URL = "https://sanchaya.github.io/kannada-line-ocr/moju"
 WORDS_URL = "https://sanchaya.github.io/kannada-line-ocr/wordcheck/words.json"
-TURNSTILE_SITEKEY = ""  # the site key of the Turnstile widget for moju.sanchaya.net
-# secrets, set with `wrangler secret put`: TURNSTILE_SECRET, EXPORT_TOKEN
+TURNSTILE_SITEKEY = "0x4AAAAAAHHhSsmJ71CVbvmT"  # Turnstile widget "Moju Sanchaya", for moju.sanchaya.net
+# secret, set with `wrangler secret put`: TURNSTILE_SECRET (EXPORT_TOKEN only to close the answers export)

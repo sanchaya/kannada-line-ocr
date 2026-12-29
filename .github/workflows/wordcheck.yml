@@ -1,5 +1,5 @@
 name: Word check answers into the word lists
-# Counts the word check answers (wordcheck/answers/*.json, and Moju Sanchaya's once its service and MOJU_TOKEN are set up) into docs/words/checked.txt, misreads.tsv and word-tags.tsv,
+# Counts the word check answers (wordcheck/answers/*.json, and Moju Sanchaya's from moju.sanchaya.net/api/answers) into docs/words/checked.txt, misreads.tsv and word-tags.tsv,
 # then picks the next words to ask about from the corpus's likely words (release corpus, words.tsv) into
 # docs/wordcheck/words.json. Runs when answers are added, every day after the corpus run, and by hand.
 on:
@@ -26,13 +26,13 @@ jobs:
           python-version: '3.12'
       - name: Answers from Moju Sanchaya
         env:
-          MOJU_TOKEN: ${{ secrets.MOJU_TOKEN }}
+          MOJU_TOKEN: ${{ secrets.MOJU_TOKEN }}  # only needed if the service's EXPORT_TOKEN is set
         run: |
           mkdir -p /tmp/answers && cp wordcheck/answers/*.json /tmp/answers/ 2>/dev/null || true
-          if [ -z "$MOJU_TOKEN" ]; then echo "Moju Sanchaya's service is not set up yet."; exit 0; fi
           after=0; n=0
           while :; do
-            curl -fsS -H "Authorization: Bearer $MOJU_TOKEN" "https://moju.sanchaya.net/api/answers?after=$after" > "/tmp/answers/moju-$n.json"
+            curl -fsS --retry 3 -H "Authorization: Bearer $MOJU_TOKEN" "https://moju.sanchaya.net/api/answers?after=$after" > "/tmp/answers/moju-$n.json" \
+              || { echo "Moju Sanchaya didn't answer; counting without its newest rounds."; rm -f "/tmp/answers/moju-$n.json"; break; }
             last=$(jq '.last' "/tmp/answers/moju-$n.json"); got=$(jq '.rounds | length' "/tmp/answers/moju-$n.json")
             echo "Moju: $got rounds after $after"
             [ "$got" -eq 0 ] && break

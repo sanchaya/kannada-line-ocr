@@ -2,7 +2,8 @@
 // so every push to main shows up here; the other fun names (aata, padaata, ...) redirect to moju.sanchaya.net.
 //   GET  /api/config        {turnstile: site key} so the pages know the service is here
 //   POST /api/round         {game, player, round: {at, items: [{w, real, tag}]}, token}: one round, after Turnstile
-//   GET  /api/answers?after=ID   (Authorization: Bearer EXPORT_TOKEN) rounds as a wordcheck.py answers file
+//   GET  /api/answers?after=ID   rounds as a wordcheck.py answers file; open, as rounds carry only a random browser id
+//        (set the EXPORT_TOKEN secret to require Authorization: Bearer EXPORT_TOKEN)
 const MAIN = 'moju.sanchaya.net';
 export const GAMES = ['pada'];
 const TAGS = ['', 'noun', 'name', 'pronoun', 'verb', 'adjective', 'adverb', 'other', 'unsure'];
@@ -68,7 +69,7 @@ export default {
       return json({ ok });
     }
     if (url.pathname === '/api/answers') {
-      if (!env.EXPORT_TOKEN || request.headers.get('Authorization') !== `Bearer ${env.EXPORT_TOKEN}`) return json({ error: 'not allowed' }, 401);
+      if (env.EXPORT_TOKEN && request.headers.get('Authorization') !== `Bearer ${env.EXPORT_TOKEN}`) return json({ error: 'not allowed' }, 401);
       const after = Number(url.searchParams.get('after') || 0), game = url.searchParams.get('game') || 'pada';
       const { results } = await env.DB.prepare('SELECT id, player, at, items FROM rounds WHERE game = ? AND id > ? ORDER BY id LIMIT 50000')
         .bind(game, after).all();

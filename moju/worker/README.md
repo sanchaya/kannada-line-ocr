@@ -4,13 +4,13 @@ The games at moju.sanchaya.net: the pages in `docs/moju` (also on GitHub Pages a
 
 Answers go to the word lists like this: the page sends each round to `/api/round`; the service checks Turnstile and the round's two check words and stores it; every day the word check workflow (`.github/workflows/wordcheck.yml`) reads the rounds from `/api/answers` and `wordcheck.py tally` turns the agreed words into `docs/words/checked.txt`, `misreads.tsv` and `word-tags.tsv`.
 
-## Setting it up (not done yet)
+## How it is set up
 
-From this folder, signed in to the Cloudflare account that has sanchaya.net:
+Live since 29 Dec 2026, on the Sanchaya Cloudflare account (free plan):
 
-1. `npx wrangler d1 create moju`, put the database id it prints in `wrangler.toml`, then `npx wrangler d1 execute moju --remote --file schema.sql`.
-2. In Cloudflare's dashboard, make a Turnstile widget for `moju.sanchaya.net`; put its site key in `TURNSTILE_SITEKEY` in `wrangler.toml` and its secret in `npx wrangler secret put TURNSTILE_SECRET`.
-3. Make a long random token, store it with `npx wrangler secret put EXPORT_TOKEN`, and add the same token to this repository's Actions secrets as `MOJU_TOKEN`.
-4. `npx wrangler deploy`. The `custom_domain` route adds the moju.sanchaya.net record by itself.
+- Worker `moju`, with custom domains moju.sanchaya.net and the fun names aata, padaata, ogatu and chinnaata .sanchaya.net, which 301-redirect to moju.sanchaya.net. Its workers.dev address is off.
+- The pages are passed through from GitHub Pages (`PAGES_URL`), so a push to `docs/moju` shows on moju.sanchaya.net within about five minutes; nothing needs deploying for a new game page.
+- D1 database `moju` (schema in `schema.sql`) and the Turnstile widget "Moju Sanchaya" for moju.sanchaya.net, whose secret is the Worker's `TURNSTILE_SECRET`.
+- `/api/answers` is open: rounds carry only a random browser id. Setting the Worker secret `EXPORT_TOKEN` (and the same value as this repository's Actions secret `MOJU_TOKEN`) would close it.
 
-`node test.mjs` tests the service's checks.
+To change the service: edit `src/index.js`, run `node test.mjs`, then `npx wrangler deploy` from this folder. A new game that sends answers needs its name in `GAMES`.
