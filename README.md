@@ -27,7 +27,7 @@ Kannada corpus: the text of every SOK book from the full read, cleaned, counted 
 
 SOK test set: about 50 pages from SOK's own books across eras, magazines, verse and Sanskrit, Tulu and Konkani, proofread by hand and kept out of training, to score our model and Tesseract on the pages SOK scans. How it works in [docs/TESTSET.md](docs/TESTSET.md), also at [testset.html](https://sanchaya.github.io/kannada-line-ocr/testset.html) (`testset.py`, workflow `testset.yml`); proofread them at [proofread.html?test=sok](https://sanchaya.github.io/kannada-line-ocr/proofread.html?test=sok).
 
-Typeface and date finder: guesses a page's printing era (five eras from before 1901 to 2006 on) and a year from the look of its letters; 75% of held-out SOK books get the right era, 97% within one era. Guide at [typeface.html](https://sanchaya.github.io/kannada-line-ocr/typeface.html), in [docs/TYPEFACE.md](docs/TYPEFACE.md) (`typeface.py`, workflow `typeface.yml`, release `typeface`).
+Typeface and date finder: guesses a page's printing era (five eras from before 1901 to 2006 on) and a year from the look of its letters; 75% of held-out SOK books get the right era, 97% within one era. It also runs on the test page, under the reading of a full page. Guide at [typeface.html](https://sanchaya.github.io/kannada-line-ocr/typeface.html), in [docs/TYPEFACE.md](docs/TYPEFACE.md) (`typeface.py`, workflow `typeface.yml`, release `typeface`).
 
 ## Results so far
 | round | where | lines seen | character errors on the 16 test pages |

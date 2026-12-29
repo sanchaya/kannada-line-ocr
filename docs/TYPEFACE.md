@@ -11,6 +11,15 @@ proof. How often it is right is measured on books it never saw, and set out in [
 
 ## Try it
 
+**In the browser:** open the [test page](index.html) and read a full page. Under the model's reading it says when
+the page was probably printed, a likely year, how sure it is and the closest of our type groups. It runs on your
+device, like the OCR, and uses the `shape` answer below (the paper measures depend on how each browser decodes
+the image). On 24 SOK pages it named the same era as `typeface.py` every time, with the sureness a few points apart
+and the year at most 7 years apart (`typeface_check.py`). It reads one page; for a whole book, use the command line
+on several pages and average them.
+
+**On the command line:**
+
 ```sh
 bash setup.sh                                                  # once
 gh release download typeface --pattern typeface.pt --dir out/typeface
@@ -208,6 +217,8 @@ them by era, not by font.
 |---|---|
 | `typeface.py` | the finder: `guess`, and `pages`, `fonts` and `fit` to rebuild it |
 | `.github/workflows/typeface.yml` | measures the dated pages and the font lines, trains, scores, publishes |
+| `docs/typeface.js`, `docs/model-typeface/` | the same finder on the test page: `cnn.onnx` gives each line's 512 convolution numbers, `typeface.json` holds the `shape` model (both from `export_typeface.py`) |
+| `typeface_check.py`, `typeface_check.js` | runs `typeface.js` in Node on pages and compares it with `typeface.py` |
 | release `typeface` | `typeface.pt` (the model), `typeface-score.json` (every score, with each held-out book and its guess), and the measures it was trained on (`pages-*.npz`, `fonts.npz`; numbers only, no page pictures or text) |
 
 To rebuild: run the workflow (Actions, "Typeface and date finder"), or locally with archive.org reachable:
@@ -217,5 +228,7 @@ To rebuild: run the workflow (Actions, "Typeface and date finder"), or locally w
 bash fetch_fonts.sh && .venv/bin/python typeface.py fonts out/fonts.npz
 .venv/bin/python typeface.py fit out/typeface out/pages.npz --fonts out/fonts.npz
 ```
+
+After a rebuild, run `export_typeface.py out/typeface/typeface.pt` so the test page gets the new model.
 
 The page measures depend on the OCR model they were made with (`seeds/lstm-r2r3.pt`); `guess` warns if another one is used.

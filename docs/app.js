@@ -640,6 +640,8 @@ async function run(file, n = 1, title = file.name) {
     $('out').hidden = false;
     summary();
     score();
+    const tfEl = $('typeface');  // era and year from the letter shapes (typeface.js); only the test page has the box
+    if (tfEl) { tfEl.hidden = true; if (window.Typeface && mode !== 'line') Typeface.show(canvas, tfEl, () => id === runId); }
     tesseract(res.canvas, mode, id);  // the straightened page, so its lines line up with the boxes
   } catch (e) {
     $('status').textContent = `Couldn't read that image: ${e.message}`;
