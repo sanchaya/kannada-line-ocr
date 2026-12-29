@@ -45,7 +45,7 @@ def restore(img, kind='stone', size=None, invert=None, crop=True):
 
 
 def leaf_region(g):
-    """The leaf, if it lies on a much darker background, even a thin strip of it,: a bool mask
+    """The leaf, if it lies on a much darker background, even a thin strip of it: a bool mask
     a little inside the leaf's edge, or None."""
     h, w = g.shape
     b = cv2.GaussianBlur(g, (0, 0), max(2, min(h, w) / 50)).astype(np.uint8)
