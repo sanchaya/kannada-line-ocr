@@ -1,0 +1,23 @@
+# Moju Sanchaya on moju.sanchaya.net: the game pages (passed through from docs/moju on GitHub Pages) and the
+# answers service (/api), on Cloudflare's free tier. aata, padaata, ogatu and chinnaata .sanchaya.net redirect here.
+name = "moju"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+routes = [
+  { pattern = "moju.sanchaya.net", custom_domain = true },
+  { pattern = "aata.sanchaya.net", custom_domain = true },
+  { pattern = "padaata.sanchaya.net", custom_domain = true },
+  { pattern = "ogatu.sanchaya.net", custom_domain = true },
+  { pattern = "chinnaata.sanchaya.net", custom_domain = true },
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "moju"
+database_id = "REPLACE_WITH_THE_ID_FROM_wrangler_d1_create"
+
+[vars]
+PAGES_URL = "https://sanchaya.github.io/kannada-line-ocr/moju"
+WORDS_URL = "https://sanchaya.github.io/kannada-line-ocr/wordcheck/words.json"
+TURNSTILE_SITEKEY = ""  # the site key of the Turnstile widget for moju.sanchaya.net
+# secrets, set with `wrangler secret put`: TURNSTILE_SECRET, EXPORT_TOKEN

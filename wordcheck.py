@@ -9,7 +9,8 @@ WORDS_TSV is the corpus's likely words (release corpus, words.tsv: word, count, 
 common of those that no word list has and nobody has settled yet. Each round on the page has two check words whose
 answer is known, one real and one made-up, as reCAPTCHA does: a round that gets a check word wrong is not counted.
 
-Answers files (ANSWERS_DIR/*.json, from the page's download or, later, from where the page sends them):
+Answers files (ANSWERS_DIR/*.json, from the page's download or from Moju Sanchaya's service, whose rounds each carry
+their own "player"):
   {"format": "kannada-word-check answers 1", "player": "<random id>", "rounds": [
      {"at": "...", "items": [{"w": "<word>", "real": "yes|no|unsure", "tag": "<tag or empty>"}]}]}
 
@@ -89,8 +90,8 @@ def tally(answers_dir, checks=OUT, words=lexicon.WORDS):
     for p in sorted(glob.glob(os.path.join(answers_dir, '*.json'))):
         d = json.load(open(p, encoding='utf-8'))
         if d.get('format') != FORMAT: print(f'{p}: not an answers file, skipped'); continue
-        player = str(d.get('player', p))
         for r in d.get('rounds', []):
+            player = str(r.get('player') or d.get('player', p))  # Moju's export gives each round its own player
             items = [i for i in r.get('items', []) if isinstance(i, dict) and isinstance(i.get('w'), str)]
             checks_in = [i for i in items if i['w'] in real or i['w'] in fakes]
             # checked here, not trusted from the page: a round counts only with both check words in it and right
@@ -138,10 +139,9 @@ def selfcheck():
         checks = os.path.join(t, 'w.json')
         json.dump({'real': ['ಮನೆಯಲ್ಲಿ'], 'fake': ['ಯನೆಮಲ್ಲಿ'], 'tags': TAGS}, open(checks, 'w'))
         good = [{'w': 'ಮನೆಯಲ್ಲಿ', 'real': 'yes'}, {'w': 'ಯನೆಮಲ್ಲಿ', 'real': 'no'}]
-        for k in range(3):
-            json.dump({'format': FORMAT, 'player': f'p{k}', 'rounds': [
-                {'items': good + [{'w': 'ಬೆಂಗಳೂರಿನ', 'real': 'yes', 'tag': 'name'}, {'w': 'ಂಗಂಟೆಗೆ', 'real': 'no'}]}]},
-                open(os.path.join(ans, f'{k}.json'), 'w'))
+        r = lambda k: {'player': f'p{k}', 'items': good + [{'w': 'ಬೆಂಗಳೂರಿನ', 'real': 'yes', 'tag': 'name'}, {'w': 'ಂಗಂಟೆಗೆ', 'real': 'no'}]}
+        json.dump({'format': FORMAT, 'player': 'p0', 'rounds': [r(0)]}, open(os.path.join(ans, '0.json'), 'w'))
+        json.dump({'format': FORMAT, 'player': 'moju', 'rounds': [r(1), r(2)]}, open(os.path.join(ans, 'moju-1.json'), 'w'))
         # a spammer who says yes to everything fails the made-up check word, so their round is dropped
         json.dump({'format': FORMAT, 'player': 'spam', 'rounds': [
             {'items': [{'w': 'ಮನೆಯಲ್ಲಿ', 'real': 'yes'}, {'w': 'ಯನೆಮಲ್ಲಿ', 'real': 'yes'}, {'w': 'ಂಗಂಟೆಗೆ', 'real': 'yes'}]}]},

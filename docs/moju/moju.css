@@ -1,0 +1,30 @@
+:root { --a: #ac317d; --b: #453493; --ink: #222; --muted: #666; --line: #e4e0ec; --bg: #faf9fc; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 "Noto Sans", "Noto Sans Kannada", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+header { padding: 1rem max(1rem, calc((100% - 900px) / 2 + 1rem)); background: #fff; border-bottom: 4px solid; border-image: linear-gradient(90deg, var(--a), var(--b)) 1; }
+header .top { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
+header a.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--b); font-weight: 600; font-size: 1.2rem; }
+header a.brand img { height: 40px; }
+h1 { margin: .6rem 0 0; font-size: 1.6rem; color: var(--b); }
+h1 span, h2 span { font-weight: 400; color: var(--muted); font-size: .8em; }
+header p { margin: .3rem 0 0; color: var(--muted); max-width: 70ch; }
+main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+a.card { display: block; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--a); }
+h2, h3 { color: var(--b); margin: .2rem 0 .5rem; }
+button { font: inherit; border: 0; border-radius: 6px; padding: .45rem .9rem; color: #fff; background: linear-gradient(90deg, var(--a), var(--b)); cursor: pointer; }
+button[disabled] { opacity: .5; cursor: default; }
+.score { display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: .95rem; }
+.score b { font-size: 1.4rem; color: var(--a); display: block; }
+footer { max-width: 900px; margin: 2rem auto; padding: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+footer a { color: var(--b); }
+.wc-words { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.wc-words li { border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; }
+.wc-w { font-family: 'Noto Sans Kannada', sans-serif; font-size: 2rem; font-weight: 600; margin: 0 0 .4rem; }
+.wc-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
+.wc-row button { background: #fff; color: var(--b); border: 1px solid var(--line); }
+.wc-row button[aria-pressed="true"] { color: #fff; background: linear-gradient(90deg, var(--a), var(--b)); border-color: transparent; }
+.wc-tags[hidden] { display: none; }
+.wc-q { font-size: .9rem; color: var(--muted); margin: .2rem 0 0; }
+header p.aka { font-size: .85rem; }

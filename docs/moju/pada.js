@@ -1,19 +1,15 @@
-// Word check: each round shows three corpus words nobody has settled and two check words whose answer is known
-// (one real, one made up). wordcheck.py tally counts the answers and grows docs/words/.
+// Pada patte (word check): each round shows three corpus words nobody has settled and two check words whose answer is
+// known (one real, one made up). wordcheck.py tally counts the answers and grows the word lists in docs/words/.
 (() => {
-  // Where rounds are sent once storage is set up; empty keeps them in this browser only.
-  const SUBMIT_URL = '';
+  const WORDS = 'https://sanchaya.github.io/kannada-line-ocr/wordcheck/words.json';  // one list for Pages and moju.sanchaya.net
   const FORMAT = 'kannada-word-check answers 1', PER_ROUND = 3;
   const TAGS = [['noun', 'ನಾಮಪದ', 'noun'], ['name', 'ವ್ಯಕ್ತಿ / ಸ್ಥಳದ ಹೆಸರು', 'name of a person or place'],
     ['pronoun', 'ಸರ್ವನಾಮ', 'pronoun'], ['verb', 'ಕ್ರಿಯಾಪದ', 'verb'], ['adjective', 'ಗುಣವಾಚಕ', 'adjective'],
     ['adverb', 'ಕ್ರಿಯಾವಿಶೇಷಣ', 'adverb'], ['other', 'ಅವ್ಯಯ / ಇತರೆ', 'other (and, but, also…)'], ['unsure', 'ಗೊತ್ತಿಲ್ಲ', 'not sure']];
   const REAL = [['yes', 'ಹೌದು, ಕನ್ನಡ ಪದ', 'yes, a word'], ['no', 'ಅಲ್ಲ', 'no: misread, or a piece of a word'], ['unsure', 'ಗೊತ್ತಿಲ್ಲ', 'not sure']];
   const $ = id => document.getElementById(id);
-  const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-                  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  let player = store.get('wordcheck:player', '');
-  if (!player) { player = Math.random().toString(36).slice(2, 12); store.set('wordcheck:player', player); }
-  let data, round = [];
+  const store = Moju, player = Moju.player;
+  let data, round = [], api = null, widget = null;
   const pick = (a, n, avoid) => { const out = []; while (out.length < n && out.length < a.length) { const w = a[Math.floor(Math.random() * a.length)]; if (!out.includes(w) && !avoid.has(w)) out.push(w); } return out; };
 
   function newRound() {
@@ -43,13 +39,23 @@
     $('wc-next').disabled = round.some(i => !i.real);
   });
 
-  $('wc-next').addEventListener('click', () => {
+  $('wc-next').addEventListener('click', async () => {
+    let token = '';
+    if (api?.turnstile) {
+      token = window.turnstile?.getResponse(widget) || '';
+      if (!token) { $('wc-status').textContent = 'Please finish the check above the button first; it keeps bots out.'; return; }
+    }
     const checks = round.filter(i => data.real.includes(i.w) || data.fake.includes(i.w));
     const ok = checks.every(i => i.real === (data.real.includes(i.w) ? 'yes' : 'no'));
     const r = { at: new Date().toISOString(), items: round.map(({ w, real, tag }) => ({ w, real, tag })) };
     const rounds = store.get('wordcheck:rounds', []); rounds.push(r); store.set('wordcheck:rounds', rounds);
-    // wordcheck.py tally checks the check words again; telling the player here helps honest mistakes
-    if (SUBMIT_URL) fetch(SUBMIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format: FORMAT, player, round: r }) }).catch(() => {});
+    // the service and wordcheck.py tally check the check words again; telling the player here helps honest mistakes
+    if (api) {
+      fetch('/api/round', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'pada', player, round: r, token }) })
+        .then(x => { if (!x.ok) $('wc-status').textContent = "That round couldn't be sent, so it is kept in this browser only."; }).catch(() => {});
+      window.turnstile?.reset(widget);
+    }
+    if (ok) Moju.add(round.length - checks.length);
     count();
     newRound();
     $('wc-status').textContent = ok ? 'ಧನ್ಯವಾದ! Thank you, that round counts.'
@@ -67,9 +73,17 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
-  if (SUBMIT_URL) $('wc-send-note').textContent = 'Each round is sent to Sanchaya to be counted, and also kept in this browser.';
+  Moju.api.then(c => {
+    api = c; if (!api) return;
+    $('wc-send-note').textContent = 'Each round is sent to Sanchaya to be counted, and also kept in this browser.';
+    if (!api.turnstile) return;
+    const s = document.createElement('script');  // Cloudflare's check that a person, not a bot, is answering
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () => { widget = turnstile.render('#wc-check', { sitekey: api.turnstile }); };
+    document.head.append(s);
+  });
   count();
-  fetch('wordcheck/words.json?v=' + Math.floor(Date.now() / 864e5), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  fetch(WORDS + '?v=' + Math.floor(Date.now() / 864e5), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => { data = d; newRound(); })
     .catch(e => { $('wc-status').textContent = `The word list couldn't load (${e.message || e}). Try again later.`; });
 })();
