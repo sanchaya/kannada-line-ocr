@@ -21,6 +21,11 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
   REPO: ${{ github.repository }}
+  # who commits, also when a pull --rebase replays the commit
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
 jobs:
   pick:
     if: inputs.pick
@@ -61,8 +66,7 @@ jobs:
         run: |
           git add -A docs/testset/sok/manifest.csv docs/testset/sok/images
           if git diff --cached --quiet; then echo "No new pages."; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "SOK test set: pages to proofread"
+          git commit -q -m "SOK test set: pages to proofread"
           git pull -q --rebase origin main && git push -q origin HEAD:main
 
   score:
@@ -98,6 +102,5 @@ jobs:
           [ -f docs/testset/sok/score.json ] || exit 0
           git add docs/testset/sok/score.json
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "SOK test set: score"
+          git commit -q -m "SOK test set: score"
           git pull -q --rebase origin main && git push -q origin HEAD:main
