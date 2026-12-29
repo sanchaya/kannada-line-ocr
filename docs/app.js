@@ -719,7 +719,7 @@ $('zoom').addEventListener('click', () => { const z = $('view').classList.toggle
 }
 
 // ---------- what it was trained on ----------
-fetch('train/fonts.json').then(r => r.json()).then(fonts => {
+fetch('train/fonts.json?v=20261229').then(r => r.json()).then(fonts => {
   const tb = $('fonts');
   for (const f of fonts) {
     const tr = document.createElement('tr'); if (!f.trained) tr.className = 'unused';
