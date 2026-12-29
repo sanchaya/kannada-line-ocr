@@ -12,8 +12,8 @@
 <meta property="og:url" content="https://moju.sanchaya.net/">
 <meta property="og:image" content="https://moju.sanchaya.net/img/sanchaya-mark.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="moju.css?v=20261229l">
-<script src="moju.js?v=20261229l"></script>
+<link rel="stylesheet" href="moju.css?v=20261229m">
+<script src="moju.js?v=20261229m"></script>
 </head>
 <body>
 <header>
@@ -22,6 +22,7 @@
   <h1 class="sr">ಮೋಜು ಸಂಚಯ <span>Moju Sanchaya</span></h1>
 </header>
 <main>
+  <div class="tabbar"><button type="button" class="arrow" data-dir="-1" aria-label="Earlier games" hidden>‹</button>
   <nav class="tabs" aria-label="ಆಟಗಳು · Games">
     <a href="?g=pada" data-g="pada">ಪದ ಪತ್ತೆ <span>Find the word</span></a>
     <a href="?g=bage" data-g="bage">ಪದದ ಬಗೆ <span>Word kinds</span></a>
@@ -29,6 +30,7 @@
     <a href="?g=ottu" data-g="ottu">ಒತ್ತಕ್ಷರ ಆಟ <span>Ottakshara puzzle</span></a>
     <a href="?g=sarapali" data-g="sarapali">ಪದ ಸರಪಳಿ <span>Word chain</span></a>
   </nav>
+  <button type="button" class="arrow" data-dir="1" aria-label="More games" hidden>›</button></div>
   <div id="play"><section class="card"><p class="msg">Loading the game…</p></section></div>
 </main>
 <script>
@@ -40,6 +42,12 @@
   const g = names.includes(asked) ? asked : names.includes(last) ? last : names[0];
   Moju.set('moju:game', g);
   tabs.forEach(a => a.setAttribute('aria-current', a.dataset.g === g ? 'page' : 'false'));
+  // arrows beside the games row when it is too long for the screen, so no game is missed
+  const nav = document.querySelector('.tabs'), [back, more] = document.querySelectorAll('.tabbar .arrow');
+  const arrows = () => { back.hidden = nav.scrollLeft < 4; more.hidden = nav.scrollLeft + nav.clientWidth > nav.scrollWidth - 4; };
+  [back, more].forEach(b => b.addEventListener('click', () => nav.scrollBy({ left: b.dataset.dir * nav.clientWidth * .7, behavior: 'smooth' })));
+  nav.addEventListener('scroll', arrows, { passive: true }); addEventListener('resize', arrows);
+  tabs.find(a => a.dataset.g === g).scrollIntoView({ block: 'nearest', inline: 'center' }); arrows();
   fetch(g + '.html', { cache: 'no-cache' }).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), play = document.getElementById('play');
     play.replaceChildren(...d.querySelectorAll('header .how'), ...d.querySelector('main').children);  // the tab names the game

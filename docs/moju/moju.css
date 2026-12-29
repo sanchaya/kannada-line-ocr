@@ -83,3 +83,7 @@ footer a { color: var(--b); }
   .tabs a { flex: none; }
 }
 @media (max-height: 700px) { .fine { display: none; } }  /* short phones: the answer count gives way to the game */
+.tabbar { display: flex; align-items: center; gap: .25rem; margin-bottom: .4rem; }
+.tabbar .tabs { flex: 1; min-width: 0; margin-bottom: 0; }
+.tabbar .arrow { flex: none; width: 2.2rem; height: 2.2rem; padding: 0; border-radius: 50%; font-size: 1.4rem; line-height: 1; }
+.tabbar .arrow[hidden] { display: none; }
