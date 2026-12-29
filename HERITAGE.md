@@ -99,7 +99,7 @@ and 35.7 / 10.7 / 8.3%.
 Real palm leaves (Anubhava Rasayana, a Servants Of Knowledge item on the Internet Archive): the restore gives clean
 strokes with the string hole and the cloth gone, but the reading is still mostly wrong, as the leaf's
 hand is unlike the fonts. There is no checked reading to score it against yet; 20 to 30 leaves with checked readings
-would give a proper score. One leaf (leaf 30, item skn.anubhavarasayana0000unse2) is the real palm-leaf sample in docs/sample/leaf-real.jpg; the two real Halmidi images are not in this repository.
+would give a proper score. One leaf (leaf 30, item skn.anubhavarasayana0000unse2) is the real palm-leaf sample in docs/sample/leaf-real.jpg; the two real Halmidi images, shared by Om, are docs/sample/halmidi-copy.jpg and docs/sample/halmidi-stone.jpg.
 
 ## Sources looked at
 
