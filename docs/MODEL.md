@@ -156,7 +156,7 @@ being proofread) is the next check.
 
 | part | licence |
 |---|---|
-| code and models in this repo | GNU AGPL v3 ([LICENSE](../LICENSE)), copyright Sanchaya |
+| code and models in this repo | GNU AGPL v3 ([LICENSE](https://github.com/sanchaya/kannada-line-ocr/blob/main/LICENSE)), copyright Sanchaya |
 | fonts | SIL OFL 1.1 or GNU GPL for the fonts kept in the repo (listed with licences on the test page); Nudi and Praja are listed as OFL in Sanchaya's font list; the dynasty fonts state no licence |
 | training text | [Sanchaya's classical-kannada texts](https://github.com/sanchaya/classical-kannada), CC BY-SA 4.0 |
 | real scanned lines | MILE-IISc's Sanskrit, Tulu and Konkani sets, Apache 2.0; proofread lines in `real/`, under their book's terms |
