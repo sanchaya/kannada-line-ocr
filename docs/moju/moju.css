@@ -39,3 +39,4 @@ header p.aka { font-size: .85rem; }
 .msg { min-height: 1.5em; color: var(--muted); }
 .row2 { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
 .row2 button.quiet { background: #fff; color: var(--b); border: 1px solid var(--line); }
+.licence { margin: .3rem 0; }

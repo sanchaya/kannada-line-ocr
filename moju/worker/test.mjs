@@ -20,7 +20,7 @@ const ex = req => worker.fetch(new Request('https://moju.sanchaya.net/api/answer
 assert.equal((await ex({})).status, 401);
 assert.equal((await worker.fetch(new Request('https://moju.sanchaya.net/api/answers'), { ...env, EXPORT_TOKEN: '' })).status, 200);
 const e = await (await ex({ Authorization: 'Bearer t' })).json();
-assert.equal(e.rounds.length, 2); assert.equal(e.rounds[0].player, 'abc123'); assert.equal(e.last, 2);
+assert.match(e.licence, /CC BY-SA 4.0/); assert.equal(e.rounds.length, 2); assert.equal(e.rounds[0].player, 'abc123'); assert.equal(e.last, 2);
 const go = u => worker.fetch(new Request(u), env);
 const r = await go('https://aata.sanchaya.net/pada.html?x=1');
 assert.equal(r.status, 301); assert.equal(r.headers.get('Location'), 'https://moju.sanchaya.net/pada.html?x=1');

@@ -5,6 +5,7 @@
 //   GET  /api/answers?after=ID   rounds as a wordcheck.py answers file; open, as rounds carry only a random browser id
 //        (set the EXPORT_TOKEN secret to require Authorization: Bearer EXPORT_TOKEN)
 const MAIN = 'moju.sanchaya.net';
+const LICENCE = 'CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): released to build an open Kannada corpus';
 export const GAMES = ['pada'];
 const TAGS = ['', 'noun', 'name', 'pronoun', 'verb', 'adjective', 'adverb', 'other', 'unsure'];
 const REAL = ['yes', 'no', 'unsure'];
@@ -73,7 +74,7 @@ export default {
       const after = Number(url.searchParams.get('after') || 0), game = url.searchParams.get('game') || 'pada';
       const { results } = await env.DB.prepare('SELECT id, player, at, items FROM rounds WHERE game = ? AND id > ? ORDER BY id LIMIT 50000')
         .bind(game, after).all();
-      return json({ format: 'kannada-word-check answers 1', player: 'moju', last: results.at(-1)?.id ?? after,
+      return json({ format: 'kannada-word-check answers 1', licence: LICENCE, player: 'moju', last: results.at(-1)?.id ?? after,
                     rounds: results.map(r => ({ player: r.player, at: r.at, items: JSON.parse(r.items) })) });
     }
     return json({ error: 'not found' }, 404);

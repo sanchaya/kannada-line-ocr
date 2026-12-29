@@ -3,6 +3,7 @@
 (() => {
   const WORDS = 'https://sanchaya.github.io/kannada-line-ocr/wordcheck/words.json';  // one list for Pages and moju.sanchaya.net
   const FORMAT = 'kannada-word-check answers 1', PER_ROUND = 3;
+  const LICENCE = 'CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): released to build an open Kannada corpus';
   const TAGS = [['noun', 'ನಾಮಪದ', 'noun'], ['name', 'ವ್ಯಕ್ತಿ / ಸ್ಥಳದ ಹೆಸರು', 'name of a person or place'],
     ['pronoun', 'ಸರ್ವನಾಮ', 'pronoun'], ['verb', 'ಕ್ರಿಯಾಪದ', 'verb'], ['adjective', 'ಗುಣವಾಚಕ', 'adjective'],
     ['adverb', 'ಕ್ರಿಯಾವಿಶೇಷಣ', 'adverb'], ['other', 'ಅವ್ಯಯ / ಇತರೆ', 'other (and, but, also…)'], ['unsure', 'ಗೊತ್ತಿಲ್ಲ', 'not sure']];
@@ -68,7 +69,7 @@
   }
 
   $('wc-download').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ format: FORMAT, player, rounds: store.get('wordcheck:rounds', []) })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ format: FORMAT, licence: LICENCE, player, rounds: store.get('wordcheck:rounds', []) })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `word-check-${player}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
