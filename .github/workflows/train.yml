@@ -65,6 +65,11 @@ jobs:
           else
             echo "No Mac checkpoint to merge."
           fi
+      - name: Keep the SOK test pages out of training
+        run: |
+          # fetch the scanned lines first (train.sh skips this once they are here), so the check sees every training line
+          [ -d data/scans ] || bash fetch_scans.sh || echo "could not fetch the scanned lines: training without them"
+          python3 testset.py check
       - name: Train and score
         run: BATCH=32 WORKERS=1 bash train.sh "$MINUTES" "$FONTS"
       - name: Average with the starting checkpoint

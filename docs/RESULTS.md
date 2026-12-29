@@ -63,6 +63,13 @@ handwritten words. Details in [Handwriting](HANDWRITING.md).
 
 On the 16 printed test pages the handwriting model gets 2.49%, so the print model stays the default for print.
 
+## SOK test set
+
+A test set from Servants Of Knowledge's own books is being built: about 50 pages across eras, kinds of book and
+languages, checked by hand and never used for training. Every GitHub Actions training run checks that none of its pages or text has
+reached the training lines. Its score is published once 40 pages are checked. See the
+[SOK test set page](https://sanchaya.github.io/kannada-line-ocr/testset.html).
+
 ## Inscriptions and palm leaves
 
 The experimental inscription model on the [inscriptions page](https://sanchaya.github.io/kannada-line-ocr/inscriptions.html),
