@@ -18,7 +18,9 @@ This Kannada OCR is a project of Sanchaya. It is built in the open: the code, mo
 [Servants Of Knowledge](https://servantsofknowledge.in) (SOK) digitises books and manuscripts at the grassroots.
 Its slogan is "Scanning is the New Spinning". The real palm leaf on the
 [inscriptions page](https://sanchaya.github.io/kannada-line-ocr/inscriptions.html) is from a manuscript SOK digitised,
-and its proofread pages are planned as the next training and test data for this model.
+and this model is reading all of SOK's Kannada books on the Internet Archive (see the Corpus, Catalogue, Spotting and
+Typeface pages). About 50 SOK pages are being proofread as a test set of our own, kept out of training; other proofread
+SOK pages are the next real lines for training, which so far come only from MILE-IISc's scans.
 
 ## Contributing
 

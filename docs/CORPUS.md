@@ -60,7 +60,7 @@ Many lines left out as noise are English: these batches hold government gazettes
 
 - **It is machine-read text.** The model reads about 2 to 3 letters in 100 wrongly on clean print (see [Results](RESULTS.md)), more on old, faded or decorated pages. Nobody has proofread it. Words split by a space that isn't there (ಮಾ ವನ) are a common error.
 - **Old letter forms are read as modern ones.** Text in ಱ and ೞ, and old-style vowel signs, may come out in their modern spelling or misread.
-- **Only Kannada script.** English and other Latin-script lines are read as noise and mostly left out. Pages in Sanskrit, Tulu or Konkani written in Kannada script are kept, but are not yet tagged by language; that comes once the page language spotter is ready.
+- **Only Kannada script.** English and other Latin-script lines are read as noise and mostly left out. Pages in Sanskrit, Tulu or Konkani written in Kannada script are kept, and the full read now tags each page's language beside its text, but the corpus does not use those tags yet.
 - **Tables, verse and two-column pages** may be read in the wrong order, or across both columns, where the column finder misses.
 - **The rules leave some real lines out and keep some noise.** Very short lines of real words (two short words) can be taken as noise; noise with a long run of letters can stay.
 - **Counts are rounded down for very rare words.** Once the totals hold 8 million distinct words, words seen only once are let go to keep within a runner's memory.
