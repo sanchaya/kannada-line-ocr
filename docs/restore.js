@@ -1,7 +1,7 @@
-// Inscriptions and palm leaves: restore a photo to black letters on white before app.js reads it.
+// Inscriptions and palm leaves: restore a photo to dark letters on white before app.js reads it.
 // The same steps as restore() in heritage.py: take the leaf's red channel (or luminance), take away the slab's or
-// leaf's own light and tone, keep only what is darker (and for stone, lighter) than its surroundings, threshold,
-// then drop grain and cracks. The letter size is measured from a first rough pass.
+// leaf's own light and tone, keep only what is darker (and for stone, lighter) than its surroundings, stretch it,
+// then drop cracks and holes. The letter size is measured from a first rough pass.
 
 // Gaussian blur of a Float32Array image by three box blurs (close to cv2.GaussianBlur)
 function boxSizes(sigma) {
@@ -55,8 +55,19 @@ function inkMask({ g, w, h }, kind, s) {
   const t = otsu(u), ink = new Uint8Array(w * h);
   let n = 0;
   for (let i = 0; i < u.length; i++) { ink[i] = u[i] > t; n += ink[i]; }
-  if (n > ink.length / 2) for (let i = 0; i < ink.length; i++) ink[i] = 1 - ink[i];  // took the background for ink
+  const flip = n > ink.length / 2;
+  if (flip) for (let i = 0; i < ink.length; i++) ink[i] = 1 - ink[i];  // took the background for ink
+  ink.shade = () => shade(u, flip);
   return ink;
+}
+// how dark each pixel's ink is, 0 to 1, the bare leaf or slab at 0 (ink_mask(shade=True))
+function shade(u, flip) {
+  const hist = new Float64Array(256);
+  for (const x of u) hist[flip ? 255 - x : x]++;
+  const pct = q => { let c = 0; for (let i = 0; i < 256; i++) { c += hist[i]; if (c >= q * u.length) return i; } return 255; };
+  const lo = pct(0.5), hi = pct(0.995), v = new Float32Array(u.length);
+  for (let i = 0; i < u.length; i++) v[i] = Math.min(1, Math.max(0, ((flip ? 255 - u[i] : u[i]) - lo) / Math.max(hi - lo, 1e-6))) ** 0.7;
+  return v;
 }
 
 // 8-connected components: label per pixel and [x0, y0, x1, y1, area] per label
@@ -186,14 +197,27 @@ function morph(m, w, h, r, grow) {
 function restoreGrey(grey, kind, size) {
   const { w, h } = grey;
   const s = size || letterSize(inkMask(grey, kind, Math.max(12, Math.min(w, h) / 10)), w, h);
-  const ink = inkMask(grey, kind, s), { lab, st } = components(ink, w, h), keep = new Set();
+  const ink = inkMask(grey, kind, s), { lab, st } = components(ink, w, h), gone = new Set();
   for (const [l, [x0, y0, x1, y1, a]] of st) {
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-    if (a >= (s / 8) ** 2 && !(Math.max(bw, bh) > 2.5 * s && a < 0.08 * bw * bh) && !(Math.min(bw, bh) > 1.5 * s && a > 0.5 * bw * bh)) keep.add(l);  // not grain, a crack or a hole
+    if ((Math.max(bw, bh) > 2.5 * s && a < 0.08 * bw * bh) || (Math.min(bw, bh) > 1.5 * s && a > 0.5 * bw * bh)) gone.add(l);  // a crack or a hole
   }
-  const bw = new Float32Array(w * h).fill(255);
-  for (let i = 0; i < bw.length; i++) if (lab[i] && keep.has(lab[i])) bw[i] = 0;
-  return { out: Uint8Array.from(gauss(bw, w, h, 0.7), Math.round), s };  // a little grey for app.js's Otsu threshold
+  // keep the strokes' shading rather than cutting them to black and white, so faint thin strokes stay whole;
+  // small marks next to a letter stay too, as they may be parts of faint strokes (restore(soft=True))
+  const small = new Set(), big = new Uint8Array(w * h), hit = new Set();
+  for (const [l, b] of st) if (b[4] < (s / 8) ** 2) small.add(l);
+  for (let i = 0; i < big.length; i++) big[i] = lab[i] && !small.has(lab[i]);
+  const near = morph(big, w, h, Math.max(1, Math.round(s / 4)), true);
+  for (let i = 0; i < near.length; i++) if (near[i] && small.has(lab[i])) hit.add(lab[i]);
+  for (const l of small) if (!hit.has(l)) gone.add(l);  // grain away from any letter
+  const cut = new Uint8Array(w * h);
+  for (let i = 0; i < cut.length; i++) cut[i] = lab[i] && gone.has(lab[i]);
+  const kept = new Uint8Array(w * h);
+  for (let i = 0; i < kept.length; i++) kept[i] = lab[i] && !gone.has(lab[i]);
+  const v = ink.shade(), off = morph(cut, w, h, 1, true), on = morph(kept, w, h, Math.max(1, Math.round(s / 4)), true);
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = off[i] || !on[i] ? 255 : Math.round(255 - 255 * v[i]);  // faint grain away from letters too
+  return { out, s };
 }
 
 // restore the leaf (or stone) alone, the cloth around it left white: the dark cloth would swamp the ink threshold
@@ -274,3 +298,21 @@ $('sample-ins').addEventListener('click', async () => {
   $('truth').value = txt;
   run(new File([img], `sample-${name}.jpg`, { type: 'image/jpeg' }));
 });
+
+// A photo waits for Process, so the kind can be picked first: catch the choice before app.js reads it at once
+let chosen = null;
+function choose(file) {
+  if (!file) return;
+  chosen = file; $('truth').value = '';
+  $('process').disabled = false;
+  $('chosen').textContent = `${file.name} is ready. Pick stone, palm leaf or rubbing, then press Process.`;
+}
+window.addEventListener('change', e => {
+  if (e.target.id !== 'file') return;
+  e.stopImmediatePropagation(); choose(e.target.files[0]);
+}, true);
+window.addEventListener('drop', e => {
+  if (!$('drop').contains(e.target)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); $('drop').classList.remove('over'); choose(e.dataTransfer.files[0]);
+}, true);
+$('process').addEventListener('click', () => chosen && run(chosen));

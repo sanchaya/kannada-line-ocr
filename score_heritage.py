@@ -68,6 +68,7 @@ def main():
     ap.add_argument('--kind', default='stone', choices=list(heritage.MAKE), help='for --real')
     ap.add_argument('--lines', action='store_true', help='for --real: each photo is one line, read whole')
     ap.add_argument('--out', default='heritage-score.json')
+    ap.add_argument('--soft', action='store_true', help='restore keeping the strokes\' shading')
     ap.add_argument('--show', type=int, default=2)
     a = ap.parse_args()
     dev, res = device(), {}
@@ -76,7 +77,7 @@ def main():
         items = [(a.kind, os.path.basename(p), open(os.path.splitext(p)[0] + '.txt', encoding='utf-8').read(),
                   np.array(Image.open(p).convert('RGB')))
                  for p in sorted(glob.glob(a.real + '/*.*')) if not p.endswith('.txt') and os.path.exists(os.path.splitext(p)[0] + '.txt')]
-        restored = [heritage.restore(ph, k) for k, _, _, ph in items]  # letter size measured on the page
+        restored = [heritage.restore(ph, k, soft=a.soft) for k, _, _, ph in items]  # letter size measured on the page
         engines = {}
         for c in a.ckpt:
             model, ck = load(c, dev)
@@ -87,7 +88,7 @@ def main():
             engines['tesseract'] = (lambda im: tesseract(Image.fromarray(im), 'kan', TESSDATA)) if a.lines else tesseract_page
     else:
         items = drawn_set(synth.Fonts(a.fonts.split(',')))
-        restored = [heritage.restore(ph, k) for k, _, _, ph in items]
+        restored = [heritage.restore(ph, k, soft=a.soft) for k, _, _, ph in items]
         engines = {}
         for c in a.ckpt:
             model, ck = load(c, dev)

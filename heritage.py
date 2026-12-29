@@ -23,8 +23,9 @@ def to_grey(img, kind):
     return cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
 
 
-def restore(img, kind='stone', size=None, invert=None, crop=True):
+def restore(img, kind='stone', size=None, invert=None, crop=True, soft=False):
     """RGB or grey uint8 photo -> grey uint8, black letters on white.
+    soft: keep the strokes' shading instead of cutting them to black and white, so faint thin strokes stay whole.
     size: letter height in pixels; None measures it from a first rough pass. invert: None guesses from the result.
     crop: for a leaf or stone, look for it on a dark background (cloth) and restore only that part, as the dark
     background would otherwise swamp the ink threshold."""
@@ -36,13 +37,28 @@ def restore(img, kind='stone', size=None, invert=None, crop=True):
             ys, xs = np.nonzero(m)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             part = np.where(m, g, np.median(g[m]))[y0:y1, x0:x1]
-            out[y0:y1, x0:x1] = np.where(m[y0:y1, x0:x1], restore(part, kind, size, invert, False), 255)
+            out[y0:y1, x0:x1] = np.where(m[y0:y1, x0:x1], restore(part, kind, size, invert, False, soft), 255)
             return out
     if kind == 'rubbing':
         g = 255 - g  # its letters are the light part
     if size is None:
         size = letter_size(ink_mask(g, kind, max(12, min(g.shape) / 10), invert))
-    return np.where(clean(ink_mask(g, kind, size, invert), size), 0, 255).astype(np.uint8)
+    raw = ink_mask(g, kind, size, invert)
+    if not soft:
+        return np.where(clean(raw, size), 0, 255).astype(np.uint8)
+    v = ink_mask(g, kind, size, invert, shade=True)
+    gone = raw & ~clean(raw, size, tiny=False)  # cracks and holes
+    n, lab, st, _ = cv2.connectedComponentsWithStats(raw.astype(np.uint8), connectivity=8)
+    small = st[:, 4] < (size / 8) ** 2
+    small[0] = False
+    r = max(1, round(size / 4))
+    near = cv2.dilate((raw & ~small[lab]).astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+    hit = np.zeros(n, bool)
+    hit[np.unique(lab[near])] = True
+    gone |= (small & ~hit)[lab]  # grain away from any letter; small pieces next to one may be parts of a faint stroke
+    v[cv2.dilate(gone.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
+    v[cv2.dilate((raw & ~gone).astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) == 0] = 0  # faint grain
+    return (255 - 255 * v).astype(np.uint8)
 
 
 def leaf_region(g):
@@ -94,7 +110,7 @@ def find_lines(restored):
     return boxes
 
 
-def ink_mask(g, kind, s, invert):
+def ink_mask(g, kind, s, invert, shade=False):
     bg = cv2.GaussianBlur(g, (0, 0), 1.5 * s)  # the slab's or leaf's light and tone, without the letters
     d = np.maximum(bg - g, 0)  # dark ink, or the shadow in a groove
     if kind == 'stone':
@@ -102,7 +118,13 @@ def ink_mask(g, kind, s, invert):
     d = cv2.GaussianBlur(d / (bg + 8), (0, 0), max(0.5, s / 40))  # only grain finer than a stroke
     d = cv2.normalize(d, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     ink = cv2.threshold(d, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1] > 0
-    return ~ink if (invert if invert is not None else ink.mean() > 0.5) else ink
+    flip = invert if invert is not None else ink.mean() > 0.5
+    if shade:  # how dark each pixel's ink is, 0 to 1, the bare leaf or slab at 0
+        v = d.astype(np.float32) / 255
+        v = 1 - v if flip else v
+        lo, hi = np.percentile(v, 50), np.percentile(v, 99.5)
+        return np.clip((v - lo) / (hi - lo + 1e-6), 0, 1) ** 0.7
+    return ~ink if flip else ink
 
 
 def letter_size(ink):
@@ -145,17 +167,17 @@ def _pitch(ink):
     return None
 
 
-def clean(ink, s):
+def clean(ink, s, tiny=True):
     """Drop grain (blobs far smaller than a stroke), cracks (long thin marks much larger than a letter) and solid
     blobs much larger than a letter (a leaf's string hole, a chip out of the stone)."""
     n, lab, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
     keep = np.zeros(n, bool)
     for i in range(1, n):
         x, y, bw, bh, area = st[i]
-        tiny = area < (s / 8) ** 2
+        small = tiny and area < (s / 8) ** 2
         crack = max(bw, bh) > 2.5 * s and area < 0.08 * bw * bh
         blob = min(bw, bh) > 1.5 * s and area > 0.5 * bw * bh
-        keep[i] = not tiny and not crack and not blob
+        keep[i] = not small and not crack and not blob
     return keep[lab]
 
 

@@ -48,6 +48,7 @@
       <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols"> Find columns</label>
       <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm" checked> Use the Kannada letter model</label>
     </div>
+    <p><button id="process" disabled>Process</button> <span id="chosen" class="sub">Choose a photo, pick what it is, then press Process.</span></p>
     <p><button id="sample-ins">Try a sample</button> <select id="sample-kind"><option value="stone">stone</option><option value="leaf">palm leaf (drawn)</option><option value="leaf-real">real palm leaf (SOK)</option><option value="rubbing">rubbing</option></select>
       <small class="sub">The first six lines of the Halmidi inscription, drawn in the Hoysala old-script font and made to look carved, inked on a leaf or rubbed. These drawn samples are not real photos, and the model was never trained on this text. Real photos with checked readings are still being gathered. The real palm leaf is <a href="#real-leaf">one leaf from Servants Of Knowledge</a>.</small>
       <button id="sample" hidden></button></p>
@@ -98,16 +99,16 @@
     <p>Leaf 30 of <i lang="kn">Anubhava Rasayana</i>, a palm-leaf manuscript digitised by <a href="https://servantsofknowledge.in/">Servants Of Knowledge</a> (item <a href="https://archive.org/details/skn.anubhavarasayana0000unse2">skn.anubhavarasayana0000unse2</a> on the Internet Archive), shown here smaller. Pick <b>real palm leaf (SOK)</b> beside <b>Try a sample</b> to run it yourself.</p>
     <div class="hal-grid">
       <figure><img src="sample/leaf-real.jpg" alt="A real palm leaf with handwritten Kannada, on dark cloth" loading="lazy"><figcaption>The leaf, as scanned</figcaption></figure>
-      <figure><img src="sample/leaf-real-restored.png" alt="The same leaf, restored to black letters on white" loading="lazy"><figcaption>Restored: the cloth, the string holes and the leaf colour are gone</figcaption></figure>
+      <figure><img src="sample/leaf-real-restored.png" alt="The same leaf, restored to dark letters on white" loading="lazy"><figcaption>Restored: the cloth, the string holes and the leaf colour are gone, and the strokes keep their shading</figcaption></figure>
     </div>
-    <p>The restore works: the strokes come out clean and black. The reading does not work yet. The writing is a scribe's hand, and none of the three readers has seen anything like it. The first line each one gives:</p>
+    <p>The restore keeps each stroke's shading instead of cutting it to black and white, so the thin strokes stay whole and the leaf reads as well as the scan does. The reading does not work yet. The writing is a scribe's hand, and none of the three readers has seen anything like it. The first line each one gives:</p>
     <div class="scroll"><table class="hal">
       <tr><th>Reader</th><th>First line it reads</th></tr>
-      <tr><td>Inscription model</td><td lang="kn">ಬಕಕಮತ್ವರರಕಕಕದಪರಕಧದಕನಕನನು ಜಪಬಕನಕ ಮಾಳವಕಜಕಕ ಕಕವನ ತೆದ ಲಕರನನರದ ಕಕಲದ ॥೮೫॥</td></tr>
-      <tr><td>Print model</td><td lang="kn">।4- 1 ೩೨1 ತ; ೬;೩-- a.tvt. ೩11 ಇ4 ಕ್.್. ಗ tv.ಳಳ್ ನ್</td></tr>
-      <tr><td>Tesseract</td><td lang="kn">ಎ ವತಿ ಕಾನ ಇರೂ ಪ ಹ ರ ೋ ೋ ೊೋ ನಾಲ-ಕೇಲೂಅಷ್ಟ್ಯಗ ಇಕ್ರೀಘೂಗಶಾಸ್‌</td></tr>
+      <tr><td>Inscription model</td><td lang="kn">ಸಕಕರಕನದದಕಮರರಕರಕಕಕದವ ॥ರಕ ಲಂನಕಮಾಲವಂಕ ತಕ ಬನತಂ ತೆರೇರಜಪದಕಲಂಲದು॥</td></tr>
+      <tr><td>Page model (round 6)</td><td lang="kn">೯೨೫ಮತತವಜ್ಮರ್ಂಮಂದ್ತ್್ಕ್ಯಂತಳಳ್ಳಪ್ಪ ತರ್್೯ವಂನಮೊಳ್ವೊಳಳೊ ವಂಬುಳಪಅಳಪರಳ್ಳೀಯಸಗ್ಗೆಲದೇಯಯಯ</td></tr>
+      <tr><td>Tesseract</td><td lang="kn">ಸ್ಪ ಎಡ ದ ಅಂ ರೋ ಯ ುುಉ(ಯರಸುುೂೂಟರ್ಡ್ತಲೋಲಬ</td></tr>
     </table></div>
-    <p>There is no checked reading of this leaf, so these can't be scored. The inscription model at least keeps to Kannada letters. With 20 to 30 leaves that have checked readings, it could be trained on this hand and scored.</p>
+    <p>There is no checked reading of this leaf, so these can't be scored. The page model picks up a few real words further along (<span lang="kn">ವಿಲ್ಲದ</span>, <span lang="kn">ವಿದರಿಂದುಂ</span> in its second line), but most of it is wrong. With 20 to 30 leaves that have checked readings, it could be trained on this hand and scored.</p>
   </section>
 
   <section class="card" id="halmidi">
@@ -130,34 +131,35 @@
     </div>
     <p>What each engine reads from the restored stone sample (first words; the truth starts <span lang="kn">ಜಯತಿ ಶ್ರೀ ಪರಿಷ್ವರ್ಙ್ಗ ಶ್ಯಾರ್ಙ್ಗ ವ್ಯಾನತಿರ್ ಅಚ್ಯುತಃ ದಾನಕ್ಷೆರ್ …</span>):</p>
     <ul class="hal-read" lang="kn">
-      <li><b>Inscription model:</b> ಜಯಲ ತ್ರೀ ಪರಿಷ್ಟ್ಣತ್ಯಾದ್ನಮ್ಯಾನನರ್ ಅವ್ೃಂರಃ ದಾನಕ್ಷೆರ್ ಯುಗಾನಾ್ಿ ಚಿಷ್ಟಾನಾನ್ತು ಸುದಭನಃ ನಮಃ ಶ್ರೀಮರ…</li>
-      <li><b>Print model:</b> ಇಯಲ ಏeತಿಱ್ತಗತ್nMy್ರalರsಕುಃ eag್e ಮುಗುತ್್ನ್ನ ೩್ತನಾತ್ತು Ba೩l4 ಎ54 ಕae 9aoೞ೬೩ ಏ್ 1 Nಂ್ಕುಽ ಶ ೩…</li>
-      <li><b>Tesseract:</b> ಜಯಂ 6) ಐಶಿಪ್ರಹ್ಠದದು ಸದ 3ರ ಅತುರ ದಾಪಿರ ಮುಕಿಸದ್ದಾ</li>
+      <li><b>Inscription model:</b> ಜಯಲ ತ್ರೀ ಪರಿಷ್ಷಷ್ಣ ್ಾದ್ಪ್ಯಾನತಿರ್ ಅಚ್ಮುರಣದಾನಕ್ಷೆರ್ ಯುಕಾನ್ನಳ್ನಿನಿ ಭಿಷ್ದಾನಾನ್ತು ಸುದಶ್ನ ನಮ್ಮ ಶ್ರೀಮರ್…</li>
+      <li><b>Page model (round 6):</b> ಜಯಲ ತ್ರಿ ಲರಿಷ್ರನ್ಲತ್ಯಾನ್ೆ ಬ್ಯಣೆಸನರ ಅನ್ರಃ ದಾನಜ್ಷೇರ ಮುಕಾಣಾನ್ನೀ ಸಿಷ್ಟೊನಾನ್ತು ಸುಜನನಃ…</li>
+      <li><b>Tesseract:</b> ಜಯಲ ಗ್ರ ಅಕಿಶ್ರಭ್ಞೃೃದದ ಣಿಕ ಅತನ ದಾಪ್ರೆರ ಹುಣಸ</li>
     </ul>
     <p>Character error rate, lower is better (spaces ignored, since carvers left few word gaps):</p>
     <div class="scroll"><table class="hal">
-      <thead><tr><th></th><th>Inscription model</th><th>Print model</th><th>Tesseract</th></tr></thead>
+      <thead><tr><th></th><th>Inscription model</th><th>Page model (round 6)</th><th>Tesseract</th></tr></thead>
       <tbody>
-        <tr><td>90 drawn lines (10 lines, 3 looks, 3 draws each), restored</td><td><b>29.6%</b></td><td>49.4%</td><td>60.1%</td></tr>
-        <tr><td>the same, not restored</td><td>53.2%</td><td>57.9%</td><td>61.1%</td></tr>
-        <tr><td>drawn sample page: stone, restored</td><td><b>32.3%</b></td><td>85.7%</td><td>77.7%</td></tr>
-        <tr><td>drawn sample page: palm leaf, restored</td><td><b>13.3%</b></td><td>70.0%</td><td>69.3%</td></tr>
-        <tr><td>drawn sample page: rubbing, restored</td><td><b>9.7%</b></td><td>69.7%</td><td>67.0%</td></tr>
+        <tr><td>90 drawn lines (10 lines, 3 looks, 3 draws each), restored</td><td><b>26.1%</b></td><td>27.8%</td><td>56.4%</td></tr>
+        <tr><td>the same, not restored</td><td>53.2%</td><td><b>47.7%</b></td><td>61.1%</td></tr>
+        <tr><td>drawn sample page: stone, restored</td><td><b>35.7%</b></td><td>49.3%</td><td>76.3%</td></tr>
+        <tr><td>drawn sample page: palm leaf, restored</td><td><b>10.7%</b></td><td>30.3%</td><td>68.7%</td></tr>
+        <tr><td>drawn sample page: rubbing, restored</td><td><b>8.3%</b></td><td>24.3%</td><td>66.7%</td></tr>
       </tbody>
     </table></div>
+    <p>The page model is the one the main test page uses. It reads drawn lines about as well when they're restored, but the inscription model reads every restored sample page better, so this page keeps the inscription model. The restore now keeps each stroke's shading rather than cutting it to black and white: that helps the leaf and the rubbing (13.3% to 10.7%, 9.7% to 8.3%) and costs the stone page a little (32.3% to 35.7%).</p>
 
     <h3>Real Halmidi letters</h3>
     <p>Two real images of the Halmidi stone were tried. They aren't shown here until we know where they come from and whether we may show them.</p>
     <ul>
       <li><b>A published hand copy with its reading:</b> the stone's letters drawn line by line, with the editor's modern Kannada reading printed under each line. Its 15 straight lines, cut out and scored against that reading.</li>
-      <li><b>A photo of the stone,</b> edge-enhanced so the carved letters show as light outlines. The restore turns the outlines black and drops most of the grain, but the letters stay hollow outlines, which no model here has seen. Scored on the whole body of the stone against the same reading.</li>
+      <li><b>A photo of the stone,</b> edge-enhanced so the carved letters show as light outlines. The restore drops most of the grain, but the letters stay hollow outlines, which no model here has seen. Scored on the whole body of the stone against the same reading.</li>
     </ul>
     <div class="scroll"><table class="hal">
-      <thead><tr><th></th><th>Inscription model</th><th>Print model</th><th>Tesseract</th></tr></thead>
+      <thead><tr><th></th><th>Inscription model</th><th>Page model (round 6)</th><th>Tesseract</th></tr></thead>
       <tbody>
-        <tr><td>hand copy, 15 lines, restored</td><td>81.9%</td><td>90.6%</td><td>89.3%</td></tr>
-        <tr><td>hand copy, not restored</td><td>82.8%</td><td>90.8%</td><td>90.8%</td></tr>
-        <tr><td>edge-enhanced photo, restored</td><td>87.0%</td><td>84.4%</td><td>91.3%</td></tr>
+        <tr><td>hand copy, 15 lines, restored</td><td>82.5%</td><td>83.4%</td><td>91.5%</td></tr>
+        <tr><td>hand copy, not restored</td><td>82.8%</td><td>84.3%</td><td>90.8%</td></tr>
+        <tr><td>edge-enhanced photo, restored</td><td>100%</td><td>100%</td><td>94.8%</td></tr>
       </tbody>
     </table></div>
     <p>So the restore works, and the model beats Tesseract on lines drawn in our fonts, but real 5th-century letters are still read wrongly: they look too different from any font we train on.
@@ -185,6 +187,6 @@
 </script>
 <script src="lex.js?v=20261228m"></script>
 <script src="app.js?v=20261229u"></script>
-<script src="restore.js?v=20261229b"></script>
+<script src="restore.js?v=20261229c"></script>
 </body>
 </html>

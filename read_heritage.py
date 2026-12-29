@@ -54,7 +54,7 @@ def main():
     dev = device()
     model, ck = load(a.ckpt, dev)
     for path in a.photos:
-        g = heritage.restore(np.array(Image.open(path).convert('RGB')), a.kind, a.size)
+        g = heritage.restore(np.array(Image.open(path).convert('RGB')), a.kind, a.size, soft=True)
         if a.save_restored:
             Image.fromarray(g).save(os.path.splitext(path)[0] + '.restored.png')
         lines = read(g, model, ck['chars'], dev)

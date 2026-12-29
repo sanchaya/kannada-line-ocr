@@ -39,6 +39,9 @@ A few hundred checked lines would let the model learn from real wear, not only f
 3. **Threshold:** a light blur keeps strokes and drops grain finer than a stroke, then Otsu's threshold.
 4. **Clean:** drop specks much smaller than a stroke, cracks (long, thin marks much larger than a letter) and solid
    blobs much larger than a letter (a leaf's string hole, a chip out of the stone).
+   The reader and the browser (`restore(soft=True)`) keep each stroke's shading instead of the black-and-white cut:
+   the threshold only says where the letters are, so cracks, holes and grain away from letters are cleared, while
+   faint thin strokes next to a letter stay whole. Training still uses the black-and-white cut.
 5. **Size:** every step is scaled to the letter size, measured from the photo: 0.45 of the spacing between lines
    (measured in upright strips across a wide leaf, so a slanting leaf still shows it), or a single line's height,
    or failing that the height of letter-like marks.
@@ -47,7 +50,8 @@ A few hundred checked lines would let the model learn from real wear, not only f
 Reading: lines are found from the same line spacing, and a line much wider than 25 times its height (a palm leaf's
 lines run the whole leaf) is read in pieces cut at the emptiest column, since the model squeezes anything wider.
 
-The browser does the same in JavaScript; on the drawn samples its result matches Python on 99% of pixels.
+The browser does the same in JavaScript; on the samples its result is within 1.5 grey levels of Python's on average
+(3.3 on the real leaf).
 
 ## Training lines (`heritage.py`, `train_heritage.py`)
 
@@ -72,22 +76,28 @@ checkpoint (copy `ckpt/last.pt` to `ckpt/heritage.pt` first). `--old-share` sets
 ## Scores
 
 Character error rate, spaces ignored. Inscription model = `ckpt/heritage.pt` (the print model trained on for 70 more
-minutes on CPU, half old-script lines); print model = `ckpt/last.pt`.
+minutes on CPU, half old-script lines); page model = round 6 (release `model`, `last.pt`). Restored = the soft
+restore above. Scored 2026-12-29.
 
-| Test | Inscription model | Print model | Tesseract |
+| Test | Inscription model | Page model (round 6) | Tesseract |
 |---|---|---|---|
-| 90 drawn Halmidi lines (10 lines x stone, leaf, rubbing x 3 draws), restored | **29.6%** | 49.4% | 60.1% |
-| the same, not restored | 53.2% | 57.9% | 61.1% |
-| drawn sample page (6 lines, Hoysala font): stone / leaf / rubbing, restored | **32.3 / 13.3 / 9.7%** | 85.7 / 70.0 / 69.7% | 77.7 / 69.3 / 67.0% |
-| real letters: published Halmidi hand copy, 15 lines, restored | 81.9% | 90.6% | 89.3% |
-| real stone: edge-enhanced photo of the Halmidi stone, restored | 87.0% | 84.4% | 91.3% |
-| 16 MILE print pages (line CER) | 20.2% | **4.3%** | 4.6% |
+| 90 drawn Halmidi lines (10 lines x stone, leaf, rubbing x 3 draws), restored | **26.1%** | 27.8% | 56.4% |
+| the same, not restored | 53.2% | **47.7%** | 61.1% |
+| drawn sample page (6 lines, Hoysala font): stone / leaf / rubbing, restored | **35.7 / 10.7 / 8.3%** | 49.3 / 30.3 / 24.3% | 76.3 / 68.7 / 66.7% |
+| real letters: published Halmidi hand copy, 15 lines, restored | 82.5% | 83.4% | 91.5% |
+| real stone: edge-enhanced photo of the Halmidi stone, restored | 100% | 100% | 94.8% |
+| 16 MILE print pages (line CER) | 20.2% | **2.08%** | 4.75% |
 
 By font on the drawn lines (an earlier run): about 14% for Karnata Bandipur, 24% for Hoysala and 80% for Kadamba. The inscription model is worse on print,
-so the main page keeps the print model and only `inscriptions.html` uses this one.
+so the main page keeps the page model and only `inscriptions.html` uses this one. Round 6 is closer on drawn lines than
+round 2 was, but the inscription model still reads every restored sample page better.
+
+With the black-and-white restore (before 2026-12-29) the inscription model scored 30.9 / 33.2 / 24.2% on the drawn
+stone / leaf / rubbing lines and 32.3 / 13.3 / 9.7% on the sample pages; the soft restore gives 26.2 / 28.2 / 24.0%
+and 35.7 / 10.7 / 8.3%.
 
 Real palm leaves (Anubhava Rasayana, a Servants Of Knowledge item on the Internet Archive): the restore gives clean
-black strokes with the string hole and the cloth gone, but the reading is still mostly wrong, as the leaf's
+strokes with the string hole and the cloth gone, but the reading is still mostly wrong, as the leaf's
 hand is unlike the fonts. There is no checked reading to score it against yet; 20 to 30 leaves with checked readings
 would give a proper score. One leaf (leaf 30, item skn.anubhavarasayana0000unse2) is the real palm-leaf sample in docs/sample/leaf-real.jpg; the two real Halmidi images are not in this repository.
 
