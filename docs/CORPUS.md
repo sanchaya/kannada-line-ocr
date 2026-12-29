@@ -9,7 +9,8 @@ The full read covers 37,302 books and about 3.15 million pages in 1,420 batches.
 | What | Where | What is in it |
 |---|---|---|
 | Cleaned text, one zip per batch of about 3,000 pages | releases `corpus-0`, `corpus-1`, `corpus-2`, file `corpus-NNNN.zip` | `texts/ID.txt`: each book's kept lines; each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv`: page, line, confidence, flag and text of every kept line. `stats.json`: each book's counts. `words.tsv.gz`: word, book, count |
-| Word list | release `corpus`, `words.tsv` | words seen 5 or more times in 3 or more books, with their count and number of books, most used first |
+| Word list | release `corpus`, `words.tsv` | words seen 5 or more times in 3 or more books, with their count and number of books, most used first. Words people confirmed on the word check page are in it however rare, and words they found to be misreadings are left out |
+| Word list in spelling-check form | release `corpus`, `lex-corpus.txt` | the same words, one per line, in the spelling `lexicon.py` matches on. The spell check does not use it (see below) |
 | Long word list | release `corpus`, `words-all.tsv.gz` | every word seen twice or more, misreadings included |
 | Book list | release `corpus`, `books.json` | every book: identifier, title, year, licence, pages, kept lines, words, share of known words, batch |
 | Running totals | release `corpus`, `state.pkl.gz` | what `corpus.py merge` adds each new batch to |
@@ -50,10 +51,23 @@ From the first 35 batches (490 books, 93,042 pages), built on 28 December 2026:
 
 Many lines left out as noise are English: these batches hold government gazettes and reports in English, which the model reads as Kannada-looking noise. For the whole collection the corpus comes to roughly 400 million words and about 10 GB of zips. The search page shows the counts as they stand.
 
+## The corpus words and the spell check
+
+The Try and proofreading pages underline words that are in none of the word lists in `docs/words`. We tested whether adding the corpus's likely words as a third list would help, with `lexcheck.py`: it reads the 250 MILE-IISc Kannada test pages with the site's model (8,272 lines, 2.02% of characters wrong) and lines each word read up with the true text.
+
+| | Right words flagged (false flags) | Misread words flagged |
+|---|---|---|
+| Kittel and Alar lists | 2,043 of 43,052 | 993 of 4,362 |
+| with the corpus words added | 669 | 318 |
+
+The corpus words clear 1,374 false flags, but 675 of the 993 misreads the lists catch stop being flagged too: about two thirds of each. A third of flagged words are real misreads either way, so the check would only flag fewer words, not better ones. On the 16 pages the model is scored on the result is the same (82 of 151 false flags cleared, 30 of 54 caught misreads hidden). The reason is that the corpus is read by the same model, so a misreading it makes often turns up often in the corpus. So the spell check leaves the corpus list out.
+
+What does go in is what people check. Words confirmed on the word check page (`wordcheck.py`, `docs/words/checked.txt`) are used by the spell check on the Try and proofreading pages, by `read_page.py --words`, and by the corpus build, which keeps them in `words.tsv` however rare. Words found there to be misreadings (`docs/words/misreads.tsv`) are taken out of `words.tsv`. The corpus is rebuilt every night, so each night's word list carries the answers given so far. To test a list again, for example after a new model: `python lexcheck.py MILE_DIR LIST.txt`.
+
 ## Licences
 
 - **Book text.** Each book's text comes from its Internet Archive item and carries that item's terms; `books.json` lists the licence or rights of each one. Of the 37,361 items, 5,402 carry a Creative Commons licence or public domain mark (most CC BY-NC 4.0 or CC BY-NC-SA 4.0); the rest state none. Servants Of Knowledge put these books on the Archive as government publications or as works cleared for public release.
-- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `books.json`, the search files): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the same as the Kittel word list. Credit them as “Kannada corpus word counts, Sanchaya (github.com/sanchaya/kannada-line-ocr)”, and share what you make from them under the same licence.
+- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `lex-corpus.txt`, `books.json`, the search files): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the same as the Kittel word list. Credit them as “Kannada corpus word counts, Sanchaya (github.com/sanchaya/kannada-line-ocr)”, and share what you make from them under the same licence.
 - **Code** (`corpus.py`, the workflow and the search page): as the rest of this repository.
 
 ## Limits

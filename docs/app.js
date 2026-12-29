@@ -24,7 +24,7 @@ async function loadModel() {
     $('lm-opt').hidden = false;
   }).catch(() => {});
   // word lists (docs/words/README.md) to underline words that may be misread
-  Promise.all(['ck', 'alar'].map(n => fetch(`words/${n}.txt`).then(r => r.ok ? r.text() : ''))).then(ts => {
+  Promise.all(['ck', 'alar', 'checked'].map(n => fetch(`words/${n}.txt`).then(r => r.ok ? r.text() : ''))).then(ts => {
     const s = new Set(ts.join('\n').split('\n').filter(Boolean));
     if (!s.size) return;
     words = s;

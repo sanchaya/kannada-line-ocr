@@ -8,7 +8,9 @@ python3 corpus.py batch batch-0007.zip books.csv out    clean every book of one 
     words.tsv.gz   word, book, count (Kannada words of the kept lines that are not flagged low)
 python3 corpus.py merge state.pkl.gz out/ [out2/ ...]  fold batch outputs (folders named batch-NNNN) into the running
     totals; state-batches.txt beside it lists the batches folded in
-python3 corpus.py site state.pkl.gz books.csv dest/    write the word lists and the search files for the site
+python3 corpus.py site state.pkl.gz books.csv dest/ [WORDS_DIR]   write the word lists and the search files for the
+    site. Words in WORDS_DIR (docs/words) checked.txt count as likely words, those in misreads.tsv never do: these
+    are the word check page's answers (wordcheck.py). lex-corpus.txt: the likely words in lexicon.py's spelling
 python3 corpus.py test                               self-check of the cleaning rules
 """
 import csv, gzip, json, os, pickle, re, sys, zipfile
@@ -171,8 +173,19 @@ def shard(w):
     return '-'.join(f'{ord(c):04x}' for c in k)
 
 
-def site(path, books_csv, dest):
+def word_file(path):
+    """The words of a docs/words file (one per line, anything after a tab ignored), in lexicon.py's spelling."""
+    import lexicon
+    if not os.path.exists(path): return set()
+    return {lexicon.norm(lexicon.clean(l.split('\t')[0])) for l in open(path, encoding='utf-8') if not l.startswith('#')} - {''}
+
+
+def site(path, books_csv, dest, words_dir=None):
+    import lexicon
     s = load_state(path)
+    # the word check page's answers (wordcheck.py tally): words people confirmed, and words they called misreadings
+    words_dir = words_dir or lexicon.WORDS
+    sure, wrong = word_file(os.path.join(words_dir, 'checked.txt')), word_file(os.path.join(words_dir, 'misreads.tsv'))
     meta = {r['identifier']: r for r in csv.DictReader(open(books_csv, encoding='utf-8'))}
     W, books = s['words'], s['books']
     os.makedirs(os.path.join(dest, 'w'), exist_ok=True)
@@ -183,10 +196,16 @@ def site(path, books_csv, dest):
         f.writelines(f'{w}\t{e[0]}\t{e[1]}\n' for w, e in ranked if e[0] >= 2)
     # likely real words: seen 5+ times in 3+ books; the list for spelling checks and Pada Sanchaya
     # a bare consonant (ಕ ಪ ರ ...) is nearly always a piece of a split word, so it is left out; ಈ, ನೀ, ಕೈ stay
-    likely = [(w, e) for w, e in ranked if e[0] >= 5 and e[1] >= 3 and not re.fullmatch('[\u0C95-\u0CB9\u0CDE]', w)]
+    # a word people confirmed is kept however rare; one they called a misreading is left out
+    likely = [(w, e) for w, e in ranked if lexicon.norm(w) not in wrong and (lexicon.norm(w) in sure or
+              (e[0] >= 5 and e[1] >= 3 and not re.fullmatch('[\u0C95-\u0CB9\u0CDE]', w)))]
     with open(os.path.join(dest, 'words.tsv'), 'w', encoding='utf-8') as f:
         f.write('word\tcount\tbooks\n')
         f.writelines(f'{w}\t{e[0]}\t{e[1]}\n' for w, e in likely)
+    # the likely words in lexicon.py's spelling, to try as a spelling list with lexicon.py; the spell check does not
+    # use it, since it hides real misreads as often as it clears false flags (lexcheck.py, docs/words/README.md)
+    open(os.path.join(dest, 'lex-corpus.txt'), 'w', encoding='utf-8').write(
+        ''.join(w + '\n' for w in sorted({lexicon.norm(lexicon.clean(w)) for w, _ in likely} - {''})))
     shards = defaultdict(dict)
     for w, e in likely:
         top = sorted(e[2], reverse=True)[:TOP_BOOKS if e[0] >= 50 else 3]  # fewer books for rarer words keeps files small
@@ -210,7 +229,7 @@ def site(path, books_csv, dest):
     total = sum(e[0] for e in W.values())
     summary = {'batches': len(s['batches']), 'books': len(ok), 'skipped': len(st) - len(ok),
                'pages': sum(x['pages'] for x in ok), 'lines': sum(x['lines'] for x in ok), 'low': sum(x['low'] for x in ok),
-               'dropped': dict(drop), 'words': total, 'distinct': len(W), 'likely': len(likely),
+               'dropped': dict(drop), 'words': total, 'distinct': len(W), 'likely': len(likely), 'confirmed': len(sure),
                'known': round(sum(x['known'] * x['words'] for x in ok) / max(1, sum(x['words'] for x in ok)), 3),
                'shards': sorted(shards)}
     json.dump(summary, open(os.path.join(dest, 'stats.json'), 'w'), indent=1)
@@ -243,7 +262,11 @@ def test():
         json.dump({**json.load(open(os.path.join(d, 'stats.json'))), **{b: {**st, 'words': 1, 'known': 1, 'batch': 3} for b in 'ced'}}, open(os.path.join(d, 'stats.json'), 'w'))
         merge(os.path.join(t, 'state.pkl.gz'), [d, d])
         open(os.path.join(t, 'books.csv'), 'w').write('identifier,title,year,licence,rights\na,A,1900,,\n')
-        site(os.path.join(t, 'state.pkl.gz'), os.path.join(t, 'books.csv'), os.path.join(t, 'site'))
+        site(os.path.join(t, 'state.pkl.gz'), os.path.join(t, 'books.csv'), os.path.join(t, 'site'), t)
+        assert open(os.path.join(t, 'site', 'lex-corpus.txt'), encoding='utf-8').read() == 'ಕನ್ನಡ\n'
+        open(os.path.join(t, 'misreads.tsv'), 'w', encoding='utf-8').write('ಕನ್ನಡ\n')
+        site(os.path.join(t, 'state.pkl.gz'), os.path.join(t, 'books.csv'), os.path.join(t, 'site2'), t)
+        assert open(os.path.join(t, 'site2', 'words.tsv'), encoding='utf-8').read() == 'word\tcount\tbooks\n'
         w = json.load(open(os.path.join(t, 'site', 'w', '0c95.json')))
         rows = json.load(open(os.path.join(t, 'site', 'books.json')))['rows']
         assert w['ಕನ್ನಡ'][:4] == [10, 4, 0, 7] and rows[0][0] == 'a' and rows[-1][-1] == 'list of people', (w, rows)
