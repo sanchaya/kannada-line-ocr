@@ -69,8 +69,8 @@
     }
   });
   ['f-field', 'f-kind', 'f-conf', 'f-q', 'f-open'].forEach(id => $(id).addEventListener('input', filter));
-  $('prev').onclick = () => { pageNo--; draw(); scrollTo(0, $('rows').offsetTop - 120); };
-  $('next').onclick = () => { pageNo++; draw(); scrollTo(0, $('rows').offsetTop - 120); };
+  $('prev').onclick = () => { pageNo--; draw(); $('rows').scrollIntoView({ block: 'start' }); };
+  $('next').onclick = () => { pageNo++; draw(); $('rows').scrollIntoView({ block: 'start' }); };
 
   const csv = rs => rs.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
   const download = (name, text) => {

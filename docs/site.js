@@ -28,4 +28,5 @@
     <p>${t('ಎಲ್ಲವೂ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ. ನಿಮ್ಮ ಕಡತಗಳು ನಿಮ್ಮ ಸಾಧನದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.',
       'Everything runs in your browser. Your files never leave your device.')}</p>`;
   foot.prepend(...notes);
+  document.head.append(Object.assign(document.createElement('script'), { src: 'fit.js?v=20261229a' }));  // one screen per page
 })();

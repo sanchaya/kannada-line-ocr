@@ -38,4 +38,5 @@
     Fonts under their own open licences, listed in the <a href="model.html#licences">model card</a>.</p>
     <p>Everything runs in your browser; your files never leave your computer.</p>`;
   foot.prepend(...notes);
+  document.head.append(Object.assign(document.createElement('script'), { src: 'fit.js?v=20261229a' }));  // one screen per page
 })();

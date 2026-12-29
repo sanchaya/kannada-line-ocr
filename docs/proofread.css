@@ -66,3 +66,5 @@ kbd { font: .82rem "Noto Sans", sans-serif; border: 1px solid var(--line); borde
   #pr-progress { flex-basis: 100%; }
   .pm .ck { margin-left: 0; }
 }
+html.fit .pr-bar { top: 0; }  /* in the page's own scroll box the menu is not above it */
+html.fit .pr-page { top: 5rem; max-height: calc(100dvh - 10rem); }

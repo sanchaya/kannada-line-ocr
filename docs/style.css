@@ -241,3 +241,21 @@ footer .page-note { color: var(--ink); }
 }
 main a { overflow-wrap: anywhere; }  /* a long link never widens a phone page */
 footer .orgs a { white-space: nowrap; }
+
+/* One screen per page (fit.js): the menu stays at the top and only the box under it scrolls */
+html.fit, html.fit body { height: 100%; overflow: hidden; }
+html.fit body { display: flex; flex-direction: column; height: 100dvh; }
+html.fit body > nav { flex: none; position: static; }
+html.fit body > .scroller { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; overscroll-behavior: contain; }
+html.fit nav.site.open { max-height: 75dvh; overflow: auto; }  /* the folded phone menu can be longer than the screen */
+html.fit header { padding-top: .75rem; padding-bottom: .75rem; }
+html.fit main { margin-top: 1rem; }
+.pagetabs { position: sticky; top: 0; z-index: 5; display: flex; gap: .35rem; overflow-x: auto; margin: 0 0 1rem; padding: .5rem 0;
+  background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.doc .pagetabs { background: #fff; margin-top: -.25rem; }
+.pagetabs button { flex: none; white-space: nowrap; margin: 0; padding: .4rem .8rem; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.pagetabs button[aria-selected="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg, var(--a), var(--b)); }
+.pagetabs button .l-kn, .pagetabs button .l-en { font: inherit; color: inherit; }
+@media (max-width: 700px) { html.fit header h1 { font-size: 1.25rem; } html.fit header p { font-size: .9rem; } }
+.cat-table { display: block; max-width: 100%; overflow-x: auto; }  /* a wide table scrolls in its own box on a phone */
