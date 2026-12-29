@@ -7,6 +7,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const WORDS = /([\u0C80-\u0CFF\u200C\u200D]+)/;
 const LOW = 80;  // same mark as the test page
 let page = null, cur = -1, runNo = 0, tessW = null, file = null;
+// test mode (proofread.html?test=sok): SOK test pages score the model, so their text is saved apart and never trained on
+const TEST = new URLSearchParams(location.search).get('test') === 'sok';
+const SET = 'testset/sok/';
+let tests = null, test = null;  // manifest rows; the row being checked
 
 // ---------- what to check ----------
 const textOf = l => l.fixed ?? l.text;
@@ -225,7 +229,7 @@ function go(i) {
 function next() {
   const n = page.lines.length, order = [...Array(n).keys()].map(k => (cur + 1 + k) % n);
   const i = order.find(k => !page.lines[k].checked && flagged(page.lines[k])) ?? order.find(k => !page.lines[k].checked);
-  if (i == null) { P('pr-saved').textContent = 'Every line is checked. Save the page for training.'; P('pr-save').focus(); return; }
+  if (i == null) { P('pr-saved').textContent = TEST ? 'Every line is checked. Look for lines the list missed, then save the test page.' : 'Every line is checked. Save the page for training.'; P(TEST ? 'pr-t-save' : 'pr-save').focus(); return; }
   go(i);
 }
 
@@ -266,10 +270,74 @@ function mark() {
 const base = () => page.name.replace(/\.[^.]+$/, '') + (page.pages > 1 ? `-p${page.no}` : '');
 function download(blob, name) { const a = make('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 
+// a test page: every line checked, saved in its own format so corrections.py refuses it and testset.py check catches it
+function saveTest() {
+  if (!page || !test) return;
+  const left = page.lines.filter(l => !l.checked).length;
+  if (left) { P('pr-saved').textContent = `Check every line first: ${left} still to check. A test page has to be right line by line.`; return; }
+  const lines = page.lines.filter(l => textOf(l)).map(l => ({ text: textOf(l), read: l.text, conf: Math.round(l.conf), ...(l.tess ? { tesseract: l.tess } : {}), image: cropCanvas(l.box).toDataURL('image/png') }));
+  const data = { format: 'kannada-line-ocr test page 1', set: 'sok', file: test.file, identifier: test.identifier, leaf: +test.leaf,
+    language: P('pr-t-lang').value, kind: P('pr-t-kind').value, complete: P('pr-t-all').checked,
+    model: meta.name || `step ${meta.step}`, saved: new Date().toISOString(), lines };
+  const name = test.file.replace(/\.[^.]+$/, '') + '-test.json';
+  download(new Blob([JSON.stringify(data)], { type: 'application/json' }), name);
+  const done = savedTests(); done.add(test.file);
+  try { localStorage.setItem('sok-test:saved', JSON.stringify([...done])); } catch (e) {}
+  testList();
+  P('pr-saved').textContent = `Saved as ${name}. Upload it to the test set's checked folder; it never goes into training.`;
+}
+const savedTests = () => { try { return new Set(JSON.parse(localStorage.getItem('sok-test:saved') || '[]')); } catch (e) { return new Set(); } };
+function parseCSV(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += c; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const [head, ...rest] = rows;
+  return rest.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+async function loadTests() {
+  if (!tests) tests = await fetch(SET + 'manifest.csv', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(parseCSV).catch(() => []);
+  return tests;
+}
+function testList() {
+  const done = savedTests(), sel = P('pr-t-page'), v = sel.value;
+  sel.innerHTML = '';
+  tests.forEach((r, i) => sel.append(new Option(`${done.has(r.file) ? '✓ ' : ''}${i + 1}. ${r.title.slice(0, 60)} (${r.year || 'no year'}, page ${r.leaf})`, r.file)));
+  if (v) sel.value = v;
+  P('pr-t-count').textContent = `${done.size} of ${tests.length} saved in this browser`;
+}
+async function openTest(name) {
+  test = tests.find(r => r.file === name);
+  if (!test) return;
+  P('pr-t-page').value = name;
+  P('pr-t-lang').value = test.language; P('pr-t-kind').value = test.kind; P('pr-t-all').checked = false;
+  P('pr-t-src').href = `https://archive.org/details/${encodeURIComponent(test.identifier)}`; P('pr-t-leaf').textContent = `page file ${test.leaf}`;
+  P('pr-status').textContent = 'Fetching the page…';
+  const blob = await fetch(SET + 'images/' + encodeURIComponent(name)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .catch(e => { P('pr-status').textContent = `Couldn't fetch that page (${e.message}).`; });
+  if (blob) open(new File([blob], name, { type: 'image/jpeg' }));
+}
+async function startTest() {
+  for (const id of ['pr-test', 'pr-t-whole', 'pr-t-save', 'pr-t-send']) P(id).hidden = false;
+  for (const id of ['open-row', 'pr-save', 'pr-send', 'pr-note']) P(id).hidden = true;
+  await loadTests();
+  if (!tests.length) { P('pr-status').textContent = 'The test pages are not ready yet.'; return; }
+  testList();
+  const done = savedTests();
+  openTest((tests.find(r => !done.has(r.file)) || tests[0]).file);
+}
+
 // the same format as the test page's corrections, which corrections.py turns into training lines
 function saveTraining() {
   if (!page) return;
   if (page.sample) { P('pr-saved').textContent = "This is a practice page drawn from our own fonts, so it isn't saved for training."; return; }
+  if (TEST || (tests || []).some(r => r.file === page.name)) { P('pr-saved').textContent = "This is one of the SOK test pages, which score the model, so it can't be saved for training. Open it in test mode instead."; return; }
   const lines = page.lines.filter(l => l.checked && textOf(l)).map(l => {
     const t = textOf(l);
     return { text: t, read: l.text, changed: t !== l.text, checked: true, conf: Math.round(l.conf), ...(l.tess ? { tesseract: l.tess } : {}), image: cropCanvas(l.box).toDataURL('image/png') };
@@ -301,11 +369,15 @@ P('pr-sample').addEventListener('click', async () => {
 P('pr-only').addEventListener('change', filter);
 P('pr-next').addEventListener('click', next);
 P('pr-save').addEventListener('click', saveTraining);
+P('pr-t-save').addEventListener('click', saveTest);
+P('pr-t-page').addEventListener('change', e => openTest(e.target.value));
+P('pr-t-next').addEventListener('click', () => { const done = savedTests(), i = tests.findIndex(r => r.file === test?.file); const n = tests.slice(i + 1).concat(tests.slice(0, i + 1)).find(r => !done.has(r.file)); if (n) openTest(n.file); else P('pr-saved').textContent = 'Every test page is saved in this browser.'; });
+if (TEST) startTest(); else loadTests();  // outside test mode the list only stops test pages being saved for training
 P('pr-txt').addEventListener('click', saveText);
 document.addEventListener('keydown', e => {
   if (!page || P('pr-work').hidden || !(e.ctrlKey || e.metaKey)) return;
   if (e.key === 'j' || e.key === 'J') { e.preventDefault(); next(); }
-  else if (e.key === 's' || e.key === 'S') { e.preventDefault(); saveTraining(); }
+  else if (e.key === 's' || e.key === 'S') { e.preventDefault(); TEST ? saveTest() : saveTraining(); }
 });
 // flags change once the word lists arrive
 (async () => { while (!lists()) await sleep(500); if (page) page.lines.forEach((_, i) => update(i)); })();

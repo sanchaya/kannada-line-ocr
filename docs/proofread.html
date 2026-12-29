@@ -24,7 +24,7 @@
   <section class="card" id="model">Loading the model…</section>
 
   <section class="card" id="open">
-    <div class="open-row">
+    <div class="open-row" id="open-row">
       <label class="drop" id="pr-drop">
         <input type="file" id="pr-file" accept="image/*,.tif,.tiff,.pdf,application/pdf">
         <strong>Open a page</strong>
@@ -41,7 +41,18 @@
       </div>
     </div>
     <p id="pr-status" role="status"></p>
-    <p class="sub">Don't proofread the MILE-IISc test pages from the test page's examples: they score the model, so they must never be trained on.</p>
+    <p class="sub" id="pr-note">Test pages score the model, so they must never be trained on: proofread the SOK test pages in <a href="proofread.html?test=sok">test mode</a>, never here.</p>
+    <div id="pr-test" hidden>
+      <h2>SOK test pages</h2>
+      <p>These pages from Servants Of Knowledge books score our model and Tesseract. Check every line against the image until it is exactly right, then save. They are kept apart from training: the saved file can't be used as training lines.</p>
+      <p><label>Page <select id="pr-t-page"></select></label> <button type="button" class="quiet" id="pr-t-next">Next page to check</button> <span class="sub" id="pr-t-count"></span></p>
+      <p class="opts">
+        <label>Language <select id="pr-t-lang"><option value="kn">Kannada</option><option value="sa">Sanskrit</option><option value="tcy">Tulu</option><option value="kok">Konkani</option></select></label>
+        <label>Kind <select id="pr-t-kind"><option value="prose">Prose</option><option value="poetry">Poetry</option><option value="columns">Columns</option></select></label>
+        <a id="pr-t-src" target="_blank" rel="noopener">The book on Archive</a> <span class="sub" id="pr-t-leaf"></span>
+      </p>
+      <p class="sub">Language and kind are our guesses: change them if they're wrong. Type a missed line into the nearest line, or tick the box below only when every printed line has its own line in the list.</p>
+    </div>
   </section>
 
   <section id="pr-work" hidden>
@@ -50,6 +61,8 @@
       <label><input type="checkbox" id="pr-only"> Only lines still to check</label>
       <button type="button" class="quiet" id="pr-next" title="Next line still to check (Ctrl+J or ⌘J)">Next to check</button>
       <button type="button" id="pr-save" title="Ctrl+S or ⌘S">Save for training</button>
+      <label id="pr-t-whole" hidden><input type="checkbox" id="pr-t-all"> Every printed line is listed</label>
+      <button type="button" id="pr-t-save" hidden title="Ctrl+S or ⌘S">Save test page</button>
       <button type="button" class="quiet" id="pr-txt">Save page text</button>
       <span id="pr-saved" class="sub" role="status"></span>
     </div>
@@ -70,7 +83,10 @@
           </ul>
         </details>
         <ol id="pr-list" class="pr-list" lang="kn"></ol>
-        <div class="card">
+        <div class="card" id="pr-t-send" hidden>
+          <p><b>Send the saved file</b> to the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/testset/sok/checked">test set's checked folder</a> of the repository (Add file, Upload files). Never put it in the corrections folder: a check refuses test pages there. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/docs/TESTSET.md">How the test set works</a>.</p>
+        </div>
+        <div class="card" id="pr-send">
           <p><b>Send the saved file</b> to add its lines to training: put it in the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/corrections">corrections folder</a> of the repository (Add file, Upload files), or give it to the Sanchaya team. The next training run mixes those lines in with the drawn ones. <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/corrections/README.md">How it works</a>.</p>
           <p class="sub"><b>Save page text</b> gives the page as a .txt file with the image's name, one line per printed line.</p>
         </div>
@@ -98,6 +114,6 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script src="lex.js?v=20261228m"></script>
 <script src="app.js?v=20261228m"></script>
-<script src="proofread.js?v=20261228p1"></script>
+<script src="proofread.js?v=20261229t1"></script>
 </body>
 </html>

@@ -1,0 +1,103 @@
+name: SOK test set
+# pick: choose the test pages from the full read of SOK's books and fetch their images (once).
+# check and score: on every change to the checked pages or the training lines, make sure no test text is
+# in training, then score our model and Tesseract (a score only once enough pages are checked).
+on:
+  workflow_dispatch:
+    inputs:
+      pick:
+        description: Pick the test pages (only while none are checked)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['docs/testset/sok/checked/**', 'corrections/**', 'real/**', 'testset.py']
+permissions:
+  contents: write
+concurrency:
+  group: testset
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+jobs:
+  pick:
+    if: inputs.pick
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refuse once pages are checked
+        run: |
+          if ls docs/testset/sok/checked/*.json >/dev/null 2>&1; then echo "::error::Pages are already checked; picking again would change the set they belong to."; exit 1; fi
+      - name: The full read and the book list
+        run: |
+          pip install -q numpy pillow opencv-python-headless fonttools rapidfuzz
+          get() { id=$(gh api "repos/$REPO/releases/tags/$1" -q ".assets[]|select(.name==\"$2\")|.id"); gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "$3"; }
+          mkdir -p in r
+          get ia-full books.csv in/books.csv
+          for tag in $(gh api "repos/$REPO/releases?per_page=100" -q '.[].tag_name' | grep '^ia-full-results-'); do
+            for a in $(gh api "repos/$REPO/releases/tags/$tag" -q '.assets[]|select(.name|endswith(".zip"))|"\(.id),\(.name)"'); do
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/${a%%,*}" > in/b.zip
+              unzip -q -o in/b.zip '*.json' -d "r/${a#*,}" || true
+              rm in/b.zip
+            done
+          done
+          echo "$(find r -name '*.json' | wc -l) book files" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Language spotter
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/sanchaya/classical-kannada data/corpus
+          git -C data/corpus sparse-checkout set texts
+          mkdir -p data/scans && for n in SanskritPagesUsingKannadaScript TuluDocuments KonkaniDocumentsInKannadaScript; do
+            git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/MILE-IISc/$n" "data/scans/$n" && git -C "data/scans/$n" sparse-checkout set groundtruth; done
+          python langid.py build data/langid.json
+      - name: Pick and fetch the pages
+        run: |
+          python testset.py candidates in/books.csv r in/cands.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+          python testset.py fetch in/cands.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+          python testset.py check
+      - name: Commit the pages
+        run: |
+          git add docs/testset/sok/manifest.csv docs/testset/sok/images
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "SOK test set: pages to proofread"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
+
+  score:
+    if: github.event_name == 'push' || !inputs.pick
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: No test text in training
+        run: |
+          pip install -q numpy pillow opencv-python-headless fonttools rapidfuzz
+          python testset.py check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Score
+        run: |
+          [ -f docs/testset/sok/manifest.csv ] || { echo "No test pages yet."; exit 0; }
+          n=$(ls docs/testset/sok/checked/*.json 2>/dev/null | wc -l)
+          need=$(python -c "import testset; print(testset.MIN_PAGES)")
+          if [ "$n" -ge "$need" ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr libraqm0
+            python -m venv .venv && .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu && bash setup.sh
+            id=$(gh api "repos/$REPO/releases/tags/model" -q '.assets[]|select(.name=="last.pt")|.id')
+            mkdir -p ckpt && gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > ckpt/last.pt
+            .venv/bin/python testset.py score --ckpt ckpt/last.pt --tesseract kan --tessdata data/tessdata
+          else
+            python testset.py score
+          fi
+          cat docs/testset/sok/score.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the score
+        run: |
+          git add docs/testset/sok/score.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "SOK test set: score"
+          git pull -q --rebase origin main && git push -q origin HEAD:main

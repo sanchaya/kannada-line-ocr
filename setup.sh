@@ -21,6 +21,8 @@ if [ ! -d data/mile/images ]; then
 fi
 # Keep the test pages' text out of the training text (two test pages are classical works that are also in the corpus)
 .venv/bin/python holdout.py data/corpus/texts data/mile
+# ...and the checked SOK test pages' text too (docs/TESTSET.md)
+.venv/bin/python testset.py holdout data/corpus/texts
 # The letter model that helps read each line (beam search), from the same text
 [ -s data/lm.json ] || .venv/bin/python lm.py build data/corpus/texts data/lm.json
 # Tesseract's best Kannada model, for the comparison score

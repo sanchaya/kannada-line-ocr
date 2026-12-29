@@ -24,6 +24,10 @@ jobs:
           files=(corrections/*.json)
           if [ ${#files[@]} -eq 0 ]; then echo "No corrections files."; exit 0; fi
           python corrections.py "${files[@]}" --out real | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: No SOK test page text in training
+        run: |
+          pip install -q rapidfuzz
+          python testset.py check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit the lines to real/
         run: |
           git add real
