@@ -9,7 +9,7 @@
   const nav = document.createElement('nav');
   nav.className = 'pub';
   nav.setAttribute('aria-label', 'Site');
-  nav.innerHTML = `<a class="brand" href="./"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"><span>${t('ಕನ್ನಡ ಓದುಗ', 'Kannada OCR')}</span></a>
+  nav.innerHTML = `<a class="brand" href="./"><img src="img/ico/android-chrome-192x192.png" alt="ಸಂಚಯ Sanchaya"><span>${t('ಕನ್ನಡ ಓದುಗ', 'Kannada OCR')}</span></a>
     <ul>${links.map(([h, x]) => `<li><a href="${h}"${h === here ? ' aria-current="page"' : ''}>${x}</a></li>`).join('')}</ul>
     <button type="button" class="lang" aria-label="ಕನ್ನಡ / English">${t('A', 'ಕ')}</button>`;
   document.body.prepend(nav);

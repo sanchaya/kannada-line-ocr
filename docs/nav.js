@@ -10,7 +10,7 @@
   const nav = document.createElement('nav');
   nav.className = 'site';
   nav.setAttribute('aria-label', 'Site');
-  nav.innerHTML = `<a class="brand" href="./"><img src="img/sanchaya-logo.png" alt="ಸಂಚಯ Sanchaya"><span>Kannada OCR</span></a>
+  nav.innerHTML = `<a class="brand" href="./"><img src="img/ico/android-chrome-192x192.png" alt="ಸಂಚಯ Sanchaya"><span>Kannada OCR</span></a>
     <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-menu">Menu</button>
     <ul id="site-menu">${pages.map(([h, t]) => Array.isArray(t)  // a group: a button that opens its own short list
       ? `<li class="group"><button type="button" aria-expanded="false"${t.some(([x]) => x === cur) ? ' class="here"' : ''}>${h}</button><ul>${t.map(item).join('')}</ul></li>`
