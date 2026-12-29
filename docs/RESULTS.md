@@ -8,7 +8,10 @@ score a model yourself.
 
 The main test: 477 lines on 16 pages of the
 [MILE-IISc Kannada OCR benchmark](https://github.com/MILE-IISc/kannada-ocr-test-images-with-ground-truth), never used
-for training.
+for training. The benchmark's other 234 pages are never trained on either. What the model does train on: lines drawn
+from 66 font files and, since round 4, real scanned lines from MILE-IISc's Sanskrit, Tulu and Konkani sets (every fifth
+page kept out and scored below) and any proofread lines saved to the repository. No SOK pages are in training yet;
+the [SOK test set](TESTSET.md) will score both engines on SOK's own pages once 40 of its pages are proofread.
 
 | reader | CER | with the letter model | scored |
 |---|---|---|---|
@@ -35,7 +38,7 @@ Sanskrit, Tulu and Konkani use only the pages kept out of training.
 
 | test set | lines | this model | with the letter model | round 2 | Tesseract |
 |---|---|---|---|---|---|
-| the 16 test pages read whole, line finder included | 14 pages | **1.80%** | | 4.6% | 5.6% |
+| the 16 test pages read whole, line finder included (the 14 fully transcribed; 2.34% on all 16) | 14 pages | **1.80%** | | 4.6% | 5.6% |
 | 234 other pages of MILE's main Kannada set | 7,795 | **2.02%** | 2.16% | 5.42% | 3.93% |
 | Sanskrit in Kannada script | 155 | **1.44%** | 1.59% | 7.22% | 6.41% |
 | Tulu | 345 | **0.72%** | 1.45% | 2.84% | 2.52% |
@@ -45,6 +48,20 @@ The model is now ahead of Tesseract on all five, including the 234 pages from 32
 Tesseract was still ahead on those 234 pages: the 16 test pages flattered the model then. A 30-minute trial on
 Dec 28 that mixed in real scanned lines took the 16 pages to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to
 3.39%, ahead of Tesseract on all four. Rounds 4 to 6 train on those lines.
+
+## Handwriting
+
+The handwriting copy of the model (release `model-handwriting`, on the test page with `?model=model-handwriting`),
+fine-tuned on IIIT Hyderabad's handwritten Kannada words (CC BY 4.0), scored on Dec 28, 2026 on 3,000 held-out
+handwritten words. Details in [Handwriting](HANDWRITING.md).
+
+| reader | CER | words read exactly right |
+|---|---|---|
+| **Handwriting model** | **1.72%** | **88.17%** |
+| Print model before fine-tuning (rounds 4 and 5 averaged) | 53.28% | 4.2% |
+| Tesseract, best Kannada model | 68.66% | 2.57% |
+
+On the 16 printed test pages the handwriting model gets 2.49%, so the print model stays the default for print.
 
 ## Inscriptions and palm leaves
 

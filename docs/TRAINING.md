@@ -7,7 +7,8 @@ For what the model is, see the [model card](MODEL.md). For the story of how it w
 
 - Training never stops for long: each run picks up the last saved model, trains for a set time, scores it and saves it again.
 - The model learns from **lines drawn from fonts** (classical Kannada text, set in 66 font files, then roughened to look
-  like old print), mixed with **real scanned lines** whose text has been checked.
+  like old print), mixed with **real scanned lines** whose text has been checked: a fifth of each batch since round 4.
+  The real lines so far are MILE-IISc's Sanskrit, Tulu and Konkani scans; SOK pages join once they are proofread.
 - Every run is scored on the same **16 MILE-IISc test pages**, next to Tesseract's best Kannada model, so any change shows
   up as a number.
 
@@ -19,7 +20,8 @@ For what the model is, see the [model card](MODEL.md). For the story of how it w
 2. Choose:
    - **minutes**: how long to train. A job may run 6 hours, so keep this at 330 or less. `0` only merges the Mac's model and scores.
    - **fonts**: which font folders to draw from (the default is the full set, see section 3).
-   - **arch**: `lstm` (the model on the test page) or `transformer` (the newer one being trialled).
+   - **arch**: `lstm` (the model on the test page) or `transformer` (trialled on Dec 28: 2.87%, behind the LSTM).
+   - **start**: a checkpoint file in the repo to start from instead of the release's (for example `seeds/lstm-r4r5.pt`).
    - **fresh**: start a new model instead of carrying on from the last one. Leave it off.
 3. When it ends, the release **model** (or **model-transformer**) holds the new `last.pt`, its `score.json` and
    `history.csv`, a line for every run. The release notes show the score against Tesseract.
@@ -82,6 +84,9 @@ mkdir -p ckpt && curl -fL -o ckpt/last.pt https://github.com/sanchaya/kannada-li
   scores the average and each of the two on the test pages, and keeps whichever reads best. Checkpoints that grew from
   different bases are not averaged, since that gives nonsense. Only the LSTM is merged; the Mac kit trains the LSTM.
 - Each Mac run is given its own random seed, so it draws different lines from Actions.
+- At the end of each run the workflow also averages the new checkpoint with the one the run started from, and keeps
+  the better of the end, the start and the average. Rounds 3, 5 and 6 each read better averaged than alone
+  (round 6: 2.28% alone, 2.08% averaged).
 
 ## 3. The training data
 
@@ -107,7 +112,8 @@ mkdir -p ckpt && curl -fL -o ckpt/last.pt https://github.com/sanchaya/kannada-li
    Praja are pre-Unicode fonts, so the text is converted to their byte encoding with the tables of Sanchaya's font
    converter before drawing. For the few fonts that draw some conjuncts wrongly, lines with those conjuncts are skipped.
 3. **Size and spacing:** 28 to 56 pixels, word gaps of 1 to 4 spaces (as in justified print), and a loose margin half
-   the time (as real line crops have).
+   the time (as real line crops have). Since round 5, 12% of Kannada lines are letter-spaced (as in headings and
+   stretched lines in narrow columns), labelled without the extra spaces.
 4. **Old-print look** (`degrade()`), each with its own chance: thicker or thinner ink, a slight tilt, a wavy baseline,
    worn type, blur, the other side of the leaf showing through, grey paper and uneven tone, noise and speckle, a
    low-resolution or black-and-white scan, and JPEG.
@@ -120,14 +126,19 @@ mkdir -p ckpt && curl -fL -o ckpt/last.pt https://github.com/sanchaya/kannada-li
 - **MILE-IISc scans** (Apache 2.0): `fetch_scans.sh` fetches their Sanskrit, Tulu and Konkani sets in Kannada script,
   keeps every fifth page out for testing, and writes the line images and their checked text from the other pages to
   `data/real-scans` (2,786 lines).
-- **Corrections from the test page:** after correcting lines on the test page, **Download corrections** saves each line
-  image with its right text. Turn them into training lines with:
+- **Proofread lines:** the [proofreading page](https://sanchaya.github.io/kannada-line-ocr/proofread.html) (**Save for
+  training**) and the test page (**Download corrections**) save each checked line image with its right text. Upload the
+  file to `corrections/` on GitHub and the corrections workflow turns it into training lines in `real/` (none yet). This
+  is how SOK's pages get into training. By hand:
 
   ```
   .venv/bin/python corrections.py page1-corrections.json page2-corrections.json --out real
   ```
 
   `train.sh` mixes in `data/real-scans` and `real/` whenever they are there. 30% of the real lines are roughened a little too.
+- **Kept out:** the 16 MILE test pages and the rest of MILE's main Kannada set are never trained on, and the test
+  pages' text is removed from the training text (`holdout.py`). The pages of the [SOK test set](TESTSET.md) are kept out the same way
+  (`testset.py check` and `testset.py holdout`).
 
 ## 4. Settings
 
