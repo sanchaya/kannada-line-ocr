@@ -48,7 +48,8 @@
   [back, more].forEach(b => b.addEventListener('click', () => nav.scrollBy({ left: b.dataset.dir * nav.clientWidth * .7, behavior: 'smooth' })));
   nav.addEventListener('scroll', arrows, { passive: true }); addEventListener('resize', arrows);
   const ro = new ResizeObserver(arrows); ro.observe(nav); tabs.forEach(t => ro.observe(t));  // tabs widen once the Kannada font arrives
-  tabs.find(a => a.dataset.g === g).scrollIntoView({ block: 'nearest', inline: 'center' }); arrows();
+  const here = () => tabs.find(a => a.dataset.g === g).scrollIntoView({ block: 'nearest', inline: 'center' });
+  here(); arrows(); document.fonts?.ready.then(here);  // the open game's tab in view, also once the font has widened the row
   fetch(g + '.html', { cache: 'no-cache' }).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), play = document.getElementById('play');
     play.replaceChildren(...d.querySelectorAll('header .how'), ...d.querySelector('main').children);  // the tab names the game
