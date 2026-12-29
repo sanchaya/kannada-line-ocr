@@ -42,3 +42,5 @@ footer.pub { text-align: center; }
 .grid a.card { text-decoration: none; color: inherit; transition: border-color .15s; }
 .grid a.card:hover { border-color: var(--a); }
 .grid a.card h3 { color: var(--b); }
+h1 .l-kn, h1 .l-en { font-size: inherit; color: inherit; font-weight: inherit; }
+.land .grid + .sub { margin-top: .75rem; }
