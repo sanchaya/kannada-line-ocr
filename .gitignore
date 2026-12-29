@@ -6,3 +6,4 @@ score.json
 __pycache__/
 fonts/extra/
 mac/
+!docs/testset/sok/score.json
