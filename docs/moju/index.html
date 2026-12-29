@@ -40,7 +40,7 @@
   const g = names.includes(asked) ? asked : names.includes(last) ? last : names[0];
   Moju.set('moju:game', g);
   tabs.forEach(a => a.setAttribute('aria-current', a.dataset.g === g ? 'page' : 'false'));
-  fetch(g + '.html').then(r => r.text()).then(html => {
+  fetch(g + '.html', { cache: 'no-cache' }).then(r => r.text()).then(html => {
     const d = new DOMParser().parseFromString(html, 'text/html'), play = document.getElementById('play');
     play.replaceChildren(...d.querySelectorAll('header .how'), ...d.querySelector('main').children);  // the tab names the game
     const src = [...d.querySelectorAll('script[src]')].map(e => e.getAttribute('src')).find(x => x.startsWith(g + '.js'));
