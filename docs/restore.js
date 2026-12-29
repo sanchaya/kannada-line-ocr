@@ -196,8 +196,8 @@ function restoreGrey(grey, kind, size) {
   return { out: Uint8Array.from(gauss(bw, w, h, 0.7), Math.round), s };  // a little grey for app.js's Otsu threshold
 }
 
-// restore the leaf alone, the cloth around it left white
-function leafOnly(grey) {
+// restore the leaf (or stone) alone, the cloth around it left white: the dark cloth would swamp the ink threshold
+function leafOnly(grey, kind) {
   const L = leafRegion(grey);
   if (!L) return null;
   const { w } = grey, pw = L.x1 - L.x0, ph = L.y1 - L.y0, part = new Float32Array(pw * ph);
@@ -205,7 +205,7 @@ function leafOnly(grey) {
     const i = (L.y0 + y) * w + L.x0 + x;
     part[y * pw + x] = L.m[i] ? grey.g[i] : L.med;
   }
-  const r = restoreGrey({ g: part, w: pw, h: ph }, 'leaf'), out = new Uint8Array(grey.g.length).fill(255);
+  const r = restoreGrey({ g: part, w: pw, h: ph }, kind), out = new Uint8Array(grey.g.length).fill(255);
   for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
     const i = (L.y0 + y) * w + L.x0 + x;
     if (L.m[i]) out[i] = r.out[y * pw + x];
@@ -215,7 +215,7 @@ function leafOnly(grey) {
 
 function restoreCanvas(canvas, kind) {
   const grey = heritageGrey(canvas, kind);
-  let { out, s } = (kind === 'leaf' && leafOnly(grey)) || restoreGrey(grey, kind);
+  let { out, s } = (kind !== 'rubbing' && leafOnly(grey, kind)) || restoreGrey(grey, kind);
   const c = document.createElement('canvas'); c.width = grey.w; c.height = grey.h;
   const img = new ImageData(grey.w, grey.h);
   for (let i = 0; i < out.length; i++) { img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = out[i]; img.data[4 * i + 3] = 255; }

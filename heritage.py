@@ -26,10 +26,11 @@ def to_grey(img, kind):
 def restore(img, kind='stone', size=None, invert=None, crop=True):
     """RGB or grey uint8 photo -> grey uint8, black letters on white.
     size: letter height in pixels; None measures it from a first rough pass. invert: None guesses from the result.
-    crop: for a leaf, look for the leaf on a dark background and restore only the leaf."""
+    crop: for a leaf or stone, look for it on a dark background (cloth) and restore only that part, as the dark
+    background would otherwise swamp the ink threshold."""
     g = to_grey(img, kind)
     out = np.full(g.shape, 255, np.uint8)
-    if kind == 'leaf' and crop:  # a leaf photographed on a dark cloth: work on the leaf alone
+    if kind != 'rubbing' and crop:  # photographed on a dark cloth: work on the leaf or stone alone
         m = leaf_region(g)
         if m is not None:
             ys, xs = np.nonzero(m)
