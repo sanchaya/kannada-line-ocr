@@ -53,6 +53,9 @@ class Corpus:
             s = s[:max_chars].rsplit(' ', 1)[0] or s[:max_chars]
         if rng.random() < 0.15:
             s += rng.choice([',', ',', '.', '.', ';', ':', ' ।', '?', '!', '-'])
+        if rng.random() < 0.06:  # quotation marks: common in stories and speech, rare in the texts (( is 16 times as common)
+            o, c = rng.choice([('“', '”'), ('“', '”'), ('‘', '’'), ('"', '"')])
+            s = rng.choice([o + s, s + c, o + s + c])
         return norm(s)
 
 

@@ -239,29 +239,62 @@ function findLines({ g, w, h }, t, pageMed) {
   for (const [a, b] of runs) {
     const k = Math.round((b - a) / med);
     if (k < 2 || (b - a) < 1.7 * med) { out.push([a, b]); continue; }
-    let s = a;
+    const pc = label(i => ink[a * w + i], w, b - a), hs = [];
+    for (let r = 0; r < pc.k; r++) if (pc.area[r] >= 0.1 * med * med) hs.push(pc.y1[r] - pc.y0[r] + 1);
+    hs.sort((x, y) => x - y);
+    if (hs.length && (hs.length % 2 ? hs[hs.length >> 1] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2) > 0.9 * med) { out.push([a, b]); continue; }  // letters as tall as a line: one line in bigger type
+    let s = a; const cut = [];
     for (let j = 1; j < k; j++) {
       const c = a + Math.round(j * (b - a) / k), r = Math.round(med * 0.3);
       let m = c; for (let y = c - r; y <= c + r; y++) if (row[y] < row[m]) m = y;
-      out.push([s, m]); s = m;
+      cut.push([s, m]); s = m;
     }
-    out.push([s, b]);
+    cut.push([s, b]);
+    // a part far shorter than a line is the subscripts of a line in bigger type, not a line of its own
+    const keep = [];  // a part far shorter than a line is the subscripts of the line above (or bigger type): join it on
+    for (const [x, y] of cut) {
+      const l = keep[keep.length - 1];
+      if (l && (y - x < 0.6 * med || l[1] - l[0] < 0.6 * med)) l[1] = y; else keep.push([x, y]);
+    }
+    out.push(...keep);
   }
   return out.filter(([a, b]) => b - a >= 0.3 * med).map(([a, b]) => {
-    let l = w, r = 0;
-    for (let y = a; y < b; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < l) l = x; if (x > r) r = x; }
+    const on = new Uint8Array(w);
+    for (let y = a; y < b; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) on[x] = 1;
+    const cols = []; for (let x = 0; x < w; x++) if (on[x]) cols.push(x);
+    const kept = trimEnds(cols, ink, w, a, b, med);
+    const l = kept.length ? kept[0] : w, r = kept.length ? kept[kept.length - 1] : 0;
     const p = Math.max(4, Math.round(0.15 * (b - a)));
     return [Math.max(0, l - p), Math.max(0, a - p), Math.min(w, r + p + 1), Math.min(h, b + p)];
   }).filter(([l, , r]) => r > l);
 }
 
+// a line's ink columns without a lone thin stroke far out at either end (a dash of a drawing, a stray mark): one
+// narrower than a third of the line height, as tall as half of it, and further off than one and a half (as read_page.py)
+function trimEnds(cols, ink, w, a, b, med) {
+  for (;;) {
+    if (cols.length < 2) return cols;
+    const cut = []; for (let i = 1; i < cols.length; i++) if (cols[i] - cols[i - 1] > 0.5 * med) cut.push(i);
+    if (!cut.length) return cols;
+    let done = true;
+    for (const [g, keep] of [[cols.slice(0, cut[0]), cols.slice(cut[0])], [cols.slice(cut[cut.length - 1]), cols.slice(0, cut[cut.length - 1])]]) {
+      const far = g[0] > keep[keep.length - 1] ? g[0] - keep[keep.length - 1] : keep[0] - g[g.length - 1];
+      let top = b, bot = -1;
+      for (let y = a; y < b; y++) for (let x = g[0]; x <= g[g.length - 1]; x++) if (ink[y * w + x]) { if (y < top) top = y; bot = y; }
+      if (g[g.length - 1] - g[0] + 1 < 0.3 * med && bot - top + 1 > 0.5 * med && far > 1.5 * med) { cols = keep; done = false; break; }
+    }
+    if (done) return cols;
+  }
+}
+
 // ---------- page layout: frames, pictures, columns (same as read_page.py) ----------
 // remove ink pieces far bigger than a letter (frames, rules, pictures); returns the ink mask and letter height x
-function clean({ g, w, h }, t) {
+// ink pieces (8-connected): a label per pixel (-1 for paper) and each piece's box and area
+function label(isInk, w, h) {
   const n = w * h, lab = new Int32Array(n).fill(-1), par = [];
   const find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x; if (g[i] >= t) continue;
+    const i = y * w + x; if (!isInk(i)) continue;
     let m = -1;
     for (const j of [i - 1, i - w - 1, i - w, i - w + 1]) {
       if (j < 0 || (j === i - 1 && x === 0) || (j === i - w - 1 && x === 0) || (j === i - w + 1 && x === w - 1) || lab[j] < 0) continue;
@@ -277,6 +310,11 @@ function clean({ g, w, h }, t) {
     const r = lab[i] = find(lab[i]);
     area[r]++; if (x < x0[r]) x0[r] = x; if (x > x1[r]) x1[r] = x; if (y < y0[r]) y0[r] = y; if (y > y1[r]) y1[r] = y;
   }
+  return { lab, k, x0, x1, y0, y1, area };
+}
+
+function clean({ g, w, h }, t) {
+  const n = w * h, { lab, k, x0, x1, y0, y1, area } = label(i => g[i] < t, w, h);
   const hs = [];
   for (let r = 0; r < k; r++) if (area[r] >= 15 && y1[r] - y0[r] + 1 >= 5) hs.push(y1[r] - y0[r] + 1);
   hs.sort((a, b) => a - b);
@@ -287,6 +325,7 @@ function clean({ g, w, h }, t) {
     const cw = x1[r] - x0[r] + 1, ch = y1[r] - y0[r] + 1;
     big[r] = (cw > 6 * xh && ch > 6 * xh) || (cw > 30 * xh && ch < 0.6 * xh) || (ch > 15 * xh && cw < xh);
   }
+  picture({ lab, k, x0, x1, y0, y1, area }, big, xh, w);
   // letter-sized pieces only (gutters are found on these), and specks far smaller than a dot (whited out)
   const keep = new Uint8Array(k), speck = new Uint8Array(k);
   for (let r = 0; r < k; r++) {
@@ -300,6 +339,37 @@ function clean({ g, w, h }, t) {
     const r = lab[i]; if (big[r]) gone[i] = 1; else { ink[i] = 1; letters[i] = keep[r]; specks[i] = speck[r]; }
   }
   return { ink, gone, letters, specks, x: xh };
+}
+
+// the pieces of drawings that are not big themselves (same as read_page.py): a big piece that is mostly ink marks its
+// box, every piece centred in such a box goes, and so does every piece that is not letter-shaped, or smaller than a
+// full stop, and touches one, which then marks its own box too (the separate strokes and dotted lines of a drawing)
+function picture({ lab, k, x0, x1, y0, y1, area }, big, xh, w) {
+  const p = 0.5 * xh, zones = [], W = r => x1[r] - x0[r] + 1, H = r => y1[r] - y0[r] + 1;
+  // true when most of a piece's ink lies on rows or columns it fills across: a table's rules, not a picture
+  const grid = r => {
+    const rw = new Float64Array(H(r)), cl = new Float64Array(W(r));
+    for (let y = y0[r]; y <= y1[r]; y++) for (let x = x0[r]; x <= x1[r]; x++) if (lab[y * w + x] === r) { rw[y - y0[r]]++; cl[x - x0[r]]++; }
+    let on = 0;
+    for (let y = y0[r]; y <= y1[r]; y++) for (let x = x0[r]; x <= x1[r]; x++)
+      if (lab[y * w + x] === r && (rw[y - y0[r]] >= 0.8 * W(r) || cl[x - x0[r]] >= 0.8 * H(r))) on++;
+    return on > 0.5 * area[r];
+  };
+  for (let r = 0; r < k; r++) if (big[r] && area[r] >= 0.12 * W(r) * H(r) && W(r) >= 2 * xh && H(r) >= 2 * xh && !grid(r))
+    zones.push([x0[r] - p, y0[r] - p, x1[r] + 1 + p, y1[r] + 1 + p]);  // rules and tables keep their text
+  if (!zones.length) return;
+  const letter = r => H(r) <= 4 * xh && W(r) <= 6 * xh && area[r] >= 0.08 * W(r) * H(r) && area[r] >= 0.1 * xh * xh;
+  for (let pass = 0; pass < 60; pass++) {
+    const add = [];
+    for (let r = 0; r < k; r++) {
+      if (!area[r] || big[r]) continue;
+      const cx = x0[r] + W(r) / 2, cy = y0[r] + H(r) / 2, l = letter(r);
+      const hit = zones.some(([a, b, c, d]) => (a <= cx && cx <= c && b <= cy && cy <= d) || (!l && a < x1[r] + 1 && x0[r] < c && b < y1[r] + 1 && y0[r] < d));
+      if (hit) { big[r] = 1; if (!l && area[r] >= 0.1 * xh * xh) add.push([x0[r] - p, y0[r] - p, x1[r] + 1 + p, y1[r] + 1 + p]); }
+    }
+    if (!add.length) break;  // the boxes did not grow, so nothing more can touch them
+    zones.push(...add);
+  }
 }
 
 // white out the removed pieces, two pixels wider, in a copy of the grey page
@@ -401,7 +471,27 @@ function layout(grey, t, columns = true) {
     const m = p && typeof med === 'number' && med / p >= 1.6 && med / p <= 4.5 ? p : med;  // two to four lines run together
     for (const [bl2, bt, br, bb] of findLines(part, t, m)) boxes.push([bl2 + l, bt + tp, br + l, bb + tp]);
   }
-  return [boxes, grey];
+  // a box with fewer than two letter-high pieces centred in it (a dash, a row of dots) is no line (as read_page.py)
+  const pc = label(i => grey.g[i] < t, grey.w, grey.h), tall = [];
+  for (let r = 0; r < pc.k; r++) if (pc.area[r] && pc.y1[r] - pc.y0[r] + 1 >= 0.6 * x) tall.push(r);
+  pc.within = (q, [l, tp, r, b]) => { const cx = (pc.x0[q] + pc.x1[q] + 1) / 2, cy = (pc.y0[q] + pc.y1[q] + 1) / 2; return cx >= l && cx < r && cy >= tp && cy < b; };
+  const kept = boxes.filter(bx => { const q = tall.filter(r => pc.within(r, bx)); return q.length >= 2 || q.some(r => pc.x1[r] - pc.x0[r] + 1 >= 1.5 * x && pc.x1[r] - pc.x0[r] + 1 <= 4 * x && pc.area[r] >= 0.5 * x * x); });  // or one letter-sized cluster, like a verse number
+  pc.homed = new Uint8Array(pc.k);
+  for (let q = 0; q < pc.k; q++) if (pc.area[q]) pc.homed[q] = kept.some(bx => pc.within(q, bx));
+  return [kept, grey, pc];
+}
+
+// a line's picture with the ink pieces centred in another line's box whited out (as read_page.py)
+function lineCrop(grey, box, pc) {
+  const c = crop(grey, box);
+  if (!pc) return c;
+  const [l, tp, r, b] = box, mine = new Map();
+  for (let y = tp; y < b; y++) for (let x = l; x < r; x++) {
+    const q = pc.lab[y * grey.w + x]; if (q < 0 || !pc.homed[q]) continue;
+    if (!mine.has(q)) mine.set(q, pc.within(q, box));
+    if (!mine.get(q)) c.g[(y - tp) * c.w + x - l] = 255;
+  }
+  return c;
 }
 
 function crop({ g, w }, [l, t, r, b]) {
@@ -418,18 +508,18 @@ function cropURL(canvas, [l, t, r, b]) {
 
 // canvas -> [{box, text, src}]; exposed for tests
 async function ocrCanvas(canvas, mode, onProgress = () => {}, columns = $('cols') ? $('cols').checked : true) {
-  let grey = toGrey(canvas), t = otsu(grey.g), boxes;
+  let grey = toGrey(canvas), t = otsu(grey.g), boxes, pc = null;
   if (mode === 'line') {
     boxes = [[0, 0, grey.w, grey.h]];  // the whole image is the line, as in training and scoring
   } else {
     const deg = skewAngle(grey, t);
     if (Math.abs(deg) >= 0.25) { canvas = rotate(canvas, deg); grey = toGrey(canvas); t = otsu(grey.g); }
-    [boxes, grey] = layout(grey, t, columns);
+    [boxes, grey, pc] = layout(grey, t, columns);
   }
   let res = [];
   for (let i = 0; i < boxes.length; i++) {
     onProgress(i, boxes.length);
-    const c = crop(grey, boxes[i]);
+    const c = lineCrop(grey, boxes[i], pc);
     res.push({ box: boxes[i], ...(await readLine(c.g, c.w, c.h)), src: cropURL(canvas, boxes[i]) });
   }
   if (mode !== 'line' && res.length > 2) for (const i of [res.length - 1, 0])  // a page number on its own line

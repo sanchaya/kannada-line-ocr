@@ -82,12 +82,24 @@ def _find_lines(grey, t, med=None):
         k = round((b - a) / med)
         if k < 2 or b - a < 1.7 * med:
             out.append((a, b)); continue
-        s, r = a, round(med * 0.3)
+        _, _, st, _ = cv2.connectedComponentsWithStats(ink[a:b].astype(np.uint8), connectivity=8)
+        hs = st[1:, 3][st[1:, 4] >= 0.1 * med * med]
+        if len(hs) and np.median(hs) > 0.9 * med:  # letters as tall as a whole line: one line in bigger type
+            out.append((a, b)); continue
+        s, r, cut = a, round(med * 0.3), []
         for j in range(1, k):
             c = a + round(j * (b - a) / k)
             m = c - r + int(np.argmin(row[c - r:c + r + 1]))
-            out.append((s, m)); s = m
-        out.append((s, b))
+            cut.append((s, m)); s = m
+        cut.append((s, b))
+        # a part far shorter than a line is the subscripts of the line above (or a line in bigger type): join it on
+        keep = []
+        for x0, y0 in cut:
+            if keep and (y0 - x0 < 0.6 * med or keep[-1][1] - keep[-1][0] < 0.6 * med):
+                keep[-1] = (keep[-1][0], y0)
+            else:
+                keep.append((x0, y0))
+        out += keep
     boxes = []
     for a, b in out:
         if b - a < 0.3 * med:
@@ -95,9 +107,30 @@ def _find_lines(grey, t, med=None):
         cols = np.nonzero(ink[a:b].any(0))[0]
         if not len(cols):
             continue
+        cols = trim_ends(cols, ink[a:b], med)
         p = max(4, round(0.15 * (b - a)))
         boxes.append((max(0, cols[0] - p), max(0, a - p), min(w, cols[-1] + p + 1), min(h, b + p)))
     return boxes
+
+
+def trim_ends(cols, band, med):
+    """The ink columns of a line without a lone thin stroke far out at either end (a dash of a drawing, a stray mark):
+    one narrower than a third of the line height, as tall as half of it, and further off than one and a half."""
+    while len(cols) > 1:
+        gap = np.diff(cols)
+        cut = np.nonzero(gap > 0.5 * med)[0]
+        if not len(cut):
+            break
+        done = True
+        for g, keep in ((cols[:cut[0] + 1], cols[cut[0] + 1:]), (cols[cut[-1] + 1:], cols[:cut[-1] + 1])):
+            far = g[0] - keep[-1] if g[0] > keep[-1] else keep[0] - g[-1]
+            rows = np.nonzero(band[:, g[0]:g[-1] + 1].any(1))[0]
+            if g[-1] - g[0] + 1 < 0.3 * med and rows[-1] - rows[0] + 1 > 0.5 * med and far > 1.5 * med:
+                cols, done = keep, False
+                break
+        if done:
+            break
+    return cols
 
 
 def clean(ink):
@@ -109,7 +142,41 @@ def clean(ink):
     w, h = st[:, cv2.CC_STAT_WIDTH], st[:, cv2.CC_STAT_HEIGHT]
     big = ((w > 6 * x) & (h > 6 * x)) | ((w > 30 * x) & (h < 0.6 * x)) | ((h > 15 * x) & (w < x))
     big[0] = False
+    big |= picture(st, big, x, lab)
     return ink & ~big[lab], x
+
+
+def grid(m):
+    """True when most of a piece's ink lies on rows or columns it fills across: a table's rules, not a picture."""
+    on = m & ((m.mean(1) >= 0.8)[:, None] | (m.mean(0) >= 0.8)[None, :])
+    return on.sum() > 0.5 * m.sum()
+
+
+def picture(st, big, x, lab):
+    """The pieces of drawings that are not big themselves: a big piece that is mostly ink (a picture, not a frame or
+    a rule) marks its box, and every piece centred in such a box goes, and so does every piece that is not
+    letter-shaped, or smaller than a full stop, and touches one, which then marks its own box too (the separate strokes
+    and dotted lines of a drawing)."""
+    l, t, w, h, a = (st[:, i].astype(float) for i in range(5))
+    p = 0.5 * x
+    zones = [(l[i] - p, t[i] - p, l[i] + w[i] + p, t[i] + h[i] + p) for i in np.nonzero(big & (a >= 0.12 * w * h) & (w >= 2 * x) & (h >= 2 * x))[0]
+             if not grid(lab[int(t[i]):int(t[i] + h[i]), int(l[i]):int(l[i] + w[i])] == i)]  # rules and tables keep their text
+    out = np.zeros(len(st), bool)
+    if not zones:
+        return out
+    letter = (h <= 4 * x) & (w <= 6 * x) & (a >= 0.08 * w * h) & (a >= 0.1 * x * x)
+    cx, cy, r, b = l + w / 2, t + h / 2, l + w, t + h
+    for _ in range(60):
+        Z = np.array(zones)
+        inside = ((Z[:, None, 0] <= cx) & (cx <= Z[:, None, 2]) & (Z[:, None, 1] <= cy) & (cy <= Z[:, None, 3])).any(0)
+        touch = ((Z[:, None, 0] < r) & (l < Z[:, None, 2]) & (Z[:, None, 1] < b) & (t < Z[:, None, 3])).any(0)
+        new = (inside | (touch & ~letter)) & ~big & ~out
+        new[0] = False
+        if not new.any():
+            break
+        out |= new
+        zones += [(l[i] - p, t[i] - p, r[i] + p, b[i] + p) for i in np.nonzero(new & ~letter & (a >= 0.1 * x * x))[0]]  # specks go but don't spread: a full stop beside a picture must not lead into the text
+    return out
 
 
 # Columns: cut the page at gutters found on a mask that keeps only letter-sized ink, so that specks, a faint picture
@@ -252,10 +319,25 @@ def read_page(grey, model, chars, dev, letters=None, columns=True):
     for l, tp, r, b in bl if len(bl) > 1 else [(0, 0, grey.shape[1], grey.shape[0])]:
         if b - tp >= 0.6 * x:  # a thin block is a broken rule, not text
             boxes += [(bl + l, bt + tp, br + l, bb + tp) for bl, bt, br, bb in find_lines(grey[tp:b, l:r], t, med)]
+    # a box with fewer than two letter-high pieces centred in it (a dash, a row of dots) is no line; and each line is
+    # read on its own: ink pieces centred in another line's box are whited out of its picture
+    n, lab, st, _ = cv2.connectedComponentsWithStats((despeckle(grey, t) < t).astype(np.uint8), connectivity=8)
+    cx, cy, tall = st[:, 0] + st[:, 2] / 2, st[:, 1] + st[:, 3] / 2, st[:, 3] >= 0.6 * x
+    tall[0] = False
+    within = lambda l, tp, r, b: (cx >= l) & (cx < r) & (cy >= tp) & (cy < b)
+    # a line needs two letter-high pieces, or one letter-sized cluster (joined digits like a verse number): a lone । or a
+    # speck goes, and so does the dark strip along a page edge
+    boxes = [bx for bx in boxes if (tall & within(*bx)).sum() >= 2 or (st[tall & within(*bx) & (st[:, 2] >= 1.5 * x) & (st[:, 2] <= 4 * x), 4] >= 0.5 * x * x).any()]
+    homed = np.zeros(n, bool)
+    for bx in boxes:
+        homed |= within(*bx)
+    homed[0] = False
     lines = []
     with torch.no_grad():
         for l, tp, r, b in boxes:
-            x = torch.from_numpy(synth.to_input(grey[tp:b, l:r]))[None, None].to(dev)
+            c, k = grey[tp:b, l:r].copy(), lab[tp:b, l:r]
+            c[homed[k] & ~within(l, tp, r, b)[k]] = 255
+            x = torch.from_numpy(synth.to_input(c))[None, None].to(dev)
             lines.append(lm.read(model, x, chars, letters))
     # a page number on its own line, first or last
     for i in ([len(lines) - 1, 0] if len(lines) > 2 else []):

@@ -145,6 +145,18 @@ Page layout comes before step 3 (added after round 3):
 - **Page numbers:** a first or last line that reads as digits and punctuation only, narrower than a quarter of the
   page, is left out. Page numbers printed inside a running heading stay, as in the MILE transcriptions.
 
+- **Drawings and specks (added after round 6):** a big piece that is mostly ink (a drawing, not a frame, a rule or a
+  table's grid) marks its box, and every smaller piece centred in it, or touching it without being letter-shaped, goes
+  too, so the separate strokes and dotted lines of a picture leave with it. A band needs two letter-high pieces, or one
+  letter-sized cluster such as a verse number, to count as a line, so a dark page-edge strip, a lone dash or a row of
+  specks is no longer read. A part split off a tall band that is far shorter than a line (the subscripts under a title
+  in bigger type) is joined back to its line.
+- **Neighbouring lines:** each line is read with the ink of other lines whited out of its picture, because the padded
+  crop used to take in subscripts from the line above and vowel signs from the line below, which training lines never
+  have. On a page with a drawing beside the text, this put right ಒಂದು, ಬೆಟ್ಟದ and ಕೊಟ್ಟದ್ದು.
+- Whole-page errors with round 6: 16 MILE pages 2.34% to 2.07%, the 234 other MILE pages 4.35% to 3.82%. On the 42
+  SOK test pages, 47 of 1,555 lines go, all of them drawings or edge marks read as nonsense.
+
 Tables are still read row by row.
 
 **Training (`.github/workflows/train.yml`):** a manual GitHub Actions workflow on a free 4-core Linux runner. It runs
