@@ -45,7 +45,7 @@ def restore(img, kind='stone', size=None, invert=None, crop=True):
 
 
 def leaf_region(g):
-    """The leaf, if it lies on a much darker background that fills at least a tenth of the photo: a bool mask
+    """The leaf, if it lies on a much darker background, even a thin strip of it,: a bool mask
     a little inside the leaf's edge, or None."""
     h, w = g.shape
     b = cv2.GaussianBlur(g, (0, 0), max(2, min(h, w) / 50)).astype(np.uint8)
@@ -55,7 +55,7 @@ def leaf_region(g):
         return None
     i = 1 + int(np.argmax(st[1:, 4]))
     m = lab == i
-    if m.mean() > 0.9 or m.mean() < 0.2 or np.median(g[~m]) > 0.6 * np.median(g[m]):
+    if m.mean() > 0.98 or m.mean() < 0.2 or np.median(g[~m]) > 0.6 * np.median(g[m]):
         return None  # no dark surround, or the bright part isn't one leaf
     m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))  # letters and holes inside
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

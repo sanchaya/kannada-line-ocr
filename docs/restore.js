@@ -135,7 +135,7 @@ function leafRegion({ g, w, h }) {
   const { lab, st } = components(bright, w, h);
   let best = 0, area = 0;
   for (const [l, s] of st) if (s[4] > area) { area = s[4]; best = l; }
-  if (!best || area > 0.9 * w * h || area < 0.2 * w * h) return null;
+  if (!best || area > 0.98 * w * h || area < 0.2 * w * h) return null;
   const inL = [], outL = [];
   for (let i = 0; i < lab.length; i += 7) (lab[i] === best ? inL : outL).push(g[i]);
   const med = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
