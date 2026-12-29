@@ -4,14 +4,14 @@ About 50 pages from Servants Of Knowledge (SOK) books on the Internet Archive, p
 
 ## The pages
 
-`testset.py candidates` and `testset.py fetch` pick the pages from the full read of SOK's Kannada books (releases `ia-full` and `ia-full-results-*`); the **SOK test set** workflow (`testset.yml`, run with *pick* ticked) does both and commits the result. It runs once: it refuses to pick again after any page is checked.
+`testset.py candidates` and `testset.py fetch` pick the pages from the full read of SOK's Kannada books (releases `ia-full` and `ia-full-results-*`); the **SOK test set** workflow (`testset.yml`, run with *pick* ticked) does both and commits the result. Run it again to fill groups that came out short: pages already picked, checked or not, stay as they are, and no two pages come from the same work (two scans of one book, or two issues of one magazine).
 
 - **Only books whose pages may be shown in public:** an open licence on the Archive item, or printed in 1925 or before, since the images sit in this public repository.
 - **Not from books already in training:** no book that has lines in `corrections/`.
-- **Spread out:** before 1901 (5), 1901–1950 (7), 1951–1985 (8), 1986–2005 (8), 2006 on (6), each with up to 2 pages of verse; magazines and two-column pages (6); and Sanskrit (4), Tulu (3) and Konkani (3) in Kannada script, from the language spotter. One page per book.
+- **Spread out:** before 1901 (5), 1901–1950 (7), 1951–1985 (8), 1986–2005 (8), 2006 on (6), each with up to 2 pages of verse; magazines and two-column pages (6); and Sanskrit (4), Tulu (3) and Konkani (3) in Kannada script, from the language spotter. One page per work.
 - **Ordinary text pages:** from the middle 70% of books of 20 pages or more, with at least 10 lines, mostly Kannada letters and a mean confidence of 0.75, so not covers, pictures or tables. The choice among the pages that pass is a fixed hash of the book and page, so it can be redone.
 
-`docs/testset/sok/manifest.csv` lists each page: file, Archive identifier, page file number (`leaf`, counted from 0 in the book's JP2 files), title, year, era, kind (prose, poetry or columns), language and licence. Kind and language are guesses from the line layout and the spotter; the proofreader corrects them. Few SOK books with Tulu or Konkani text may be shown in public, so those groups may come out short; the workflow summary says how many each group got.
+`docs/testset/sok/manifest.csv` lists each page: file, Archive identifier, page file number (`leaf`, counted from 0 in the book's JP2 files), title, year, era, kind (prose, poetry or columns), language and licence. Kind and language are guesses from the line layout and the spotter; the proofreader corrects them. The full read of SOK's books is still running, and few SOK books with Tulu or Konkani text may be shown in public, so some groups come out short at first; the workflow summary says how many each group got, and a later run fills them.
 
 ## Proofreading
 

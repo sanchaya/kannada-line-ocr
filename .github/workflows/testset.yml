@@ -1,12 +1,13 @@
 name: SOK test set
-# pick: choose the test pages from the full read of SOK's books and fetch their images (once).
+# pick: choose the test pages from the full read of SOK's books and fetch their images. Run again to fill
+# groups that came out short: pages already picked (and maybe checked) stay as they are.
 # check and score: on every change to the checked pages or the training lines, make sure no test text is
 # in training, then score our model and Tesseract (a score only once enough pages are checked).
 on:
   workflow_dispatch:
     inputs:
       pick:
-        description: Pick the test pages (only while none are checked)
+        description: Pick test pages (keeps the ones already picked, fills groups that are short)
         type: boolean
         default: false
   push:
@@ -30,9 +31,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Refuse once pages are checked
-        run: |
-          if ls docs/testset/sok/checked/*.json >/dev/null 2>&1; then echo "::error::Pages are already checked; picking again would change the set they belong to."; exit 1; fi
       - name: The full read and the book list
         run: |
           pip install -q numpy pillow opencv-python-headless fonttools rapidfuzz
@@ -61,7 +59,8 @@ jobs:
           python testset.py check
       - name: Commit the pages
         run: |
-          git add docs/testset/sok/manifest.csv docs/testset/sok/images
+          git add -A docs/testset/sok/manifest.csv docs/testset/sok/images
+          if git diff --cached --quiet; then echo "No new pages."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "SOK test set: pages to proofread"
           git pull -q --rebase origin main && git push -q origin HEAD:main

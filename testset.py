@@ -144,18 +144,25 @@ def jp2_member(ident, leaf, fetch, name=''):
     return fetch(f'https://archive.org/download/{ident}/{q(z)}/{q(m)}')
 
 
+def work(title):
+    """One key per work: scans of the same book, and issues of one magazine, share it (digits and marks dropped)."""
+    return re.sub(r'[^\w\u0C80-\u0CEF]|[\d_]', '', title.lower())[:40]  # keeps vowel signs, drops digits
+
+
 def fetch_pages(cands_path):
+    """Fill each group up to its quota, keeping the pages already in the manifest (they may be checked)."""
     from PIL import Image
     from ia_books import fetch
     cands = [json.loads(l) for l in open(cands_path, encoding='utf-8')]
     os.makedirs(os.path.join(SET, 'images'), exist_ok=True)
-    rows, seen = [], set()
+    rows = manifest()
+    seen = {r['identifier'] for r in rows} | {work(r['title']) for r in rows}
     for g, n, order in allocate(cands):
-        got = 0
+        got = sum(r['group'] == g for r in rows)
         for c in order:
-            if got == n:
+            if got >= n:
                 break
-            if c['identifier'] in seen:
+            if c['identifier'] in seen or work(c['title']) in seen:
                 continue
             try:
                 img = Image.open(io.BytesIO(jp2_member(c['identifier'], c['leaf'], fetch, c.get('name', '')))).convert('L')
@@ -165,7 +172,7 @@ def fetch_pages(cands_path):
                 img = img.resize((2000, round(img.height * 2000 / img.width)), Image.LANCZOS)
             name = f"{c['identifier']}_{c['leaf']:04d}.jpg"
             img.save(os.path.join(SET, 'images', name), quality=85)
-            seen.add(c['identifier']); got += 1
+            seen |= {c['identifier'], work(c['title'])}; got += 1
             rows.append({'file': name, 'identifier': c['identifier'], 'leaf': c['leaf'], 'title': c['title'], 'year': c['year'],
                          'era': era(year(c['year'])), 'kind': c['kind'], 'language': c['language'], 'group': g, 'licence': c['licence']})
             print(f"{g}: {name} ({c['kind']}, {c['language']})", flush=True)
@@ -174,6 +181,9 @@ def fetch_pages(cands_path):
     with open(MANIFEST, 'w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, FIELDS); w.writeheader(); w.writerows(rows)
     print(f'{len(rows)} test pages in {os.path.relpath(MANIFEST, HERE)}')
+    short = [f'{g} {sum(r["group"] == g for r in rows)} of {n}' for g, n, _ in QUOTA if sum(r['group'] == g for r in rows) < n]
+    if short:
+        print('short: ' + ', '.join(short) + ' (run pick again as the full read reaches more books)')
 
 
 # ---------- keeping them out of training ----------
@@ -337,6 +347,7 @@ def selfcheck():
     c = lambda i, g, k='prose', lang='kn', y='1960': {'identifier': i, 'kind': k, 'language': lang, 'margin': 0.5, 'title': g, 'year': y, 'rank': i}
     plan = dict((g, o) for g, _, o in allocate([c('a', 'x'), c('b', 'x', 'poetry'), c('m', 'ಮಾಸಿಕ ಪತ್ರಿಕೆ'), c('s', 'x', lang='sa')]))
     assert [x['identifier'] for x in plan['1951-1985']] == ['b', 'a'] and plan['magazine'][0]['identifier'] == 'm' and plan['sa'][0]['identifier'] == 's'
+    assert work('ಅಪರಂಜಿ ಸಂಚಿಕೆ 10-2005') == work('ಅಪರಂಜಿ ಸಂಚಿಕೆ 11-1997') != work('ಭಾರತೀಯ ಮೂರ್ತಿ ಶಿಲ್ಪ')
     print('self-check ok')
 
 
