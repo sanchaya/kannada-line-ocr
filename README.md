@@ -229,3 +229,24 @@ How it works and how well: [docs/CATALOGUE.md](docs/CATALOGUE.md).
 | `fetch_scans.sh` | fetch MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0), keep every fifth page out for testing, and write the rest as real training lines to `data/real-scans` |
 | `make_examples.py` | write the test page's example pages (MILE-IISc test pages, never trained on, with their checked text) and thumbnails to `docs/sample` |
 | `setup.sh`, `train.sh`, `score.sh`, `mac_train.sh` | the commands above |
+
+## Licence
+
+Copyright (C) 2026 Sanchaya.
+
+The code and the trained models in this repo (`*.py`, `*.sh`, `*.js`, the site in `docs/` and the model files in `docs/model*`,
+`seeds/` and the releases) are free software under the **GNU Affero General Public License v3** ([LICENSE](LICENSE)).
+You may use, change and share them; if you change them and let others use your version, including over a network as a website
+or service, you must offer them its source under the same licence.
+
+Some parts keep their own licences:
+
+| part | licence |
+|---|---|
+| fonts in `fonts/` | their own licences: SIL OFL 1.1 or GNU GPL (`fonts/open/licenses`, and the list on the model card) |
+| training text | [Sanchaya's classical-kannada texts](https://github.com/sanchaya/classical-kannada), CC BY-SA 4.0 |
+| corpus word counts from the SOK re-read | CC BY-SA 4.0 (see `docs/CORPUS.md`) |
+| real scanned lines and the test page's example scans | MILE-IISc's Kannada-script sets, Apache 2.0 (`docs/sample/MILE-IISc-LICENSE`) |
+| handwriting data (fine-tuned copy only) | IIIT Hyderabad's handwritten Kannada words, CC BY 4.0 |
+| word lists in `docs/words` | as listed there (Kittel headwords, words from the classical texts, Alar dictionary under ODbL) |
+| tools loaded by the site from a CDN | onnxruntime-web (MIT), Tesseract.js (Apache 2.0), marked (MIT), UTIF.js (MIT) |
