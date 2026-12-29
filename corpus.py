@@ -9,8 +9,8 @@ python3 corpus.py batch batch-0007.zip books.csv out    clean every book of one 
 python3 corpus.py merge state.pkl.gz out/ [out2/ ...]  fold batch outputs (folders named batch-NNNN) into the running
     totals; state-batches.txt beside it lists the batches folded in
 python3 corpus.py site state.pkl.gz books.csv dest/ [WORDS_DIR]   write the word lists and the search files for the
-    site. Words in WORDS_DIR (docs/words) checked.txt count as likely words, those in misreads.tsv never do: these
-    are the word check page's answers (wordcheck.py). lex-corpus.txt: the likely words in lexicon.py's spelling
+    site. Words in WORDS_DIR (docs/words) checked.txt, and the right words of fixes.tsv, count as likely words; those
+    in misreads.tsv, and the misread words of fixes.tsv, never do: these are the word check page's answers (wordcheck.py). lex-corpus.txt: the likely words in lexicon.py's spelling
 python3 corpus.py test                               self-check of the cleaning rules
 """
 import csv, gzip, json, os, pickle, re, sys, zipfile
@@ -186,6 +186,12 @@ def site(path, books_csv, dest, words_dir=None):
     # the word check page's answers (wordcheck.py tally): words people confirmed, and words they called misreadings
     words_dir = words_dir or lexicon.WORDS
     sure, wrong = word_file(os.path.join(words_dir, 'checked.txt')), word_file(os.path.join(words_dir, 'misreads.tsv'))
+    # fixes.tsv: misread word, right word (with a header line): the right word counts as confirmed, the misread one as wrong
+    fx = os.path.join(words_dir, 'fixes.tsv')
+    for r in (l.rstrip('\n').split('\t') for l in (open(fx, encoding='utf-8') if os.path.exists(fx) else []) if '\t' in l):
+        if r[0] != 'misread':
+            wrong.add(lexicon.norm(lexicon.clean(r[0]))); sure.add(lexicon.norm(lexicon.clean(r[1])))
+    sure.discard(''); wrong.discard('')
     meta = {r['identifier']: r for r in csv.DictReader(open(books_csv, encoding='utf-8'))}
     W, books = s['words'], s['books']
     os.makedirs(os.path.join(dest, 'w'), exist_ok=True)
@@ -264,7 +270,7 @@ def test():
         open(os.path.join(t, 'books.csv'), 'w').write('identifier,title,year,licence,rights\na,A,1900,,\n')
         site(os.path.join(t, 'state.pkl.gz'), os.path.join(t, 'books.csv'), os.path.join(t, 'site'), t)
         assert open(os.path.join(t, 'site', 'lex-corpus.txt'), encoding='utf-8').read() == 'ಕನ್ನಡ\n'
-        open(os.path.join(t, 'misreads.tsv'), 'w', encoding='utf-8').write('ಕನ್ನಡ\n')
+        open(os.path.join(t, 'fixes.tsv'), 'w', encoding='utf-8').write('misread\tright\nಕನ್ನಡ\tಕನ್ನಢ\n')
         site(os.path.join(t, 'state.pkl.gz'), os.path.join(t, 'books.csv'), os.path.join(t, 'site2'), t)
         assert open(os.path.join(t, 'site2', 'words.tsv'), encoding='utf-8').read() == 'word\tcount\tbooks\n'
         w = json.load(open(os.path.join(t, 'site', 'w', '0c95.json')))
