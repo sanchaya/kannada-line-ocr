@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಪ್ರಯತ್ನಿಸಿ | Try Kannada OCR · Sanchaya</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/ico/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="192x192" href="img/ico/android-chrome-192x192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261228m">
+<link rel="stylesheet" href="site.css?v=20261229a">
+<script>try { document.documentElement.dataset.l = localStorage.getItem('ocr-lang') || 'kn'; } catch (e) {}</script>
+<script src="site.js?v=20261229a" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="l-kn">ಕನ್ನಡ ಓದುಗವನ್ನು ಪ್ರಯತ್ನಿಸಿ</span><span class="l-en">Try the Kannada OCR</span></h1>
+    <p class="l-kn">ಕೆಳಗಿನ ಉದಾಹರಣೆಯೊಂದನ್ನು ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟವನ್ನು ಹಾಕಿ. ಸಂಚಯದ ಮಾದರಿ ಮತ್ತು ಟೆಸರಾಕ್ಟ್ ಎರಡೂ ಪುಟವನ್ನು ಪಕ್ಕಪಕ್ಕದಲ್ಲಿ ಓದುತ್ತವೆ. ಎರಡೂ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತವೆ, ಹಾಗಾಗಿ ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.</p>
+    <p class="l-en">Pick an example below or upload a scanned page of your own. Sanchaya's model and Tesseract read it side by side. Both run in your browser, so the image never leaves your device.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="model" hidden>Loading the model…</section>
+
+  <section class="studio">
+    <div class="card stage empty" id="view">
+      <div class="bar">
+        <h2 id="view-title">Pick an example or upload a page</h2>
+        <span class="who" id="who" hidden><label><input type="radio" name="who" value="ours" checked> Sanchaya</label><label><input type="radio" name="who" value="tess" disabled> Tesseract</label></span>
+        <button id="zoom" class="quiet" hidden>Full width</button>
+      </div>
+      <div class="view" id="viewbox">
+        <figure id="view-fig">
+          <svg id="view-boxes" preserveAspectRatio="none"></svg>
+          <svg id="view-text" preserveAspectRatio="none" lang="kn" aria-hidden="true"></svg>
+          <div class="wipe" id="wipe"><span class="tag l">Original</span><span class="tag r">Extracted text</span><span class="grip" id="grip" title="Drag to compare">⇆</span></div>
+        </figure>
+        <p class="empty-note">The page shows here: the scan on the left of the divider, and the text read from it drawn in place on the right. Drag the divider to compare.</p>
+      </div>
+      <label class="split-label"><span class="sub">Divider</span> <input type="range" id="split" min="0" max="100" value="50" aria-label="Move the divider between the scan and the extracted text"></label>
+      <p class="sub" id="view-meta">Each box is a line the model found. Tap a box, or a line of text below, to see that line in both readings.</p>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*,.tif,.tiff,.pdf,application/pdf">
+          <strong>Upload your own</strong>
+          <small>PNG, JPEG, WebP, TIFF or PDF, up to 25 MB. Drop it here or tap to choose.</small>
+        </label>
+        <p id="pdf-pick" hidden><label>PDF page <select id="pdf-page"></select></label> <span class="sub" id="pdf-n"></span></p>
+        <p id="status"></p>
+        <p class="summary" id="summary" hidden></p>
+      </div>
+      <div class="card">
+        <h3>Examples</h3>
+        <ul class="examples" id="examples"></ul>
+        <p class="sub">The three scans are test pages from an open set of Kannada-script pages (Apache 2.0, <a href="sample/MILE-IISc-LICENSE">licence</a>), never used in training; the fourth is drawn from our fonts. Each comes with its checked text, so the error rates show at once.</p>
+      </div>
+      <details class="card opts-box">
+        <summary>Reading options</summary>
+        <div class="opts">
+          <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
+          <label><input type="radio" name="mode" value="line"> Single line</label>
+          <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
+          <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm"> Use the Kannada letter model</label>
+        </div>
+      </details>
+      <p class="sub private">Your files stay in your browser. Both readers run on your device and nothing is uploaded.</p>
+    </aside>
+  </section>
+
+  <section id="out" hidden>
+    <div class="cols">
+      <div class="card">
+        <div class="bar"><h2>Sanchaya model</h2><button id="copy">Copy</button><button id="save">Download .txt</button></div>
+        <p class="sub" id="ours-meta"></p>
+        <p class="sub" id="typeface" hidden></p>
+        <ol class="page" id="ours" lang="kn"></ol>
+        <div class="fixbar"><button id="fixes">Download corrections</button> <label><input type="checkbox" id="fix-all"> with unchanged lines</label> <span id="fix-note" class="sub"></span></div>
+        <p class="sub">Words underlined in red are in none of the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">word lists</a>: check them first. Tap a line to correct it. The download holds each line image with its right text, ready to train on (see <a href="https://github.com/sanchaya/kannada-line-ocr#train-on-your-own-corrected-lines">how</a>). It stays on your device until you share it.</p>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>Tesseract.js (<code>kan</code>)</h2><button id="copy-tess">Copy</button></div>
+        <p class="sub" id="tess-meta">Waiting…</p>
+        <ol class="page" id="tess" lang="kn"></ol>
+      </div>
+    </div>
+    <div class="card" id="rate">
+      <label for="truth"><strong>Check the reading:</strong> paste the correct text of this page to see how many characters each engine got wrong.</label>
+      <textarea id="truth" rows="4" lang="kn" placeholder="ಸರಿಯಾದ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ / paste the correct text here"></textarea>
+      <div id="score"></div>
+      <p class="sub">The percentage beside each line is that engine's own confidence. The two engines measure confidence differently, so compare their error rates on pasted text, not their confidences. Lines under 80% are marked.</p>
+    </div>
+    <details class="card" id="linebox">
+      <summary id="count"></summary>
+      <ol id="lines"></ol>
+    </details>
+  </section>
+
+  <section id="training" hidden><span id="font-count"></span><table><tbody id="fonts"></tbody></table></section>
+</main>
+
+<footer><p class="page-note">The page finder removes frames and pictures and splits two columns; turn off Find columns if a page of verse is read out of order.</p></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script src="lex.js?v=20261228m"></script>
+<script src="app.js?v=20261229v"></script>
+<script src="typeface.js?v=20261229a"></script>
+</body>
+</html>

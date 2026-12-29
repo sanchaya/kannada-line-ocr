@@ -11,7 +11,7 @@ proof. How often it is right is measured on books it never saw, and set out in [
 
 ## Try it
 
-**In the browser:** open the [test page](index.html) and read a full page. Under the model's reading it says when
+**In the browser:** open the [test page](try.html) and read a full page. Under the model's reading it says when
 the page was probably printed, a likely year, how sure it is and the closest of our type groups. It runs on your
 device, like the OCR, and uses the `shape` answer below (the paper measures depend on how each browser decodes
 the image). On 24 SOK pages it named the same era as `typeface.py` every time, with the sureness a few points apart

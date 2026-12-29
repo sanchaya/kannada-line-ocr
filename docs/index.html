@@ -3,121 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ಕನ್ನಡ ಸಾಲು ಓದುಗ | Kannada line OCR test · Sanchaya</title>
+<title>ಕನ್ನಡ ಓದುಗ | Kannada OCR · Sanchaya</title>
+<meta name="description" content="Free, open-source Kannada OCR by Sanchaya. Turns scanned Kannada pages into text, right in your browser.">
 <link rel="icon" type="image/png" sizes="32x32" href="img/ico/favicon-32x32.png">
 <link rel="apple-touch-icon" sizes="192x192" href="img/ico/android-chrome-192x192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261228m">
-<script src="nav.js?v=20261229a" defer></script>
+<link rel="stylesheet" href="site.css?v=20261229a">
+<script>try { document.documentElement.dataset.l = localStorage.getItem('ocr-lang') || 'kn'; } catch (e) {}</script>
+<script src="site.js?v=20261229a" defer></script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>ಕನ್ನಡ ಸಾಲು ಓದುಗ <span>Kannada line OCR test</span></h1>
-    <p>Upload a scanned page or a single line. It reads the page with Sanchaya's model and with Tesseract, side by side. Both run in your browser, so the image never leaves your computer.</p>
+<div class="hero">
+  <h1><span class="l-kn">ಕನ್ನಡ ಓದುಗ</span><span class="l-en">Kannada OCR</span></h1>
+  <p class="l-kn">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಕನ್ನಡ ಪುಟಗಳನ್ನು ನಕಲಿಸಬಹುದಾದ, ಹುಡುಕಬಹುದಾದ ಪಠ್ಯವಾಗಿ ಬದಲಿಸುತ್ತದೆ. ಉಚಿತ, ಮುಕ್ತ ತಂತ್ರಾಂಶ, ಮತ್ತು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ.</p>
+  <p class="l-en">Turns scanned Kannada pages into text you can copy and search. Free, open source, and it runs on your own device.</p>
+  <div class="cta">
+    <a class="btn" href="try.html"><span class="l-kn">ಈಗಲೇ ಪ್ರಯತ್ನಿಸಿ</span><span class="l-en">Try it now</span></a>
+    <a class="btn quiet" href="#how"><span class="l-kn">ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ</span><span class="l-en">How it works</span></a>
   </div>
-</header>
+</div>
 
-<main>
-  <section class="card" id="model">Loading the model…</section>
-
-  <section class="studio">
-    <div class="card stage empty" id="view">
-      <div class="bar">
-        <h2 id="view-title">Pick an example or upload a page</h2>
-        <span class="who" id="who" hidden><label><input type="radio" name="who" value="ours" checked> Sanchaya</label><label><input type="radio" name="who" value="tess" disabled> Tesseract</label></span>
-        <button id="zoom" class="quiet" hidden>Full width</button>
-      </div>
-      <div class="view" id="viewbox">
-        <figure id="view-fig">
-          <svg id="view-boxes" preserveAspectRatio="none"></svg>
-          <svg id="view-text" preserveAspectRatio="none" lang="kn" aria-hidden="true"></svg>
-          <div class="wipe" id="wipe"><span class="tag l">Original</span><span class="tag r">Extracted text</span><span class="grip" id="grip" title="Drag to compare">⇆</span></div>
-        </figure>
-        <p class="empty-note">The page shows here: the scan on the left of the divider, and the text read from it drawn in place on the right. Drag the divider to compare.</p>
-      </div>
-      <label class="split-label"><span class="sub">Divider</span> <input type="range" id="split" min="0" max="100" value="50" aria-label="Move the divider between the scan and the extracted text"></label>
-      <p class="sub" id="view-meta">Each box is a line the model found. Tap a box, or a line of text below, to see that line in both readings.</p>
+<main class="land">
+  <section id="try">
+    <h2><span class="l-kn">ನೀವು ಏನು ಪ್ರಯತ್ನಿಸಬಹುದು</span><span class="l-en">What you can try</span></h2>
+    <div class="grid">
+      <a class="card" href="try.html"><h3><span class="l-kn">ಮುದ್ರಿತ ಪುಟವನ್ನು ಓದಿಸಿ</span><span class="l-en">Read a printed page</span></h3>
+        <p class="l-kn">ಸ್ಕ್ಯಾನ್ ಚಿತ್ರ ಅಥವಾ PDF ಹಾಕಿ. ಸಾಲು ಸಾಲಾಗಿ ಪಠ್ಯ ಸಿಗುತ್ತದೆ, ನಕಲಿಸಲು ಅಥವಾ ಇಳಿಸಿಕೊಳ್ಳಲು ಸಿದ್ಧ.</p>
+        <p class="l-en">Upload a scanned image or a PDF. You get the text line by line, ready to copy or download.</p></a>
+      <a class="card" href="try.html"><h3><span class="l-kn">ಟೆಸರಾಕ್ಟ್ ಜೊತೆ ಹೋಲಿಸಿ</span><span class="l-en">Compare with Tesseract</span></h3>
+        <p class="l-kn">ಹೆಚ್ಚು ಬಳಕೆಯಲ್ಲಿರುವ ಉಚಿತ ಓಸಿಆರ್ ಟೆಸರಾಕ್ಟ್ ಅದೇ ಪುಟವನ್ನು ಹೇಗೆ ಓದುತ್ತದೆ ಎಂದು ಪಕ್ಕದಲ್ಲೇ ನೋಡಿ.</p>
+        <p class="l-en">See how Tesseract, the most used free OCR, reads the same page, side by side.</p></a>
+      <a class="card" href="try.html"><h3><span class="l-kn">ಹಳೆಯ ಮುದ್ರಣ</span><span class="l-en">Old print</span></h3>
+        <p class="l-kn">೧೯ನೇ ಶತಮಾನದ ಮಿಷನ್ ಮುದ್ರಣಾಲಯಗಳ ಅಚ್ಚನ್ನು ಮರುಸೃಷ್ಟಿಸಿದ ಫಾಂಟ್‌ಗಳಿಂದಲೂ ಇದು ಕಲಿತಿದೆ.</p>
+        <p class="l-en">It also learned from fonts that revive 19th-century mission-press type.</p></a>
+      <a class="card" href="try.html"><h3><span class="l-kn">ಕನ್ನಡ ಲಿಪಿಯ ಇತರ ಭಾಷೆಗಳು</span><span class="l-en">Other languages in Kannada script</span></h3>
+        <p class="l-kn">ಕನ್ನಡ ಲಿಪಿಯಲ್ಲಿ ಬರೆದ ಸಂಸ್ಕೃತ, ತುಳು ಮತ್ತು ಕೊಂಕಣಿ ಪುಟಗಳನ್ನೂ ಓದುತ್ತದೆ.</p>
+        <p class="l-en">It reads Sanskrit, Tulu and Konkani pages written in Kannada script too.</p></a>
     </div>
-
-    <aside class="side">
-      <div class="card">
-        <label class="drop" id="drop">
-          <input type="file" id="file" accept="image/*,.tif,.tiff,.pdf,application/pdf">
-          <strong>Upload your own</strong>
-          <small>PNG, JPEG, WebP, TIFF or PDF, up to 25 MB. Drop it here or tap to choose.</small>
-        </label>
-        <p id="pdf-pick" hidden><label>PDF page <select id="pdf-page"></select></label> <span class="sub" id="pdf-n"></span></p>
-        <p id="status"></p>
-        <p class="summary" id="summary" hidden></p>
-      </div>
-      <div class="card">
-        <h3>Examples</h3>
-        <ul class="examples" id="examples"></ul>
-        <p class="sub">The three scans are test pages from <a href="https://github.com/MILE-IISc">MILE-IISc</a>'s Kannada-script sets (Apache 2.0, <a href="sample/MILE-IISc-LICENSE">licence</a>), never used in training. Each comes with its checked text, so the error rates show at once.</p>
-      </div>
-      <details class="card opts-box">
-        <summary>Reading options</summary>
-        <div class="opts">
-          <label><input type="radio" name="mode" value="page" checked> Full page: find the lines</label>
-          <label><input type="radio" name="mode" value="line"> Single line</label>
-          <label title="Split two-column pages; turn off if a page of verse is read in the wrong order"><input type="checkbox" id="cols" checked> Find columns</label>
-          <label id="lm-opt" hidden title="Beam search with a letter model learned from the classical Kannada texts"><input type="checkbox" id="lm"> Use the Kannada letter model</label>
-        </div>
-      </details>
-      <p class="sub private">Your files stay in your browser. Both readers run on your device and nothing is uploaded.</p>
-    </aside>
+    <p class="sub"><span class="l-kn">ಪರಿಶೀಲಿಸಿದ ಪಠ್ಯವಿರುವ ಉದಾಹರಣೆ ಪುಟಗಳು ಸಿದ್ಧವಿವೆ, ಹಾಗಾಗಿ ಎಷ್ಟು ಅಕ್ಷರ ತಪ್ಪಾಯಿತು ಎಂದು ತಕ್ಷಣ ಕಾಣುತ್ತದೆ.</span>
+      <span class="l-en">Example pages with checked text are ready, so you see at once how many characters each reader got wrong.</span></p>
   </section>
 
-  <section id="out" hidden>
-    <div class="cols">
-      <div class="card">
-        <div class="bar"><h2>Sanchaya model</h2><button id="copy">Copy</button><button id="save">Download .txt</button></div>
-        <p class="sub" id="ours-meta"></p>
-        <p class="sub" id="typeface" hidden></p>
-        <ol class="page" id="ours" lang="kn"></ol>
-        <div class="fixbar"><button id="fixes">Download corrections</button> <label><input type="checkbox" id="fix-all"> with unchanged lines</label> <span id="fix-note" class="sub"></span> <a href="proofread.html">Proofread a whole page</a></div>
-        <p class="sub">Words underlined in red are in none of the <a href="https://github.com/sanchaya/kannada-line-ocr/tree/main/docs/words">word lists</a>: check them first. Tap a line to correct it. The download holds each line image with its right text, ready to train on (see <a href="https://github.com/sanchaya/kannada-line-ocr#train-on-your-own-corrected-lines">how</a>). It stays on your device until you share it.</p>
-      </div>
-      <div class="card">
-        <div class="bar"><h2>Tesseract.js (<code>kan</code>)</h2><button id="copy-tess">Copy</button></div>
-        <p class="sub" id="tess-meta">Waiting…</p>
-        <ol class="page" id="tess" lang="kn"></ol>
-      </div>
-    </div>
-    <div class="card" id="rate">
-      <label for="truth"><strong>Check the reading:</strong> paste the correct text of this page to see how many characters each engine got wrong.</label>
-      <textarea id="truth" rows="4" lang="kn" placeholder="ಸರಿಯಾದ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ / paste the correct text here"></textarea>
-      <div id="score"></div>
-      <p class="sub">The percentage beside each line is that engine's own confidence. The two engines measure confidence differently, so compare their error rates on pasted text, not their confidences. Lines under 80% are marked.</p>
-    </div>
-    <details class="card" id="linebox">
-      <summary id="count"></summary>
-      <ol id="lines"></ol>
-    </details>
+  <section id="idea">
+    <h2><span class="l-kn">ಆಲೋಚನೆ</span><span class="l-en">The idea</span></h2>
+    <p class="l-kn">ಸಾವಿರಾರು ಕನ್ನಡ ಪುಸ್ತಕಗಳು ಸ್ಕ್ಯಾನ್ ಆಗಿವೆ, ಆದರೆ ಸ್ಕ್ಯಾನ್ ಎಂದರೆ ಕೇವಲ ಚಿತ್ರ: ಅದರಲ್ಲಿ ಹುಡುಕಲು, ನಕಲಿಸಲು ಅಥವಾ ಗಟ್ಟಿಯಾಗಿ ಓದಿಸಲು ಆಗುವುದಿಲ್ಲ.
+      ಓಸಿಆರ್ ಆ ಚಿತ್ರವನ್ನು ಪಠ್ಯವಾಗಿಸುತ್ತದೆ. ಒಳ್ಳೆಯ ಓಸಿಆರ್ ಸಾಮಾನ್ಯವಾಗಿ ದೊಡ್ಡ ಮಾದರಿಗಳನ್ನೋ ಹಣ ಕೊಡಬೇಕಾದ ಕ್ಲೌಡ್ ಸೇವೆಗಳನ್ನೋ ಬೇಡುತ್ತದೆ,
+      ಮತ್ತು ಹಳೆಯ ಅಚ್ಚು ಅವುಗಳಿಗೆ ಕಷ್ಟ. ನಮಗೆ ಬೇಕಿದ್ದುದು ಯಾವುದೇ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ನಡೆಯುವಷ್ಟು ಚಿಕ್ಕದಾದ, ಎಲ್ಲರಿಗೂ ಉಚಿತವಾದ,
+      ಕನ್ನಡ ಪುಸ್ತಕಗಳ ಹಳೆಯ ಅಕ್ಷರ ರೂಪಗಳನ್ನು ಕಲಿತ ಓದುಗ.</p>
+    <p class="l-en">Thousands of Kannada books have been scanned, but a scan is only a picture: you can't search it, copy from it or have it read aloud.
+      OCR turns the picture into text. Good OCR usually means big models or paid cloud services, and old type is hard for them.
+      We wanted a reader small enough to run in any browser, free for everyone, and trained on the old letter shapes found in Kannada books.</p>
+    <p class="l-kn">ಸರ್ವೆಂಟ್ಸ್ ಆಫ್ ನಾಲೆಡ್ಜ್ (SOK) ಇಂಟರ್‌ನೆಟ್ ಆರ್ಕೈವ್‌ನಲ್ಲಿ ಹಾಕಿರುವ 37,302 ಪುಸ್ತಕಗಳನ್ನು ಈಗ ಇದೇ ಮಾದರಿ ಓದುತ್ತಿದೆ, ಅವುಗಳಲ್ಲಿ ಹುಡುಕುವಂತಾಗಲು.</p>
+    <p class="l-en">This model is now reading the 37,302 books that Servants Of Knowledge (SOK) has put on the Internet Archive, so that they can be searched.</p>
   </section>
 
-  <section class="card" id="training">
-    <h2>What the model learned from</h2>
-    <p>Four lines in five are drawn by a script: a few words of classical Kannada text from
-    <a href="https://github.com/sanchaya/classical-kannada">Sanchaya's classical-kannada collection</a> (CC BY-SA 4.0), set in one of these
-    <span id="font-count"></span> fonts at a random size, sometimes letter-spaced, then roughened like old print (ink spread, blur, uneven paper, noise, slight skew, show-through, JPEG).
-    The fifth is a real scanned line with checked text: MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0), and lines proofread on the
-    <a href="proofread.html">proofreading page</a> once they are saved to the repository. The MILE-IISc test pages are never trained on.
-    Each row shows one drawn line, exactly as the model sees it; hover for its text.</p>
-    <div class="scroll"><table><thead><tr><th>Training line</th><th>Font</th><th>Group</th><th>Licence</th></tr></thead><tbody id="fonts"></tbody></table></div>
-    <p class="sub">Fonts from Sanchaya's collection at fonts.sanchaya.net. Read <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/WRITEUP.md">how it was built</a>.</p>
+  <section id="how">
+    <h2><span class="l-kn">ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ</span><span class="l-en">How it works</span></h2>
+    <div class="grid">
+      <div class="card step"><b class="n">1</b><h3><span class="l-kn">ಸಾಲುಗಳನ್ನು ಹುಡುಕುತ್ತದೆ</span><span class="l-en">Finds the lines</span></h3>
+        <p class="l-kn">ಪುಟವನ್ನು ನೇರ ಮಾಡಿ, ಚಿತ್ರ ಮತ್ತು ಚೌಕಟ್ಟುಗಳನ್ನು ಬದಿಗಿಟ್ಟು, ಕಾಲಂಗಳನ್ನು ಬೇರ್ಪಡಿಸಿ, ಪ್ರತಿ ಸಾಲನ್ನು ಗುರುತಿಸುತ್ತದೆ.</p>
+        <p class="l-en">It straightens the page, sets aside pictures and frames, splits columns and finds each line of text.</p></div>
+      <div class="card step"><b class="n">2</b><h3><span class="l-kn">ಪ್ರತಿ ಸಾಲನ್ನು ಓದುತ್ತದೆ</span><span class="l-en">Reads each line</span></h3>
+        <p class="l-kn">ಒಂದು ಚಿಕ್ಕ ನ್ಯೂರಲ್ ನೆಟ್‌ವರ್ಕ್ ಇಡೀ ಸಾಲನ್ನು ಒಮ್ಮೆಗೇ ನೋಡಿ ಕನ್ನಡ ಅಕ್ಷರಗಳನ್ನು ಬರೆಯುತ್ತದೆ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅದರ ಗಾತ್ರ ಕೇವಲ 2.3 MB.</p>
+        <p class="l-en">A small neural network looks at the whole line at once and writes out the Kannada letters. In the browser it is only 2.3 MB.</p></div>
+      <div class="card step"><b class="n">3</b><h3><span class="l-kn">ಉದಾಹರಣೆಗಳಿಂದ ಕಲಿತಿದೆ</span><span class="l-en">Learned from examples</span></h3>
+        <p class="l-kn">ಕ ಅಥವಾ ಕ್ಷ ಹೇಗಿರುತ್ತದೆ ಎಂದು ಯಾರೂ ನಿಯಮ ಬರೆದಿಲ್ಲ. ಮಾದರಿ 18 ಲಕ್ಷಕ್ಕೂ ಹೆಚ್ಚು ಉದಾಹರಣೆ ಸಾಲುಗಳನ್ನು ನೋಡಿ ಕಲಿತಿದೆ.</p>
+        <p class="l-en">Nobody wrote rules for what ಕ or ಕ್ಷ looks like. The model learned by seeing more than 1.8 million example lines.</p></div>
+      <div class="card step"><b class="n">4</b><h3><span class="l-kn">ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ</span><span class="l-en">On your own device</span></h3>
+        <p class="l-kn">ಪುಟ ತೆರೆದ ಮೇಲೆ ಎಲ್ಲವೂ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ. ನಿಮ್ಮ ಪುಟಗಳು ಎಲ್ಲಿಗೂ ಹೋಗುವುದಿಲ್ಲ. GPU, ಸರ್ವರ್, ಖಾತೆ ಯಾವುದೂ ಬೇಡ.</p>
+        <p class="l-en">Once the page has loaded, everything runs in your browser. Your pages go nowhere. No GPU, no server, no account.</p></div>
+    </div>
+    <p class="l-kn">ಉದಾಹರಣೆ ಸಾಲುಗಳು ಹೀಗೆ ಸಿದ್ಧವಾಗುತ್ತವೆ: ಶಾಸ್ತ್ರೀಯ ಕನ್ನಡ ಪಠ್ಯದ ಕೆಲವು ಪದಗಳನ್ನು 66 ಫಾಂಟ್ ಕಡತಗಳಲ್ಲಿ ಒಂದರಲ್ಲಿ ಮೂಡಿಸಿ,
+      ಹಳೆಯ ಮುದ್ರಣದಂತೆ ಕಾಣುವಂತೆ ಒರಟಾಗಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಐದು ಸಾಲುಗಳಲ್ಲಿ ಒಂದು ಪರಿಶೀಲಿಸಿದ ಪಠ್ಯವಿರುವ ನಿಜವಾದ ಸ್ಕ್ಯಾನ್ ಸಾಲು.</p>
+    <p class="l-en">The example lines are made like this: a few words of classical Kannada text are set in one of 66 font files,
+      then roughened to look like old print. One line in five is a real scanned line with checked text.</p>
+    <div class="lines-demo">
+      <figure><img src="how/clean.png" alt="A clean line of Kannada set in a font"><figcaption><span class="l-kn">ಫಾಂಟ್‌ನಲ್ಲಿ ಮೂಡಿಸಿದ ಸಾಲು</span><span class="l-en">A line set in a font</span></figcaption></figure>
+      <span aria-hidden="true">→</span>
+      <figure><img src="how/rough.png" alt="The same kind of line roughened like old print"><figcaption><span class="l-kn">ಹಳೆಯ ಮುದ್ರಣದಂತೆ ಒರಟಾಗಿಸಿದ್ದು</span><span class="l-en">Roughened like old print</span></figcaption></figure>
+    </div>
+    <p class="l-kn"><b>ಇದು ಎಐ ಹೌದೇ?</b> ಇದು ಯಂತ್ರ ಕಲಿಕೆ, ಆದರೆ ದೊಡ್ಡ ಭಾಷಾ ಮಾದರಿ (LLM) ಅಲ್ಲ, ಮತ್ತು ಯಾವುದೇ ಎಐ ಸೇವೆಗೆ ನಿಮ್ಮ ಪುಟವನ್ನು ಕಳಿಸುವುದಿಲ್ಲ.</p>
+    <p class="l-en"><b>Is it AI?</b> It is machine learning, but not a large language model, and it sends your page to no AI service.</p>
+  </section>
+
+  <section id="results">
+    <h2><span class="l-kn">ಎಷ್ಟು ಸರಿಯಾಗಿ ಓದುತ್ತದೆ</span><span class="l-en">How well it reads</span></h2>
+    <p class="l-kn">ತರಬೇತಿಯಲ್ಲಿ ಎಂದೂ ಬಳಸದ, ಪರಿಶೀಲಿಸಿದ ಪಠ್ಯವಿರುವ 16 ಮುದ್ರಿತ ಕನ್ನಡ ಪುಟಗಳಲ್ಲಿ (477 ಸಾಲುಗಳು), ತಪ್ಪಾಗಿ ಓದಿದ ಅಕ್ಷರಗಳ ಪ್ರಮಾಣ. ಕಡಿಮೆ ಇದ್ದಷ್ಟೂ ಒಳ್ಳೆಯದು.</p>
+    <p class="l-en">The share of characters read wrong on 16 printed Kannada pages (477 lines) with checked text, never used in training. Lower is better.</p>
+    <div class="big">
+      <div class="card"><b>2.08%</b><span class="l-kn">ಸಂಚಯದ ಮಾದರಿ</span><span class="l-en">Sanchaya's model</span></div>
+      <div class="card them"><b>4.75%</b><span class="l-kn">ಟೆಸರಾಕ್ಟ್ 5, ಅತ್ಯುತ್ತಮ ಕನ್ನಡ ಮಾದರಿ</span><span class="l-en">Tesseract 5, best Kannada model</span></div>
+    </div>
+    <table>
+      <thead><tr><th><span class="l-kn">ಇತರ ಪರೀಕ್ಷೆಗಳು</span><span class="l-en">Other tests</span></th><th><span class="l-kn">ಸಂಚಯ</span><span class="l-en">Sanchaya</span></th><th><span class="l-kn">ಟೆಸರಾಕ್ಟ್</span><span class="l-en">Tesseract</span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="l-kn">ಇನ್ನೂ 234 ಮುದ್ರಿತ ಕನ್ನಡ ಪುಟಗಳು (32 ಪುಸ್ತಕಗಳು)</span><span class="l-en">234 more printed Kannada pages (32 books)</span></td><td class="us">2.02%</td><td>3.93%</td></tr>
+        <tr><td><span class="l-kn">ಕನ್ನಡ ಲಿಪಿಯಲ್ಲಿ ಸಂಸ್ಕೃತ</span><span class="l-en">Sanskrit in Kannada script</span></td><td class="us">1.44%</td><td>6.41%</td></tr>
+        <tr><td><span class="l-kn">ತುಳು</span><span class="l-en">Tulu</span></td><td class="us">0.72%</td><td>2.52%</td></tr>
+        <tr><td><span class="l-kn">ಕೊಂಕಣಿ</span><span class="l-en">Konkani</span></td><td class="us">1.85%</td><td>6.14%</td></tr>
+      </tbody>
+    </table>
+    <p class="sub"><span class="l-kn">ಡಿಸೆಂಬರ್ 28, 2026 ರಂದು ಅಳೆದದ್ದು. ಕೈಬರಹ, ತಾಳೆಗರಿ ಮತ್ತು ಶಾಸನಗಳನ್ನು ಓದುವುದು ಇನ್ನೂ ಪ್ರಯೋಗದ ಹಂತದಲ್ಲಿದೆ.</span>
+      <span class="l-en">Scored on Dec 28, 2026. Reading handwriting, palm leaves and inscriptions is still an experiment.</span></p>
+  </section>
+
+  <section id="open">
+    <h2><span class="l-kn">ಮುಕ್ತ ತಂತ್ರಾಂಶ</span><span class="l-en">Open source</span></h2>
+    <p class="l-kn">ಎಲ್ಲವೂ GitHub ನಲ್ಲಿ ಸಾರ್ವಜನಿಕವಾಗಿದೆ: ಕೋಡ್, ಮಾದರಿ, ಫಾಂಟ್‌ಗಳು ಮತ್ತು ಪ್ರತಿ ತರಬೇತಿ ಓಟ. ಯಾರಾದರೂ ಉಚಿತ GitHub ಖಾತೆಯಲ್ಲಿ ಅಥವಾ ಲ್ಯಾಪ್‌ಟಾಪ್‌ನಲ್ಲಿ
+      ಇದನ್ನು ಮತ್ತೆ ತರಬೇತಿಗೊಳಿಸಬಹುದು. ಇದು ಯಾವುದೇ ಕಂಪನಿಯನ್ನು ಅವಲಂಬಿಸಿಲ್ಲ, ಹಾಗಾಗಿ ಹೊರಗಿನವರು ಯಾರೂ ಇದನ್ನು ನಿಲ್ಲಿಸಲು ಅಥವಾ ಬದಲಿಸಲು ಆಗದು.</p>
+    <p class="l-en">Everything is public on GitHub: the code, the model, the fonts and every training run. Anyone can retrain it on a free GitHub account
+      or a laptop. It depends on no company, so nobody outside can switch it off or change it.</p>
+    <div class="cta" style="justify-content:flex-start"><a class="btn" href="https://github.com/sanchaya/kannada-line-ocr"><span class="l-kn">GitHub ನಲ್ಲಿ ಕೋಡ್ ಮತ್ತು ಮಾದರಿ</span><span class="l-en">Code and model on GitHub</span></a></div>
+  </section>
+
+  <section id="who">
+    <h2><span class="l-kn">ಯಾರು ಮಾಡುತ್ತಿದ್ದಾರೆ</span><span class="l-en">Who makes it</span></h2>
+    <div class="grid">
+      <a class="card" href="https://sanchaya.org"><h3>ಸಂಚಯ Sanchaya</h3>
+        <p class="l-kn">ಕನ್ನಡ ಭಾಷಾ ತಂತ್ರಜ್ಞಾನ ಸಂಶೋಧನೆ ಹಾಗೂ ಅಧ್ಯಯನ ವೇದಿಕೆ. ಈ ಓದುಗವನ್ನು ಮತ್ತು ಇದು ಕಲಿತ ಫಾಂಟ್‌ಗಳನ್ನು ನಿರ್ಮಿಸುತ್ತದೆ.</p>
+        <p class="l-en">A Kannada language technology research and study platform. It builds this reader and the fonts it learned from.</p></a>
+      <a class="card" href="https://servantsofknowledge.in"><h3>Servants Of Knowledge (SOK)</h3>
+        <p class="l-kn">ತಳಮಟ್ಟದಲ್ಲಿ ಪುಸ್ತಕ ಮತ್ತು ಹಸ್ತಪ್ರತಿಗಳನ್ನು ಡಿಜಿಟಲೀಕರಿಸುತ್ತದೆ. "Scanning is the New Spinning".</p>
+        <p class="l-en">Digitises books and manuscripts at the grassroots. "Scanning is the New Spinning".</p></a>
+    </div>
   </section>
 </main>
-
-<footer><p class="page-note">The page finder removes frames and pictures and splits two columns; turn off Find columns if a page of verse is read out of order.</p></footer>
-
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
-<script src="lex.js?v=20261228m"></script>
-<script src="app.js?v=20261229v"></script>
-<script src="typeface.js?v=20261229a"></script>
+<footer></footer>
 </body>
 </html>
