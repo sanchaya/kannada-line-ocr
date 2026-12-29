@@ -852,4 +852,6 @@ $('copy-tess').addEventListener('click', () => navigator.clipboard.writeText(tes
 $('save').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([corrected()], { type: 'text/plain' })); a.download = 'kannada-ocr.txt'; a.click();
 });
-loadModel().catch(e => { $('model').textContent = `Couldn't load the model: ${e.message}`; });
+// a phone on a weak connection can drop the download, so try once more before giving up
+loadModel().catch(() => new Promise(r => setTimeout(r, 2000)).then(loadModel))
+  .catch(e => { $('model').textContent = `Couldn't load the model: ${e.message}. Check your connection, then reload the page.`; });
