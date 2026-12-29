@@ -15,16 +15,16 @@
 <header>
   <div>
     <h1>How it works <span>ಕನ್ನಡ ಸಾಲು ಓದುಗ, Kannada line OCR</span></h1>
-    <p>A Kannada OCR model small enough to run in a browser tab, trained for free on GitHub Actions from fonts and texts,
-    and now a little ahead of Tesseract. <a href="./">Try it on a page</a>.</p>
+    <p>A Kannada OCR model small enough to run in a browser tab, trained for free on GitHub Actions from fonts, texts and real scanned lines,
+    and now ahead of Tesseract on every printed test set we have. <a href="./">Try it on a page</a>.</p>
   </div>
 </header>
 
 <main>
   <section class="stats">
     <div class="card"><b>2.3 MB</b><span>the whole model as the test page downloads it; runs on any CPU, no GPU or server</span></div>
-    <div class="card"><b>2.08%</b><span>characters wrong on 16 test pages, against Tesseract's 4.75%</span></div>
-    <div class="card"><b>2,786</b><span>real scanned lines now in training; the model on the test page learned from drawn lines only</span></div>
+    <div class="card"><b>2.08%</b><span>characters wrong on the 16 MILE-IISc test pages, against Tesseract's 4.75%; 2.02% against 3.93% on 234 more</span></div>
+    <div class="card"><b>2,786</b><span>real scanned lines in training since round 4, a fifth of every batch; the rest are drawn from 66 font files</span></div>
     <div class="card"><b>Free</b><span>training on GitHub Actions, 320 minutes a run</span></div>
   </section>
 
@@ -35,22 +35,32 @@
     Could Kannada get the same, built only from what Sanchaya already has: its fonts, its classical Kannada texts, and free compute?</p>
     <p>Sanchaya's font collection includes the <b>Karnata revival fonts</b>, digital copies of 19th-century mission-press type.
     No other OCR training set has them, and they are how this model can later learn the old books in Servants Of Knowledge's scans.</p>
+    <p>The model is now reading every Kannada book SOK has put on the Internet Archive, about 37,000 of them, and that reading feeds a
+    <a href="corpus.html">Kannada corpus</a>, <a href="catalogue.html">catalogue suggestions</a>, <a href="spotting.html">language tags</a>
+    and a <a href="typeface.html">typeface and date finder</a>. SOK pages are not in the reading model's training yet: they join it
+    once they are proofread (<a href="proofread.html">proofreading page</a>), and a test set of about 50 SOK pages is being proofread
+    and kept out of training (<a href="testset.html">SOK test set</a>).</p>
   </section>
 
   <section class="card">
-    <h2>2. Teaching it with drawn lines</h2>
-    <p>Real scans with exact transcriptions are scarce, but fonts and text are plentiful. So a script makes every training example, and the label can never be wrong.</p>
+    <h2>2. Teaching it with drawn and real lines</h2>
+    <p>Real scans with exact transcriptions are scarce, but fonts and text are plentiful. So a script draws most training examples, and their label can never be wrong.
+    Since round 4 a fifth of every batch is a real scanned line with checked text (see below).</p>
     <div class="flow">
       <div class="step"><i>1</i><b>Take a few words</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>from Sanchaya's classical-kannada texts</small></div>
       <div class="arrow">→</div>
-      <div class="step"><i>2</i><b>Draw them in a font</b><img src="how/clean.png" alt="The words drawn cleanly in the Karnata German Mission Press font"><small>23 fonts, random size and spacing</small></div>
+      <div class="step"><i>2</i><b>Draw them in a font</b><img src="how/clean.png" alt="The words drawn cleanly in the Karnata German Mission Press font"><small>66 font files, random size and spacing, some letter-spaced</small></div>
       <div class="arrow">→</div>
       <div class="step"><i>3</i><b>Roughen like old print</b><img src="how/rough.png" alt="The same line blurred, darkened and noisy"><small>ink spread, blur, paper tone, noise, skew, JPEG; from round 4 also wavy lines, broken type, show-through and low resolution</small></div>
       <div class="arrow">→</div>
       <div class="step"><i>4</i><b>Learn line to text</b><span lang="kn" class="kn">ಕನ್ನಡ ನಾಡಿನ ಹಳೆಯ ಪುಸ್ತಕಗಳು</span><small>the model's answer is checked against the words</small></div>
     </div>
-    <p>A new line is drawn for every step of training, so the model never sees the same line twice. Round 2 saw 446,848 of them.
-    The fonts come in five groups, and real lines can be mixed in:</p>
+    <p>A new line is drawn for every step of training, so the model never sees the same line twice. Round 2 saw 446,848 of them; by round 6 the model had seen 1,846,208 lines.
+    The fonts come in seven groups (Karnata revival, modern, open, dynasty, Nudi, Praja and Kuvempu Praja), and real lines are mixed in:</p>
+    <p><b>The real lines</b> are 2,786 lines from MILE-IISc's Sanskrit, Tulu and Konkani pages printed in Kannada script (Apache 2.0),
+    with every fifth page kept out to test on, and any line proofread on the <a href="proofread.html">proofreading page</a> or the test page
+    and saved to the repository's <code>corrections/</code> folder (none yet). MILE's main Kannada benchmark, the 16 test pages and its 234 other pages,
+    is used only to score the model, never to train it.</p>
     <figure class="diagram"><img src="how/data.svg" alt="Five font groups and the classical texts are drawn into lines, roughened and trained on; real lines corrected on the test page or scans with checked text are mixed in"></figure>
     <p>Some of the lines, one per font:</p>
     <div class="wall" id="wall"></div>
@@ -71,14 +81,14 @@
     <p><b>A transformer in place of the LSTM.</b> Swapping the two LSTM layers for three small transformer layers keeps the size
     (2.19 against 2.22 million numbers) and learns much faster: after 45 minutes of training from nothing on the same computer,
     it gets 10.4% of characters wrong against the LSTM's 14.9% (7.8% against 13.3% with the letter model).
-    Both now train side by side on GitHub Actions; the test page will switch when the transformer passes the LSTM's best.</p>
+    Trained for a full run with real lines it reached 2.87%, behind the LSTM's 2.29% in round 4, so the test page keeps the LSTM.</p>
     <p class="sub">Every layer and size is in the <a href="model.html#architecture">model card</a>; every training step and command in the <a href="training.html">training guide</a>.</p>
   </section>
 
   <section class="card" id="ai">
     <h2>Is it AI?</h2>
     <p><b>It is machine learning, not a chatbot.</b> The reader is a small neural network that learned Kannada from examples, about
-    450,000 line images a run, each with its text. Nobody wrote rules for what a <span lang="kn">ಕ</span> or a <span lang="kn">ಕ್ಷ</span> looks like.</p>
+    450,000 line images a run, drawn or scanned, each with its text. Nobody wrote rules for what a <span lang="kn">ಕ</span> or a <span lang="kn">ಕ್ಷ</span> looks like.</p>
     <p><b>It doesn't depend on any AI service.</b> It is not a large language model and calls no cloud. The whole model is about 2 MB; once the
     page has loaded it runs on your own device, in the browser or on a laptop, with no GPU and no internet, and your pages never leave it.
     What it does depend on is its training data: the fonts, texts and scanned lines. All of that, and the code, is public, so anyone can retrain it for free.</p>
@@ -123,7 +133,7 @@
   <section class="card">
     <h2>5. How it compares</h2>
     <p>Characters wrong on the same 16 pages of the <a href="https://github.com/MILE-IISc/Kannada-OCR-test-images-with-ground-truth">MILE-IISc Kannada benchmark</a>,
-    each line read on its own. Shorter is better. The test page images are never used for training.</p>
+    each line read on its own. Shorter is better. These pages are never used for training. Every other score is on the <a href="results.html">Results</a> page.</p>
     <div class="bars">
       <div class="bar-row"><span>IndicPhotoOCR</span><div class="track"><div class="fill other" style="width:100%"></div></div><b>41%</b></div>
       <div class="bar-row"><span>Glyph matching (our first try, 8 pages)</span><div class="track"><div class="fill other" style="width:46.6%"></div></div><b>19.1%</b></div>
@@ -136,16 +146,17 @@
       <div class="bar-row"><span>Round 4, real scanned lines mixed in</span><div class="track"><div class="fill ours" style="width:5.6%"></div></div><b>2.29%</b></div>
       <div class="bar-row"><span>Rounds 4 and 5 averaged</span><div class="track"><div class="fill ours" style="width:5.2%"></div></div><b>2.11%</b></div>
       <div class="bar-row"><span>Round 6 averaged with its start (on the test page)</span><div class="track"><div class="fill ours" style="width:5.1%"></div></div><b>2.08%</b></div>
-      <div class="bar-row"><span>The average read with the letter model</span><div class="track"><div class="fill ours" style="width:7.5%"></div></div><b>3.08%</b></div>
+      <div class="bar-row"><span>Rounds 2 and 3 averaged, with the letter model</span><div class="track"><div class="fill ours" style="width:7.5%"></div></div><b>3.08%</b></div>
       <div class="bar-row"><span>Round 2 + 30 minutes with real scanned lines (a test)</span><div class="track"><div class="fill ours" style="width:6.1%"></div></div><b>2.51%</b></div>
     </div>
     <p class="sub">Tesseract scored 4.6% on one machine and 4.75% on GitHub's; the 4.75% is from the same run as round 2.
-    Reading whole pages, round 2 gets 4.6% wrong on the 14 fully transcribed pages, against Tesseract's 5.6%.
+    Reading whole pages with the line finder, the model on the test page gets 1.80% wrong on the 14 fully transcribed pages (2.34% on all 16), against Tesseract's 5.6% on the 14; round 2 got 4.6%.
     Two test pages come from classical works that are also in the training text, so rounds 2 and 3 drew 41 of the 477 test lines' words.
     On the other 436 lines round 2 gets 4.37%, still ahead of Tesseract. From round 4 that text is held out.</p>
     <p>The letter model learns which Kannada letter tends to follow which four, from the same classical texts. The network's output is read
     by keeping the 12 likeliest readings of each line and preferring spellings that exist. Its two settings were picked on 8 of the pages;
-    on the other 8 it cuts errors from 4.30% to 3.63%. The test page reads with it, and has a switch to turn it off.</p>
+    on the other 8 it cut round 2's errors from 4.30% to 3.63%. Since round 4 it no longer helps (2.21% against 2.08% for round 6), so the test page reads without it, and has a switch to turn it on.
+    Correcting underlined words to the nearest listed word was tried too and left off: it changed 5 words on the test pages and the score by 0.005 points.</p>
     <p>Words in none of three word lists are underlined: Kittel's dictionary and the classical texts from classicalkannada.org,
     and V. Krishna's Alar dictionary for modern Kannada. 93% of the test pages' words are in them. An underlined word is wrong about
     half the time, against 15% for all words, and lines with an underlined word have more errors even when the model is sure of them
@@ -174,6 +185,9 @@
       <li><b>Round 5: letter-spaced words</b>Adds lines with wide gaps between letters, as in headings and narrow columns. Alone it scores 2.49%; averaged with round 4 it scores 2.11%.</li>
       <li><b>Round 6: more of the same</b>Trains on from that average for another five hours. Alone it scores 2.28%; averaged with where it started it scores 2.08%, now on the test page.</li>
       <li><b>Real scans help a lot</b>2,786 real lines from MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script (Apache 2.0) took errors on the Kannada test pages from 3.46% to 2.51% in 30 minutes of training, and halved them on those sets' own test pages. Round 4 trains with them.</li>
+      <li><b>Beyond the test pages</b>Round 6 also leads on 234 other MILE pages from 32 books (2.02% against Tesseract's 3.93%) and on the held-out Sanskrit (1.44% against 6.41%), Tulu (0.72% against 2.52%) and Konkani (1.85% against 6.14%) pages.</li>
+      <li><b>SOK's books</b>The model reads all of SOK's Kannada books on the Internet Archive on GitHub Actions; the text becomes a searchable corpus, catalogue suggestions, language tags and a typeface and date finder. A proofreading page turns checked SOK lines into training lines, and about 50 SOK pages are being proofread as a test set of our own.</li>
+      <li><b>Handwriting and inscriptions</b>A copy fine-tuned on IIIT Hyderabad's handwritten Kannada words (CC BY 4.0) gets 1.72% of characters wrong on held-out handwriting, against Tesseract's 68.66%. An experimental reader for inscriptions and palm leaves is still mostly wrong on real stones.</li>
       <li><b>Meanwhile, on the reading side</b>A letter model (4.27% to 3.50%), frames and columns handled on whole pages (6.6% to 4.2%), a 2.3 MB download, underlined words to check, and corrections that become training lines.</li>
     </ol>
   </section>
@@ -183,18 +197,18 @@
       <h2>Good</h2>
       <ul class="pc good">
         <li>Small: runs on any CPU and in a browser tab, a 2.3 MB download.</li>
-        <li>Already a little better than Tesseract on modern print.</li>
+        <li>Ahead of Tesseract on every printed test set: 2.08% against 4.75% on the 16 test pages, 2.02% against 3.93% on 234 more.</li>
         <li>Training is free on a public repository, and every run is logged with its score.</li>
         <li>Training data never runs out and has no copyright or privacy issues.</li>
         <li>A new typeface is one font file in a folder.</li>
-        <li>About 1,000 lines of plain Python and JavaScript.</li>
+        <li>Plain Python and JavaScript, no framework.</li>
       </ul>
     </div>
     <div>
       <h2>Not yet</h2>
       <ul class="pc bad">
-        <li>Its only real scans so far come from one scanning project (MILE-IISc); drawn lines miss bleed-through, torn edges, curved pages and faded ink.</li>
-        <li>16 test pages, about 480 lines: enough to compare engines, not to promise a number on other books.</li>
+        <li>Its real training lines so far all come from one scanning project (MILE-IISc), none yet from SOK; drawn lines miss bleed-through, torn edges, curved pages and faded ink.</li>
+        <li>No scored test set of SOK pages or of 19th-century print yet, so the scores come from MILE's scans.</li>
         <li>Tables are read row by row, and curved lines are not straightened.</li>
         <li>The word lists catch about a quarter of the misread words, and underline about one right word in twenty, mostly long compounds.</li>
         <li>Its confidence and Tesseract's are worked out differently, so compare error rates instead.</li>
@@ -205,9 +219,9 @@
   <section class="card">
     <h2>What next</h2>
     <ol class="steps">
-      <li><b>Real scans from SOK:</b> proofread Servants Of Knowledge pages from every era, about 50 as a test set of our own and as many more as possible for training. Lines corrected on the test page can already be downloaded and trained on.</li>
+      <li><b>Real scans from SOK:</b> finish proofreading the SOK test set (about 50 pages from every era) and score both engines on it, and proofread as many other SOK pages as possible for training on the <a href="proofread.html">proofreading page</a>.</li>
       <li><b>Old print:</b> score on 19th-century mission-press pages, the case the Karnata revival fonts are for.</li>
-      <li><b>Better line finding:</b> two columns, tables and headings.</li>
+      <li><b>Better line finding:</b> columns are split already; tables, headings and curved lines are not handled.</li>
       <li><b>Words:</b> word error rates, and the nearest listed word for an underlined one.</li>
       <li><b>A bigger model if this one stops improving:</b> PaddleOCR's 5 MB Kannada recogniser tuned on the same lines, about 40 to 60 GPU hours.</li>
     </ol>
