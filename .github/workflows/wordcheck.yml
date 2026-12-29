@@ -1,0 +1,43 @@
+name: Word check answers into the word lists
+# Counts the word check answers (wordcheck/answers/*.json) into docs/words/checked.txt, misreads.tsv and word-tags.tsv,
+# then picks the next words to ask about from the corpus's likely words (release corpus, words.tsv) into
+# docs/wordcheck/words.json. Runs when answers are added, every day after the corpus run, and by hand.
+on:
+  push:
+    branches: [main]
+    paths: ['wordcheck/answers/*.json']
+  schedule:
+    - cron: '30 3 * * *'  # 9 AM in Bengaluru
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wordcheck
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  tally:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Count the answers
+        run: |
+          shopt -s nullglob
+          files=(wordcheck/answers/*.json)
+          if [ ${#files[@]} -eq 0 ]; then echo "No answers yet."; else python wordcheck.py tally wordcheck/answers | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - name: Next words to ask about
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/corpus" --jq '.assets[] | select(.name == "words.tsv") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > /tmp/words.tsv
+          python wordcheck.py build /tmp/words.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit
+        run: |
+          git add docs/words docs/wordcheck
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Word check: answers counted, next words to ask"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" pull -q --rebase origin main && git push -q origin HEAD:main
