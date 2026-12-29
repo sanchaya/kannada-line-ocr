@@ -6,6 +6,24 @@ with Tesseract in the browser. This is the record of what was tried, what worked
 - Test page: https://sanchaya.github.io/kannada-line-ocr/
 - Visual version of this write-up: https://sanchaya.github.io/kannada-line-ocr/how.html
 
+## Where it stands (Dec 29, 2026)
+
+- **Model on the test page:** round 6 averaged with its start, 2.08% of characters wrong on the 16 MILE-IISc test pages
+  against Tesseract's 4.75%. It is ahead of Tesseract on every printed set it is scored on: 2.02% against 3.93% on
+  234 more MILE pages, and 1.44%, 0.72% and 1.85% against 6.41%, 2.52% and 6.14% on the held-out Sanskrit, Tulu and
+  Konkani pages. Whole pages: 1.80% on the 14 fully transcribed test pages (2.34% on all 16), Tesseract 5.6%.
+- **What it learned from:** four lines in five are drawn from 66 font files and the classical texts; since round 4 the
+  fifth is a real scanned line, so far all from MILE-IISc's Sanskrit, Tulu and Konkani pages in Kannada script
+  (2,786 lines). MILE's main Kannada set is only scored, never trained on. No SOK page is in its training yet:
+  proofread SOK lines join it once they are saved to `corrections/`.
+- **SOK's books:** the model is reading all of SOK's Kannada books on the Internet Archive on GitHub Actions, and that
+  reading feeds a word corpus, catalogue suggestions, a page language spotter and a typeface and date finder (trained
+  and scored on SOK books). A test set of about 50 SOK pages is being proofread, kept out of training.
+- **Other models:** a handwriting model (1.72% of characters wrong on IIIT-H's handwritten test lines) and an
+  experimental reader for inscriptions and palm leaves, each on its own page of the site.
+
+Sections 2 to 9 below are the record in the order it happened.
+
 ## 1. The idea
 
 Tesseract is the usual open OCR for Kannada, and its best Kannada model gets about 4.6% of characters wrong on
@@ -149,7 +167,13 @@ browser; no image is uploaded anywhere.
 | 1 | 50 minutes on a CPU, Karnata + modern fonts | 110,624 | 11.1% | 4.6% |
 | 2 | 320 minutes on GitHub Actions | 446,848 | **4.27%** | 4.75% |
 | 2, read with the letter model | the same network, beam search | | **3.50%** | |
-| 3 | 320 more minutes, 9 more open fonts (running) | | | |
+| 3 | 320 more minutes, 9 more open fonts | 817,280 | 4.34% | 4.75% |
+| 2 and 3 averaged (`merge.py`) | | | 3.61% (3.08% with the letter model) | |
+| 4 | real scanned lines and more fonts, from the average | 1,225,344 | 2.29% | 4.75% |
+| 4 and 5 averaged | round 5 added letter-spaced words | 1,450,976 | 2.11% | |
+| 6, averaged with its start | | 1,846,208 | **2.08%** | 4.75% |
+
+Every round is listed with its date in [docs/RESULTS.md](docs/RESULTS.md).
 
 Round 2 is the first time the small model beat Tesseract on these pages, also on the 436 test lines whose text it
 never drew (4.37%).
@@ -204,9 +228,9 @@ Both were trained from nothing for 45 minutes on the same CPU, with the same fon
 | LSTM | 1,465 | 14.9% | 13.3% |
 | transformer | 1,174 | **10.4%** | **7.8%** |
 
-The transformer takes about a quarter longer per step and still learns much faster, so it is now trained beside the
-LSTM: the workflow's `arch` input picks which, and each keeps its own release (`model` and `model-transformer`), so
-both can train at once. The test page will switch once the transformer scores better than the LSTM's own best.
+The transformer takes about a quarter longer per step and still learns much faster, so it was trained beside the
+LSTM: the workflow's `arch` input picks which, and each keeps its own release (`model` and `model-transformer`). In a
+full 320-minute run it reached 2.87%, behind the LSTM's 2.29% in round 4, so the test page keeps the LSTM.
 It exports to ONNX with the newer exporter (the older one fixes attention to one line width), quantizes to 2.5 MB, and
 reads a line in about the same time in ONNX Runtime and in the browser.
 
@@ -225,7 +249,8 @@ CPU twice, once with a fifth of each batch taken from these lines and once with 
 
 Real lines help everywhere, also on the Kannada test pages, whose books were not among them; part of that may be
 that MILE scanned all these pages the same way, so a test on other scanners' pages (such as SOK's) is still needed.
-With the real lines the letter model no longer helps (2.68% against 2.51%): its two settings were picked for the
+With the real lines the letter model no longer helps (2.68% against 2.51%; in round 6, 2.21% against 2.08%, so it is
+now off by default): its two settings were picked for the
 round-2 network and need picking again, and on Tulu, Sanskrit and Konkani a Kannada letter model fits less well
 anyway. `fetch_scans.sh` fetches the three sets, keeps the same test pages out and writes the rest to
 `data/real-scans`; `train.sh` mixes them in from round 4 on, together with lines corrected on the test page (`real/`).
@@ -235,15 +260,16 @@ pages that are not among the 16 (7,795 lines from 32 books), round 2 gets 5.42% 
 and Tesseract 3.93%. So on a wider set of books Tesseract is still ahead, and the 16 test pages flatter this model;
 more real lines from more books and scanners are the way to close that gap. After round 6 (Dec 28) the gap is closed: 2.02% against Tesseract's 3.93% on the same 234 pages.
 
-Fonts used for training (23 files, all SIL OFL 1.1 or GNU GPL, listed with samples on the test page):
+Fonts used for training up to round 3 (23 files, all SIL OFL 1.1 or GNU GPL; all 66 files used now are listed with
+samples on the test page):
 
 - Karnata revival: Karnata F Kittel, Karnata Bandipur, Karnata GTN (regular and bold), Karnata German Mission Press,
   Karnata Wesleyan Mission Press.
 - Modern: Noto Sans Kannada and Noto Serif Kannada (regular and bold), Lohit Kannada, Gubbi, Navilu.
 - Open, added in round 3: Anek Kannada, Badami, Hind Mysuru, Hubballi, Kedage (regular and bold), Kolar, Mallige,
   Sakal Bharati, Tiro Kannada.
-- Not used yet: the dynasty fonts (Kadamba, Chalukya, Hoysala, Ganga), whose licence is not stated in the font files,
-  and which imitate inscriptions rather than printed books.
+- Not used until round 4: the dynasty fonts (Kadamba, Chalukya, Hoysala, Ganga), whose licence is not stated in the
+  font files, and which imitate inscriptions rather than printed books.
 
 Round 4 adds Sampige (SIL OFL), Benne, Kaveri, Nanni and Devama (with rules that skip the conjuncts they draw wrongly),
 Nudi and Praja (pre-Unicode fonts, drawn by converting the text with Sanchaya's converter), and the dynasty fonts as a
@@ -258,20 +284,23 @@ display, pixel and handwriting styles that books are not printed in.
 
 ## 7. Pros
 
-- Small: 8.9 MB, runs on any CPU and in a browser tab, no GPU and no server.
-- Already slightly better than Tesseract's best Kannada model on modern print.
+- Small: 8.9 MB (2.3 MB in 8-bit), runs on any CPU and in a browser tab, no GPU and no server.
+- Less than half Tesseract's errors on the main test pages (2.08% against 4.75%), and ahead on every other printed set
+  it is scored on.
 - Training costs nothing on a public repository, and every run is logged with its score.
 - The training data has no copyright or privacy issues and never runs out: text and fonts in, lines out.
 - Adding a typeface is copying a font file into a folder. This is how the Karnata revival fonts can teach it 19th-century
   mission-press type that no other OCR has seen.
-- Every part is plain and inspectable: about 1,000 lines of Python and JavaScript.
+- Every part is plain and inspectable: about 7,000 lines of Python and JavaScript.
 
 ## 8. Cons and limits
 
 - Until round 4 it had never seen a real scan, and the real lines it now sees are all from one scanning project
-  (MILE-IISc). Drawn lines miss real damage: bleed-through, torn edges, curved pages, faded ink.
-- The scores come from 16 test pages, about 480 lines. That is enough to compare engines, not to promise a number on
-  other books.
+  (MILE-IISc); no SOK page is in its training yet. Drawn lines miss real damage: bleed-through, torn edges, curved
+  pages, faded ink.
+- The scores all come from MILE-IISc's scans: 16 test pages, 234 more Kannada pages and the held-out Sanskrit, Tulu and
+  Konkani pages. That is enough to compare engines, not to promise a number on other scanners' books; the SOK test set
+  is for that.
 - The line finder is a simple profile method: it can merge lines on tightly set or tilted pages, and reads tables row by row.
 - Its own confidence (around 96%) is not comparable with Tesseract's (80 to 90%); the two are computed differently.
   Compare error rates against correct text instead.
@@ -283,16 +312,18 @@ display, pixel and handwriting styles that books are not printed in.
 ## 9. What next
 
 1. **Real scans from SOK:** 2,786 real lines from MILE-IISc took errors from 3.46% to 2.51% in 30 minutes, so the
-   next gain is more real lines from other scanners and eras: proofread Servants Of Knowledge pages, about 50 pages
-   across eras as a test set of our own, scored era by era, and as many other pages as possible for training. The test
-   page can export corrected lines (each line image with its right text), `corrections.py` adds them to `real/`, and
-   `train.py --real` mixes them into a fifth of each batch.
+   next gain is more real lines from other scanners and eras: proofread Servants Of Knowledge pages. A test set of about
+   50 SOK pages across eras is being proofread (scored once 40 are done), and kept out of training. The proofreading
+   page and the test page save checked lines (each line image with its right text); a file uploaded to `corrections/`
+   is added to `real/` by a workflow, and `train.py --real` mixes them into a fifth of each batch.
 2. **Old print:** score on 19th-century mission-press pages, the case the Karnata revival fonts were added for, and
    add a matching test set.
 3. **Better line finding:** columns, frames and page numbers are handled; tables and curved lines are not. A small
    line detector could be trained on drawn pages.
-4. **Words:** the letter model is in (3.50%), and words in no word list are underlined. Next: report word error
-   rates, and suggest the nearest listed word for an underlined one.
+4. **Words:** words in no word list are underlined. The letter model helped round 2 (3.50%) but not the rounds with
+   real lines, and fixing an unsure word to its one close listed word changed errors only from 2.29% to 2.285%, so both
+   are off. Next: report word error rates.
 5. **Bigger model if needed:** the plan written earlier recommends tuning PaddleOCR's 5 MB mobile Kannada recogniser on the
    same drawn lines plus SOK scans, about 40 to 60 GPU hours, if this small model stops improving.
-6. **Dynasty fonts:** a separate model for inscription-style text, once their licence is clear.
+6. **Inscriptions:** an experimental reader for inscriptions and palm leaves is on the site (see `HERITAGE.md`); the
+   dynasty fonts' licence is still not stated in the files.
