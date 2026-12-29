@@ -29,9 +29,8 @@ Sections 2 to 9 below are the record in the order it happened.
 Tesseract is the usual open OCR for Kannada, and its best Kannada model gets about 4.6% of characters wrong on
 clean modern print. The big neural OCR systems do better but need a GPU, a cloud service or a large download.
 
-[Anthara](https://anthara.anuragwagh.com) showed that a few-megabyte model can read Hindi, Marathi and English on a CPU and
-compare well against Tesseract. The question here was whether the same is possible for Kannada, using only things
-Sanchaya already has:
+The question here was whether a model of a few megabytes, running on any CPU, could read Kannada better than
+Tesseract, using only things Sanchaya already has:
 
 - **Fonts:** Sanchaya's collection at fonts.sanchaya.net, including the Karnata revival fonts of 19th-century
   mission-press type, which no other OCR training set has.
