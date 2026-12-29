@@ -47,3 +47,5 @@ header p.aka { font-size: .85rem; }
 .tabs a[aria-current="page"] span { color: #fff; }
 .intro { margin: 0 0 .75rem; }
 .intro p { margin: .2rem 0 0; color: var(--muted); }
+.about { max-width: 900px; margin: 0 auto; padding: 0 1rem; color: var(--muted); }
+.about p { margin: .3rem 0; }
