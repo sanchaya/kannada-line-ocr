@@ -44,3 +44,6 @@ footer.pub { text-align: center; }
 .grid a.card h3 { color: var(--b); }
 h1 .l-kn, h1 .l-en { font-size: inherit; color: inherit; font-weight: inherit; }
 .land .grid + .sub { margin-top: .75rem; }
+
+/* the palm-leaf reader is a working page now, so the public Try page leaves out its example card */
+#examples li:has(> a.example[href="inscriptions.html"]) { display: none; }
