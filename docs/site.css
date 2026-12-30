@@ -1,4 +1,4 @@
-/* Public pages only (index.html, try.html); builds on style.css. */
+/* Public pages (index.html, try.html, inscriptions.html); builds on style.css. */
 .l-en { display: none; }
 html[data-l="en"] .l-en { display: revert; }
 html[data-l="en"] .l-kn { display: none; }
@@ -45,9 +45,8 @@ footer.pub { text-align: center; }
 h1 .l-kn, h1 .l-en { font-size: inherit; color: inherit; font-weight: inherit; }
 .land .grid + .sub { margin-top: .75rem; }
 
-/* the palm-leaf reader is a working page now, so the public Try page leaves out its example card */
-#examples li:has(> a.example[href="inscriptions.html"]) { display: none; }
 html.fit body > nav.pub { position: static; }
 html.fit .hero { padding: 1.75rem 1.25rem 1.5rem; }
 @media (max-width: 700px) { html.fit .hero { padding: 1.25rem 1rem 1rem; } html.fit .hero h1 { font-size: 1.8rem; } html.fit .hero p { font-size: 1rem; } }
 html.fit .land section { margin: 1rem 0 2rem; }
+.hw-note { border-left: 4px solid var(--a); }

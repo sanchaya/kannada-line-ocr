@@ -110,7 +110,7 @@ Every run adds a row to `history.csv` in the release
 
 ## Try it
 
-Open the [test page with the handwriting model](https://sanchaya.github.io/kannada-line-ocr/?model=model-handwriting).
+Open the [test page with the handwriting model](https://sanchaya.github.io/kannada-line-ocr/try.html?model=model-handwriting).
 It reads in your browser like the print model (2.3 MB, 8-bit). For one handwritten word or line, choose
 **Single line**; whole handwritten pages need the line finder to cope with sloping lines, which it may not.
 The files are in `docs/model-handwriting/`, made with

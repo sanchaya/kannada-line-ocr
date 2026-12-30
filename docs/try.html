@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261229f">
-<link rel="stylesheet" href="site.css?v=20261229f">
+<link rel="stylesheet" href="site.css?v=20261230a">
 <script>try { document.documentElement.dataset.l = localStorage.getItem('ocr-lang') || 'kn'; } catch (e) {}</script>
-<script src="site.js?v=20261229f" defer></script>
+<script src="site.js?v=20261230a" defer></script>
 </head>
 <body>
 <header>
@@ -112,5 +112,22 @@
 <script src="lex.js?v=20261228m"></script>
 <script src="app.js?v=20261229w"></script>
 <script src="typeface.js?v=20261229a"></script>
+<script>  // handwriting: a card into the handwriting reader, and on it a note and single-line mode
+(() => {
+  const hw = new URLSearchParams(location.search).get('model') === 'model-handwriting';
+  const li = document.createElement('li');
+  li.innerHTML = hw
+    ? '<a class="example" href="try.html"><span><b>Printed pages</b><small>Back to the print reader</small></span></a>'
+    : '<a class="example" href="try.html?model=model-handwriting"><span><b>Handwriting</b><small>One handwritten word or line, with the handwriting reader</small></span></a>';
+  document.getElementById('examples').append(li);
+  if (!hw) return;
+  document.querySelector('input[name="mode"][value="line"]').checked = true;
+  const note = document.createElement('section');
+  note.className = 'card hw-note';
+  note.innerHTML = '<p class="l-kn"><b>ಕೈಬರಹ ಓದುಗ.</b> ಕೈಯಲ್ಲಿ ಬರೆದ ಒಂದು ಪದ ಅಥವಾ ಒಂದು ಸಾಲಿನ ಫೋಟೊ ಹಾಕಿ, ಅದರ ಸುತ್ತಲೂ ಸ್ವಲ್ಪ ಖಾಲಿ ಕಾಗದ ಬಿಟ್ಟು ಕತ್ತರಿಸಿ. ಇದು 11 ಜನರ ಕೈಬರಹದಿಂದ ಕಲಿತಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೈಬರಹ ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಸರಿಯಾಗಿ ಓದಬಹುದು.</p>'
+    + '<p class="l-en"><b>Handwriting reader.</b> Upload a photo of one handwritten word or one line, cropped with a little paper around it. It learned from the handwriting of 11 people, so a new hand may read less well.</p>';
+  document.querySelector('main').prepend(note);
+})();
+</script>
 </body>
 </html>
