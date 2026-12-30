@@ -124,11 +124,12 @@
   const b = ex && document.querySelector(`#examples img[src="sample/thumbs/${CSS.escape(ex)}.jpg"]`)?.closest('button');
   if (b) { const go = () => session ? b.click() : setTimeout(go, 200); go(); }
   if (!hw) return;
-  document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());  // whole printed pages aren't for the handwriting reader
+  document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());
+  document.querySelector('#examples + p')?.remove();  // that note is about the printed examples  // whole printed pages aren't for the handwriting reader
   const note = document.createElement('section');
   note.className = 'card hw-note';
-  note.innerHTML = '<p class="l-kn"><b>ಕೈಬರಹ ಓದುಗ.</b> ಕೈಯಲ್ಲಿ ಬರೆದ ಒಂದು ಪದ ಅಥವಾ ಒಂದು ಸಾಲಿನ ಫೋಟೊ ಹಾಕಿ, ಅದರ ಸುತ್ತಲೂ ಸ್ವಲ್ಪ ಖಾಲಿ ಕಾಗದ ಬಿಟ್ಟು ಕತ್ತರಿಸಿ. ಇದು 11 ಜನರ ಕೈಬರಹದಿಂದ ಕಲಿತಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೈಬರಹ ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಸರಿಯಾಗಿ ಓದಬಹುದು.</p>'
-    + '<p class="l-en"><b>Handwriting reader.</b> Upload a photo of one handwritten word or one line, cropped with a little paper around it. It learned from the handwriting of 11 people, so a new hand may read less well.</p>';
+  note.innerHTML = '<p class="l-kn"><b>ಕೈಬರಹ ಓದುಗ.</b> ಕೈಯಲ್ಲಿ ಬರೆದ ಪುಟ, ಸಾಲು ಅಥವಾ ಪದದ ಫೋಟೊ ಹಾಕಿ. ಒಂದು ಸಾಲು ಅಥವಾ ಪದ ಪುಟಕ್ಕಿಂತ ಚೆನ್ನಾಗಿ ಓದುತ್ತದೆ. ಇದು 11 ಜನರ ಕೈಬರಹದಿಂದ ಕಲಿತಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೈಬರಹ ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಸರಿಯಾಗಿ ಓದಬಹುದು.</p>'
+    + '<p class="l-en"><b>Handwriting reader.</b> Upload a photo of a handwritten page, line or word. A single line or word reads better than a whole page. It learned from the handwriting of 11 people, so a new hand may read less well.</p>';
   document.querySelector('main').prepend(note);
 })();
 </script>
