@@ -119,14 +119,14 @@
     </div>
     <script>  // Kannada pages from the SOK test set show here once proofread (a file in testset/sok/checked/)
     fetch('testset/sok/manifest.csv').then(r => r.text()).then(async t => {
-      const kn = t.trim().split('\n').slice(1).filter(l => /,kn,/.test(l)).map(l => l.split(',')[0]);
+      const kn = t.trim().split('\n').slice(1).filter(l => /,kn,/.test(l) && !/,sample,/.test(l)).map(l => l.split(',')[0]);
       const ok = await Promise.all(kn.map(f => fetch(`testset/sok/checked/${f.replace(/\.[^.]+$/, '')}-test.json`, { method: 'HEAD' }).then(r => r.ok, () => false)));
       const box = document.querySelector('.samples');
       kn.filter((f, i) => ok[i]).slice(0, 3).forEach(f => box.insertAdjacentHTML('beforeend',
         `<a href="try.html#sok/${encodeURIComponent(f)}"><img src="testset/sok/images/${encodeURIComponent(f)}" alt="" loading="lazy"><span class="l-kn">ಕನ್ನಡ</span><span class="l-en">Kannada</span></a>`));
     });
     </script>
-    <p><span class="l-kn">ಮುಕ್ತ ಪರವಾನಗಿಯ ಕನ್ನಡ ಪುಸ್ತಕಗಳ ಪುಟಗಳು. ಇವುಗಳ ಸರಿಯಾದ ಪಠ್ಯ ಇನ್ನೂ ಪರಿಶೀಲನೆ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಓದು ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ತಪ್ಪುಗಳ ಎಣಿಕೆ ಇಲ್ಲ.</span><span class="l-en">Pages from openly licensed Kannada books. Their text hasn't been checked yet, so you see the reading only, with no mistakes counted.</span></p>
+    <p><span class="l-kn">ಮುಕ್ತ ಪರವಾನಗಿಯ ಕನ್ನಡ ಪುಸ್ತಕಗಳ ಪುಟಗಳು. ಇವುಗಳ ಕರಡು ತಿದ್ದುವಿಕೆ ನಡೆಯುತ್ತಿದೆ; ತಿದ್ದಿದ ಪುಟದಲ್ಲಿ ತಪ್ಪುಗಳ ಎಣಿಕೆಯೂ ಕಾಣುತ್ತದೆ.</span><span class="l-en">Pages from openly licensed Kannada books, now being proofread. Once a page is checked, its mistakes are counted too.</span></p>
     <div class="samples">
       <a href="try.html#kn/kanavi-sphoorti"><img src="sample/thumbs/kanavi-sphoorti.jpg" alt=""><span>ಚೆನ್ನವೀರ ಕಣವಿ</span></a>
       <a href="try.html#kn/acharya-anecharma"><img src="sample/thumbs/acharya-anecharma.jpg" alt=""><span>ಪಾ. ವೆಂ. ಆಚಾರ್ಯ</span></a>

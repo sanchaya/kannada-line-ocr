@@ -1,5 +1,38 @@
 {
-  "kanavi-sphoorti": {"title": "ಕಾವ್ಯಾಕ್ಷಿ - ಸಂಪುಟ ೧", "poem": "ಸ್ಫೂರ್ತಿ", "author": "ಚೆನ್ನವೀರ ಕಣವಿ", "author_en": "Chennaveera Kanavi", "year": "1949", "publisher": "ತಳುಕಿನ ವೆಂಕಣ್ಣಯ್ಯ ಸ್ಮಾರಕ ಗ್ರಂಥಮಾಲೆ", "licence": "CC BY-NC 4.0", "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/", "item": "Kanavi.kavyakshyi0000chen"},
-  "acharya-anecharma": {"title": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ ಆಯ್ದ ಹರಟೆಗಳು", "poem": "ಆನೆಚರ್ಮ", "author": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ", "author_en": "Pa. Ve. Acharya", "year": "2000", "publisher": "ಪ್ರಿಸಂ ಬುಕ್ಸ್ ಪ್ರೈವೇಟ್ ಲಿಮಿಟೆಡ್", "licence": "CC BY-NC-SA 4.0", "licence_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/", "item": "unset0000unse_v7x0"},
-  "acharya-nagebaraha": {"title": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ ಆಯ್ದ ನಗೆ ಬರಹಗಳು", "poem": "ಪುಟ ೩೮", "author": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ", "author_en": "Pa. Ve. Acharya", "year": "2000", "publisher": "ಪ್ರಿಸಂ ಬುಕ್ಸ್ ಪ್ರೈವೇಟ್ ಲಿಮಿಟೆಡ್", "licence": "CC BY-NC-SA 4.0", "licence_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/", "item": "unset0000unse_p8e7"}
+ "kanavi-sphoorti": {
+  "title": "ಕಾವ್ಯಾಕ್ಷಿ - ಸಂಪುಟ ೧",
+  "poem": "ಸ್ಫೂರ್ತಿ",
+  "author": "ಚೆನ್ನವೀರ ಕಣವಿ",
+  "author_en": "Chennaveera Kanavi",
+  "year": "1949",
+  "publisher": "ತಳುಕಿನ ವೆಂಕಣ್ಣಯ್ಯ ಸ್ಮಾರಕ ಗ್ರಂಥಮಾಲೆ",
+  "licence": "CC BY-NC 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "item": "Kanavi.kavyakshyi0000chen",
+  "file": "Kanavi.kavyakshyi0000chen_0046.jpg"
+ },
+ "acharya-anecharma": {
+  "title": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ ಆಯ್ದ ಹರಟೆಗಳು",
+  "poem": "ಆನೆಚರ್ಮ",
+  "author": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ",
+  "author_en": "Pa. Ve. Acharya",
+  "year": "2000",
+  "publisher": "ಪ್ರಿಸಂ ಬುಕ್ಸ್ ಪ್ರೈವೇಟ್ ಲಿಮಿಟೆಡ್",
+  "licence": "CC BY-NC-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "item": "unset0000unse_v7x0",
+  "file": "unset0000unse_v7x0_0048.jpg"
+ },
+ "acharya-nagebaraha": {
+  "title": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ ಆಯ್ದ ನಗೆ ಬರಹಗಳು",
+  "poem": "ಪುಟ ೩೮",
+  "author": "ಪಾ. ವೆಂ. ಆಚಾರ್ಯ",
+  "author_en": "Pa. Ve. Acharya",
+  "year": "2000",
+  "publisher": "ಪ್ರಿಸಂ ಬುಕ್ಸ್ ಪ್ರೈವೇಟ್ ಲಿಮಿಟೆಡ್",
+  "licence": "CC BY-NC-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "item": "unset0000unse_p8e7",
+  "file": "unset0000unse_p8e7_0040.jpg"
+ }
 }

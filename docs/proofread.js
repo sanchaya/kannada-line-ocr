@@ -330,7 +330,8 @@ async function startTest() {
   if (!tests.length) { P('pr-status').textContent = 'The test pages are not ready yet.'; return; }
   testList();
   const done = savedTests();
-  openTest((tests.find(r => !done.has(r.file)) || tests[0]).file);
+  const want = new URLSearchParams(location.search).get('page');  // proofread.html?test=sok&page=FILE opens that page
+  openTest((tests.find(r => r.file === want) || tests.find(r => !done.has(r.file)) || tests[0]).file);
 }
 
 // the same format as the test page's corrections, which corrections.py turns into training lines
