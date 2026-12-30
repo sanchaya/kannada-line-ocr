@@ -3,6 +3,8 @@
 .open-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
 .open-row .drop { padding: 1.25rem; }
 .open-side p { margin: .3rem 0; }
+.open-row[hidden] { display: none; }  /* the grid above would otherwise keep it on screen in test mode */
+.proof select { max-width: 100%; }  /* a select is as wide as its longest option, and book titles are long */
 #pr-status { color: var(--muted); min-height: 1.5em; margin: .5rem 0 0; }
 
 .pr-bar { position: sticky; top: 3.4rem; z-index: 10; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .05); }
