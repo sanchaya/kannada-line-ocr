@@ -241,6 +241,17 @@ def _blocks(ink, x, box=None, depth=0):
         g = gaps(cols, max(1.0 * x, 0.005 * W), 0.15, 0.15, 0.25) if nb >= 8 else None
         if g and (g[0] < 10 * x or (r - l) - g[1] < 10 * x):
             g = None  # a column holds at least ten letters a line; narrower splits are gaps between words
+        if not g and nb >= 8:
+            # a margin strip of stacked single letters (a running title set downwards) beside a wide column, set apart by
+            # a clear gutter: left out, as its letters would only make one-letter lines
+            blank = np.append(cols <= 0.25, False)
+            for i in [i for i in range(1, len(cols)) if blank[i] and not blank[i - 1]]:
+                j = i + int(np.argmin(blank[i:]))
+                strip = bands[:, :i] if i < 3 * x else bands[:, j:]
+                on = np.nonzero(strip.any(1))[0]  # a stack has a letter in nearly every band; verse numbers come seldom
+                stack = len(on) and strip.any(1)[on[0]:on[-1] + 1].mean() >= 0.6
+                if stack and j - i >= 1.5 * x and ((i < 3 * x and (r - l) - j >= 10 * x) or ((r - l) - j < 3 * x and i >= 10 * x)):
+                    return _blocks(ink, x, (l + j, t, r, b) if i < 3 * x else (l, t, l + i, b), depth + 1)[0], True
         if g:
             a, c = _blocks(ink, x, (l, t, l + g[0], b), depth + 1), _blocks(ink, x, (l + g[1], t, r, b), depth + 1)
             return a[0] + c[0], True
@@ -267,7 +278,9 @@ def pitch(grey, t):
     row -= row.mean()
     ac = np.correlate(row, row, 'full')[len(row) - 1:]
     ac /= ac[0] or 1
-    lo = max(12, int(1.6 * letter_height(grey < t)))  # a line and its leading are at least 1.6 letters high; pictures and hatching repeat closer
+    # heads set apart from their letters (some faces draw the top stroke detached) are joined on before measuring
+    # a line and its leading are at least 1.6 letters high; pictures and hatching repeat closer
+    lo = max(12, int(1.6 * letter_height(cv2.dilate((grey < t).astype(np.uint8), np.ones((5, 1), np.uint8)))))
     if len(ac) < 3 * lo:
         return None
     i = lo + int(np.argmax(ac[lo:len(ac) // 2]))
@@ -320,8 +333,14 @@ def read_page(grey, model, chars, dev, letters=None, columns=True):
     ink, x = clean(grey < t)
     gone = cv2.dilate(((grey < t) & ~ink).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     grey = np.where(gone, 255, grey).astype(np.uint8)  # frames, rules and pictures whited out
-    boxes, med = [], find_lines(grey, t, 'measure')
     bl = blocks(ink, x) if columns else []
+    keep = grey
+    if len(bl) > 1:  # the line height from the columns alone, not from margin strips left out
+        keep = np.full(grey.shape, 255, np.uint8)
+        for l, tp, r, b in bl:
+            keep[tp:b, l:r] = grey[tp:b, l:r]
+    boxes, med = [], find_lines(keep, t, 'measure')
+    LAST.update(x=x, blocks=[[int(v) for v in b] for b in bl], pitch=[], med=[])  # as blocks() left it
     for l, tp, r, b in bl if len(bl) > 1 else [(0, 0, grey.shape[1], grey.shape[0])]:
         if b - tp >= 0.6 * x:  # a thin block is a broken rule, not text
             boxes += [(bl + l, bt + tp, br + l, bb + tp) for bl, bt, br, bb in find_lines(grey[tp:b, l:r], t, med)]

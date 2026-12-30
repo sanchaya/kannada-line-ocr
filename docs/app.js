@@ -406,12 +406,12 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
   [l, r, t, b] = [l + first(cols), l + last(cols) + 1, t + first(rows), t + last(rows) + 1];
   [, rows] = prof(l, t, r, b);
   const k = Math.max(1, Math.floor(x / 3)), bh = Math.max(1, Math.floor(3 * x)), nb = Math.max(1, Math.floor((b - t) / bh)), W2 = r - l;
-  const band = new Float32Array(W2), has = new Uint8Array(W2), pre = new Int32Array(W2 + 1);
+  const band = new Float32Array(W2), has = new Uint8Array(W2), pre = new Int32Array(W2 + 1), bands = new Uint8Array(nb * W2);
   for (let i = 0; i < nb; i++) {
     has.fill(0);
     for (let y = t + i * bh; y < Math.min(b, t + (i + 1) * bh); y++) for (let c = l; c < r; c++) if (ink[y * w + c]) has[c - l] = 1;
     for (let c = 0; c < W2; c++) pre[c + 1] = pre[c] + has[c];
-    for (let c = 0; c < W2; c++) if (pre[Math.min(W2, c + k + 1)] > pre[Math.max(0, c - k)]) band[c]++;  // ink within k pixels
+    for (let c = 0; c < W2; c++) if (pre[Math.min(W2, c + k + 1)] > pre[Math.max(0, c - k)]) { band[c]++; bands[i * W2 + c] = 1; }  // ink within k pixels
   }
   for (let c = 0; c < W2; c++) band[c] /= nb;
   const gap = (p, size, lo, hi, blank) => {  // the widest run at or under blank, of at least size, with lo..hi of the extent on each side
@@ -429,6 +429,21 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
   if (b - t > 4 * x) {
     let g = nb >= 8 ? gap(band, Math.max(x, 0.005 * w), 0.15, 0.15, 0.25) : null;
     if (g && (g[0] < 10 * x || W2 - g[1] < 10 * x)) g = null;  // a column holds at least ten letters a line; narrower splits are gaps between words
+    if (!g && nb >= 8) {
+      // a margin strip of stacked single letters (a running title set downwards) beside a wide column, set apart by a
+      // clear gutter: left out, as its letters would only make one-letter lines (same as read_page.py)
+      const blank = c => c < W2 && band[c] <= 0.25;
+      for (let i = 1; i < W2; i++) {
+        if (!blank(i) || blank(i - 1)) continue;
+        let j = i; while (blank(j)) j++;
+        const [c0, c1] = i < 3 * x ? [0, i] : [j, W2], on = [];
+        for (let q = 0; q < nb; q++) { let a = 0; for (let c = c0; c < c1 && !a; c++) a = bands[q * W2 + c]; on.push(a); }
+        const f = on.indexOf(1), e = on.lastIndexOf(1);  // a stack has a letter in nearly every band; verse numbers come seldom
+        const stack = f >= 0 && on.slice(f, e + 1).reduce((s, v) => s + v, 0) / (e - f + 1) >= 0.6;
+        if (stack && j - i >= 1.5 * x && ((i < 3 * x && W2 - j >= 10 * x) || (W2 - j < 3 * x && i >= 10 * x)))
+          return [blocks(ink, w, h, x, i < 3 * x ? [l + j, t, r, b] : [l, t, l + i, b], depth + 1)[0], true];
+      }
+    }
     if (g) {
       const A = blocks(ink, w, h, x, [l, t, l + g[0], b], depth + 1), C = blocks(ink, w, h, x, [l + g[1], t, r, b], depth + 1);
       return [A[0].concat(C[0]), true];
@@ -444,14 +459,19 @@ function blocks(ink, w, h, x, box = [0, 0, w, h], depth = 0) {
 
 // the distance from one text line to the next in a block, from the repeat in its row profile, or null. On tightly set
 // pages the line finder sees two lines as one band, so the page-wide line height comes out double (same as read_page.py)
-function pitch({ g, w, h }, t, x) {
+function pitch({ g, w, h }, t) {
   if (h < 40) return null;
   const row = new Float64Array(h);
   for (let y = 0; y < h; y++) for (let c = 0; c < w; c++) if (g[y * w + c] < t) row[y]++;
   let mx = 0, mean = 0; for (const v of row) { mx = Math.max(mx, v); mean += v / h; }
   if (mx <= 0) return null;
   for (let y = 0; y < h; y++) row[y] -= mean;
-  const lo = Math.max(12, Math.floor(1.6 * x));
+  // the block's letter height, with heads set apart from their letters (some faces draw the top stroke detached) joined on
+  const pc = label(i => { const y = (i / w) | 0; for (let d = -2; d <= 2; d++) if (y + d >= 0 && y + d < h && g[i + d * w] < t) return true; return false; }, w, h), hs = [];
+  for (let q = 0; q < pc.k; q++) if (pc.area[q] >= 15 && pc.y1[q] - pc.y0[q] + 1 >= 5) hs.push(pc.y1[q] - pc.y0[q] + 1);
+  hs.sort((a, b) => a - b);
+  const lh = hs.length ? (hs.length % 2 ? hs[hs.length >> 1] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2) : 20;
+  const lo = Math.max(12, Math.floor(1.6 * lh));
   if (h < 3 * lo) return null;
   const n = h >> 1, ac = new Float64Array(n);
   for (let d = 0; d < n; d++) { let s = 0; for (let y = 0; y + d < h; y++) s += row[y] * row[y + d]; ac[d] = s; }
@@ -473,11 +493,17 @@ function layout(grey, t, columns = true) {
   const { gone, letters, specks, x } = clean(grey, t);
   grey = whiteOut(grey, gone);
   for (let i = 0; i < specks.length; i++) if (specks[i]) grey.g[i] = 255;  // scan specks in every row hide the gaps between lines
-  const med = findLines(grey, t, 'measure'), bl = columns ? blocks(letters, grey.w, grey.h, x)[0] : [];
+  const bl = columns ? blocks(letters, grey.w, grey.h, x)[0] : [];
+  let keep = grey;
+  if (bl.length > 1) {  // the line height from the columns alone, not from margin strips left out
+    keep = { g: new Uint8Array(grey.w * grey.h).fill(255), w: grey.w, h: grey.h };
+    for (const [l, tp, r, b] of bl) for (let y = tp; y < b; y++) keep.g.set(grey.g.subarray(y * grey.w + l, y * grey.w + r), y * grey.w + l);
+  }
+  const med = findLines(keep, t, 'measure');
   const boxes = [];
   for (const [l, tp, r, b] of bl.length > 1 ? bl : [[0, 0, grey.w, grey.h]]) {
     if (b - tp < 0.6 * x) continue;  // a thin block is a broken rule, not text
-    const part = crop(grey, [l, tp, r, b]), p = pitch(part, t, x);
+    const part = crop(grey, [l, tp, r, b]), p = pitch(part, t);
     const m = p && typeof med === 'number' && med / p >= 1.6 && med / p <= 4.5 ? p : med;  // two to four lines run together
     for (const [bl2, bt, br, bb] of findLines(part, t, m)) boxes.push([bl2 + l, bt + tp, br + l, bb + tp]);
   }
