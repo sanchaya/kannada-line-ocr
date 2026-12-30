@@ -50,3 +50,4 @@ html.fit .hero { padding: 1.75rem 1.25rem 1.5rem; }
 @media (max-width: 700px) { html.fit .hero { padding: 1.25rem 1rem 1rem; } html.fit .hero h1 { font-size: 1.8rem; } html.fit .hero p { font-size: 1rem; } }
 html.fit .land section { margin: 1rem 0 2rem; }
 .hw-note { border-left: 4px solid var(--a); }
+@media (min-width: 900px) { #try .grid { grid-template-columns: repeat(3, 1fr); } }
