@@ -86,7 +86,7 @@ mkdir -p ckpt && curl -fL -o ckpt/last.pt https://github.com/sanchaya/kannada-li
 - Each Mac run is given its own random seed, so it draws different lines from Actions.
 - At the end of each run the workflow also averages the new checkpoint with the one the run started from, and keeps
   the better of the end, the start and the average. Rounds 3, 5 and 6 each read better averaged than alone
-  (round 6: 2.28% alone, 2.08% averaged).
+  (round 6: 2.28% alone, 2.08% averaged; round 7: 2.09% alone, 1.93% averaged).
 
 ## 3. The training data
 

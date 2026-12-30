@@ -9,7 +9,7 @@ and each round is scored against Tesseract on the same test lines.
 `train.py --arch transformer` swaps the LSTM for a small transformer of the same size; it learned faster in a
 45-minute test (10.4% against 14.9%) but reached 2.87% in a full run, behind the LSTM, so the LSTM stays on the test page.
 
-**Now (round 6, Dec 28, 2026):** 2.08% of characters wrong on the 16 MILE-IISc test pages against Tesseract's 4.75%,
+**Now (round 7, Dec 29, 2026):** 1.93% of characters wrong on the 16 MILE-IISc test pages against Tesseract's 4.75%,
 and ahead of Tesseract on every other printed set too (all scores in [docs/RESULTS.md](docs/RESULTS.md)). It is reading
 all of SOK's Kannada books on the Internet Archive; no SOK page is in its training yet, but proofread SOK lines join it
 through `corrections/`.
@@ -38,7 +38,8 @@ Typeface and date finder: guesses a page's printing era (five eras from before 1
 | 2 and 3 averaged (9 more open fonts in round 3) | GitHub Actions | 817,280 | 3.61% (3.08% with the letter model) |
 | 4 (real scanned lines mixed in, more fonts) | GitHub Actions | 1,225,344 | 2.29% |
 | 4 and 5 averaged (letter-spaced words in round 5) | GitHub Actions | 1,450,976 | 2.11% |
-| 6, averaged with its start (on the test page) | GitHub Actions | 1,846,208 | **2.08%** |
+| 6, averaged with its start | GitHub Actions | 1,846,208 | 2.08% |
+| 7, averaged with its start (on the test page) | GitHub Actions | 2,267,168 | **1.93%** |
 
 Whole pages read with `read_page.py` (round 6 averaged): 1.80% character errors on the 14 test pages that are fully
 transcribed (2.34% on all 16), against Tesseract's 5.6% on the 14. Round 6 also gets 2.02% on 234 other MILE pages
@@ -47,7 +48,7 @@ transcribed (2.34% on all 16), against Tesseract's 5.6% on the 14. Round 6 also 
 The letter model (a Kannada letter 5-gram from the training text) is used by `read_page.py`, `evaluate.py` and the
 test page once `setup.sh` has built `data/lm.json`; `read_page.py --greedy` reads without it. It helped round 2
 (4.30% to 3.63% on the 8 pages its settings were not picked on), but since round 4 it makes things slightly worse
-(round 6: 2.21% against 2.08%), so the test page reads without it by default.
+(round 7: 2.12% against 1.93%), so the test page reads without it by default.
 
 Rounds 2 and 3 drew some training lines from the text of two test pages (Vaddaradhane and Sahasabhimavijaya are also
 in the classical-kannada corpus). On the 436 test lines whose text was never drawn, round 2 gets 4.37%, still under

@@ -15,7 +15,8 @@ the [SOK test set](TESTSET.md) will score both engines on SOK's own pages once 4
 
 | reader | CER | with the letter model | scored |
 |---|---|---|---|
-| **This model, round 6 averaged with its start** | **2.08%** | 2.21% | Dec 28, 2026 |
+| **This model, round 7 averaged with its start** | **1.93%** | 2.12% | Dec 29, 2026 |
+| Round 6 averaged with its start | 2.08% | 2.21% | Dec 28, 2026 |
 | Rounds 4 and 5 averaged | 2.11% | 2.34% | Dec 28, 2026 |
 | This model, round 4 (real scanned lines mixed in) | 2.29% | 2.49% | Dec 28, 2026 |
 | This model, round 5 alone (letter-spaced words added) | 2.49% | 2.54% | Dec 28, 2026 |
@@ -101,6 +102,8 @@ Each run on GitHub Actions trains for up to 320 minutes on a free computer and c
 | round 5 (letter-spaced words added, resumes round 4) | LSTM | Dec 28, 2026 | 45,343 | 1,450,976 | 2.49% |
 | rounds 4 and 5 averaged | LSTM | Dec 28, 2026 | 45,343 | 1,450,976 | 2.11% |
 | round 6 alone | LSTM | Dec 28, 2026 | 57,694 | 1,846,208 | 2.28% |
-| round 6 averaged with its start, now on the test page | LSTM | Dec 28, 2026 | 57,694 | 1,846,208 | **2.08%** |
+| round 6 averaged with its start | LSTM | Dec 28, 2026 | 57,694 | 1,846,208 | 2.08% |
+| round 7 alone | LSTM | Dec 29, 2026 | 70,849 | 2,267,168 | 2.09% |
+| round 7 averaged with its start, now on the test page | LSTM | Dec 29, 2026 | 70,849 | 2,267,168 | **1.93%** |
 
 The live runs are on the repo's [Actions page](https://github.com/sanchaya/kannada-line-ocr/actions).

@@ -6,12 +6,12 @@ GitHub Actions. It reads whole pages with a simple line finder in front of it. T
 
 | | |
 |---|---|
-| Model on the test page | Round 6 averaged with its start (Dec 28, 2026): LSTM, 57,694 steps, 1,846,208 lines seen over all rounds; since round 4 a fifth of each batch is a real scanned line |
+| Model on the test page | Round 7 averaged with its start (Dec 29, 2026): LSTM, 70,849 steps, 2,267,168 lines seen over all rounds; since round 4 a fifth of each batch is a real scanned line |
 | Size | 2.2 million parameters; 2.3 MB in the browser (8-bit), 8.9 MB full |
 | Input | a grey image of one line, scaled to 40 pixels high |
 | Output | Unicode Kannada text, with a confidence for each line |
 | Runs on | any CPU, in a browser tab or with Python; no GPU, no server, no internet once loaded |
-| Characters wrong | 2.08% on the 16 MILE-IISc test pages; Tesseract 4.75%. The letter model no longer helps (2.21%), so the test page reads without it by default |
+| Characters wrong | 1.93% on the 16 MILE-IISc test pages; Tesseract 4.75%. The letter model no longer helps (2.12%), so the test page reads without it by default |
 
 ## Is it AI? How is it different from traditional OCR?
 
@@ -132,7 +132,7 @@ gets 2.34% (two pages have text the benchmark doesn't transcribe).
 **How it got here.** Round 2 had never seen a real scan. A 30-minute trial on Dec 28 that mixed in real scanned lines (a fifth of each
 batch) took the 16 test pages from 4.27% to 2.51%, Sanskrit to 3.27%, Tulu to 1.47% and Konkani to 3.39%, ahead of
 Tesseract on all four. Round 4 trained with those lines for a full run and scores **2.29%** on the 16 test pages (2.49% with the letter
-model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 5 added letter-spaced words and alone scored 2.49%, but the average of rounds 4 and 5 scores **2.11%** (2.54% on whole pages, against round 4's 2.64%), and round 6 started from it. Round 6 alone scores 2.28%; averaged with the checkpoint it started from it scores **2.08%** (2.34% on whole pages), and that average is on the test page.
+model, which now hurts slightly). The transformer, trained the same way, scores 2.87%. Round 5 added letter-spaced words and alone scored 2.49%, but the average of rounds 4 and 5 scores **2.11%** (2.54% on whole pages, against round 4's 2.64%), and round 6 started from it. Round 6 alone scores 2.28%; averaged with the checkpoint it started from it scores **2.08%** (2.34% on whole pages). Round 7 trained on from that average; alone it scores 2.09%, and averaged with where it started it scores **1.93%**, now on the test page. The other sets below are still round 6's scores.
 
 With round 2, the 234 other pages showed that the 16 test pages flattered the model, and Tesseract was ahead there. Round 6 averaged scores 2.02% on those 234 pages against Tesseract's 3.93%, and is ahead on the Sanskrit, Tulu and Konkani test pages too.
 Every real line so far comes from MILE-IISc's scans, so a score on SOK's own pages (the [SOK test set](TESTSET.md),
