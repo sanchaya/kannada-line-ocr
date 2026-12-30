@@ -549,7 +549,11 @@ async function ocrCanvas(canvas, mode, onProgress = () => {}, columns = $('cols'
     boxes = [[0, 0, grey.w, grey.h]];  // the whole image is the line, as in training and scoring
   } else {
     const deg = skewAngle(grey, t);
-    if (Math.abs(deg) >= 0.25) { canvas = rotate(canvas, deg); grey = toGrey(canvas); t = otsu(grey.g); }
+    if (Math.abs(deg) >= 0.25) {
+      canvas = rotate(canvas, deg); grey = toGrey(canvas);
+      const t2 = otsu(grey.g);  // on grey paper (a phone photo) the white corners the turn leaves pull this up into the paper
+      if (t2 - t <= 20) t = t2;
+    }
     [boxes, grey, pc] = layout(grey, t, columns);
   }
   let res = [];

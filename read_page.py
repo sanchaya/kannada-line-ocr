@@ -329,7 +329,9 @@ def read_page(grey, model, chars, dev, letters=None, columns=True):
     deg = skew_angle(grey, t)
     if abs(deg) >= 0.25:
         grey = rotate(grey, deg)
-        t = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
+        t2 = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
+        if t2 - t <= 20:  # on grey paper (a phone photo) the white corners the turn leaves pull this up into the paper
+            t = t2
     ink, x = clean(grey < t)
     gone = cv2.dilate(((grey < t) & ~ink).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     grey = np.where(gone, 255, grey).astype(np.uint8)  # frames, rules and pictures whited out

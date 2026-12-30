@@ -122,7 +122,6 @@
   document.getElementById('examples').append(li);
   if (!hw) return;
   document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());  // whole printed pages aren't for the handwriting reader
-  document.querySelector('input[name="mode"][value="line"]').checked = true;
   const note = document.createElement('section');
   note.className = 'card hw-note';
   note.innerHTML = '<p class="l-kn"><b>ಕೈಬರಹ ಓದುಗ.</b> ಕೈಯಲ್ಲಿ ಬರೆದ ಒಂದು ಪದ ಅಥವಾ ಒಂದು ಸಾಲಿನ ಫೋಟೊ ಹಾಕಿ, ಅದರ ಸುತ್ತಲೂ ಸ್ವಲ್ಪ ಖಾಲಿ ಕಾಗದ ಬಿಟ್ಟು ಕತ್ತರಿಸಿ. ಇದು 11 ಜನರ ಕೈಬರಹದಿಂದ ಕಲಿತಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೈಬರಹ ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಸರಿಯಾಗಿ ಓದಬಹುದು.</p>'
