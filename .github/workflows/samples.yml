@@ -1,0 +1,61 @@
+name: Sample pages
+# Fetch a few page images from open-licence Archive books, with each item's licence and creator, as an
+# artifact to choose the front page's sample pages from. Nothing is committed.
+on:
+  workflow_dispatch:
+    inputs:
+      items:
+        description: Archive identifiers, space separated
+        required: true
+      per:
+        description: Pages per item, spread over its middle
+        default: '8'
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch
+        env:
+          ITEMS: ${{ inputs.items }}
+          PER: ${{ inputs.per }}
+        run: |
+          pip install -q pillow
+          python - <<'PY'
+          import io, json, os, re, urllib.parse
+          from PIL import Image
+          from ia_books import fetch
+          q = lambda s: urllib.parse.quote(s, safe='/')
+          os.makedirs('out', exist_ok=True)
+          for ident in os.environ['ITEMS'].split():
+              try:
+                  meta = json.loads(fetch(f'https://archive.org/metadata/{ident}'))
+                  m = meta.get('metadata', {})
+                  info = {k: m.get(k) for k in ('title', 'creator', 'date', 'year', 'publisher', 'licenseurl', 'rights', 'language')}
+                  z = next(x['name'] for x in meta['files'] if x['name'].endswith(('_jp2.zip', '_jp2.tar')))
+                  listing = fetch(f'https://archive.org/download/{ident}/{q(z)}/').decode('utf-8', 'replace')
+                  mem = sorted(set(urllib.parse.unquote(x) for x in re.findall(r'[\w.\-]+_jp2(?:/|%2F)[\w.\-]+\.jp2', listing)))
+                  n, per = len(mem), int(os.environ['PER'])
+                  info['leaves'] = n
+                  picks = sorted({round(n * (0.2 + 0.6 * i / max(1, per - 1))) for i in range(per)})
+                  for leaf in picks:
+                      img = Image.open(io.BytesIO(fetch(f'https://archive.org/download/{ident}/{q(z)}/{q(mem[leaf])}'))).convert('L')
+                      if img.width > 1600:
+                          img = img.resize((1600, round(img.height * 1600 / img.width)), Image.LANCZOS)
+                      img.save(f'out/{ident}_{leaf:04d}.jpg', quality=85)
+                  json.dump(info, open(f'out/{ident}.json', 'w'), ensure_ascii=False, indent=1)
+                  print(ident, n, 'leaves', info.get('licenseurl'), info.get('creator'))
+              except Exception as e:
+                  print('failed', ident, e)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: out/
+          retention-days: 3
