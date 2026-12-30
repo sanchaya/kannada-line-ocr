@@ -138,7 +138,7 @@
   if (kn) {
     const n = kn[1], go = async () => {
       if (!session) return setTimeout(go, 200);
-      const all = await fetch('sample/kn/credits.json').then(r => r.json());
+      const all = await fetch('sample/kn/credits.json', { cache: 'no-cache' }).then(r => r.json());
       const c = all[n]; if (!c) return;
       const [img, chk] = await Promise.all([fetch(`testset/sok/images/${c.file}`).then(r => r.blob()), fetch(`testset/sok/checked/${c.file.replace(/\.jpg$/, '')}-test.json`).then(r => r.ok ? r.json() : null, () => null)]);
       const note = document.createElement('section'); note.className = 'card hw-note';
