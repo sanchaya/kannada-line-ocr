@@ -81,6 +81,12 @@ def _find_lines(grey, t, med=None):
     for a, b in runs:
         k = round((b - a) / med)
         if k < 2 or b - a < 1.7 * med:
+            # two tightly set lines (verse) joined only by the subscripts between them: cut at a deep, clear valley
+            r = round(0.6 * med)
+            if b - a >= 1.3 * med and b - a - 2 * r > 0:
+                m = a + r + int(np.argmin(row[a + r:b - r])); top = row[a:b].max()
+                if row[m] <= 0.1 * top and row[a:m].max() >= 0.5 * top and row[m:b].max() >= 0.5 * top:
+                    out += [(a, m), (m, b)]; continue
             out.append((a, b)); continue
         _, _, st, _ = cv2.connectedComponentsWithStats(ink[a:b].astype(np.uint8), connectivity=8)
         hs = st[1:, 3][st[1:, 4] >= 0.1 * med * med]

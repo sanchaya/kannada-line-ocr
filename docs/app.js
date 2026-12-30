@@ -238,7 +238,17 @@ function findLines({ g, w, h }, t, pageMed) {
   const out = [];
   for (const [a, b] of runs) {
     const k = Math.round((b - a) / med);
-    if (k < 2 || (b - a) < 1.7 * med) { out.push([a, b]); continue; }
+    if (k < 2 || (b - a) < 1.7 * med) {
+      // two tightly set lines (verse) joined only by the subscripts between them: cut at a deep, clear valley
+      const r = Math.round(0.6 * med);
+      if (b - a >= 1.3 * med && b - a - 2 * r > 0) {
+        let m = a + r, top = 0, up = 0, dn = 0;
+        for (let y = a + r; y < b - r; y++) if (row[y] < row[m]) m = y;
+        for (let y = a; y < b; y++) { top = Math.max(top, row[y]); if (y < m) up = Math.max(up, row[y]); else dn = Math.max(dn, row[y]); }
+        if (row[m] <= 0.1 * top && up >= 0.5 * top && dn >= 0.5 * top) { out.push([a, m], [m, b]); continue; }
+      }
+      out.push([a, b]); continue;
+    }
     const pc = label(i => ink[a * w + i], w, b - a), hs = [];
     for (let r = 0; r < pc.k; r++) if (pc.area[r] >= 0.1 * med * med) hs.push(pc.y1[r] - pc.y0[r] + 1);
     hs.sort((x, y) => x - y);
