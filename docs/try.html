@@ -121,6 +121,7 @@
     : '<a class="example" href="try.html?model=model-handwriting"><span><b>Handwriting</b><small>One handwritten word or line, with the handwriting reader</small></span></a>';
   document.getElementById('examples').append(li);
   if (!hw) return;
+  document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());  // whole printed pages aren't for the handwriting reader
   document.querySelector('input[name="mode"][value="line"]').checked = true;
   const note = document.createElement('section');
   note.className = 'card hw-note';
