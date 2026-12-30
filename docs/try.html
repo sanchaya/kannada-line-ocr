@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261229f">
-<link rel="stylesheet" href="site.css?v=20261230b">
+<link rel="stylesheet" href="site.css?v=20261230c">
 <script>try { document.documentElement.dataset.l = localStorage.getItem('ocr-lang') || 'kn'; } catch (e) {}</script>
 <script src="site.js?v=20261230a" defer></script>
 </head>
@@ -112,7 +112,7 @@
 <script src="lex.js?v=20261228m"></script>
 <script src="app.js?v=20261230c"></script>
 <script src="typeface.js?v=20261229a"></script>
-<script>  // handwriting: a card into the handwriting reader, and on it a note and single-line mode
+<script>  // handwriting: a card into the handwriting reader, and on it and on it a note
 (() => {
   const hw = new URLSearchParams(location.search).get('model') === 'model-handwriting';
   const li = document.createElement('li');
@@ -120,6 +120,9 @@
     ? '<a class="example" href="try.html"><span><b>Printed pages</b><small>Back to the print reader</small></span></a>'
     : '<a class="example" href="try.html?model=model-handwriting"><span><b>Handwriting</b><small>One handwritten word or line, with the handwriting reader</small></span></a>';
   document.getElementById('examples').append(li);
+  const ex = !hw && location.hash.slice(1);  // try.html#tulu reads that example as soon as the model is ready
+  const b = ex && document.querySelector(`#examples img[src="sample/thumbs/${CSS.escape(ex)}.jpg"]`)?.closest('button');
+  if (b) { const go = () => session ? b.click() : setTimeout(go, 200); go(); }
   if (!hw) return;
   document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());  // whole printed pages aren't for the handwriting reader
   const note = document.createElement('section');

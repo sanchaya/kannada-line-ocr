@@ -51,3 +51,7 @@ html.fit .hero { padding: 1.75rem 1.25rem 1.5rem; }
 html.fit .land section { margin: 1rem 0 2rem; }
 .hw-note { border-left: 4px solid var(--a); }
 @media (min-width: 900px) { #try .grid { grid-template-columns: repeat(3, 1fr); } }
+.samples { display: flex; gap: 1rem; flex-wrap: wrap; }
+.samples a { display: grid; justify-items: center; gap: .3rem; text-decoration: none; color: var(--b); font-weight: 600; }
+.samples img { height: 110px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.samples a:hover img { border-color: var(--a); }
