@@ -117,6 +117,15 @@
       <a href="try.html#tulu"><img src="sample/thumbs/tulu.jpg" alt=""><span class="l-kn">ತುಳು</span><span class="l-en">Tulu</span></a>
       <a href="try.html#konkani"><img src="sample/thumbs/konkani.jpg" alt=""><span class="l-kn">ಕೊಂಕಣಿ</span><span class="l-en">Konkani</span></a>
     </div>
+    <script>  // Kannada pages from the SOK test set show here once proofread (a file in testset/sok/checked/)
+    fetch('testset/sok/manifest.csv').then(r => r.text()).then(async t => {
+      const kn = t.trim().split('\n').slice(1).filter(l => /,kn,/.test(l)).map(l => l.split(',')[0]);
+      const ok = await Promise.all(kn.map(f => fetch(`testset/sok/checked/${f.replace(/\.[^.]+$/, '')}-test.json`, { method: 'HEAD' }).then(r => r.ok, () => false)));
+      const box = document.querySelector('.samples');
+      kn.filter((f, i) => ok[i]).slice(0, 3).forEach(f => box.insertAdjacentHTML('beforeend',
+        `<a href="try.html#sok/${encodeURIComponent(f)}"><img src="testset/sok/images/${encodeURIComponent(f)}" alt="" loading="lazy"><span class="l-kn">ಕನ್ನಡ</span><span class="l-en">Kannada</span></a>`));
+    });
+    </script>
     <p class="sub"><span class="l-kn">ಡಿಸೆಂಬರ್ 28, 2026 ರಂದು ಅಳೆದದ್ದು. ಕೈಬರಹ, ತಾಳೆಗರಿ ಮತ್ತು ಶಾಸನಗಳನ್ನು ಓದುವುದು ಇನ್ನೂ ಪ್ರಯೋಗದ ಹಂತದಲ್ಲಿದೆ.</span>
       <span class="l-en">Scored on Dec 28, 2026. Reading handwriting, palm leaves and inscriptions is still an experiment.</span></p>
   </section>
