@@ -134,6 +134,23 @@
     };
     go();
   }
+  const kn = !hw && /^kn\/([\w-]+)$/.exec(location.hash.slice(1));  // a page from an openly licensed Kannada book, from the front page
+  if (kn) {
+    const n = kn[1], go = async () => {
+      if (!session) return setTimeout(go, 200);
+      const [img, all] = await Promise.all([fetch(`sample/kn/${n}.jpg`).then(r => r.blob()), fetch('sample/kn/credits.json').then(r => r.json())]);
+      const c = all[n]; if (!c) return;
+      const note = document.createElement('section'); note.className = 'card hw-note';
+      note.innerHTML = '<p></p><p class="l-kn">ಈ ಪುಟದ ಸರಿಯಾದ ಪಠ್ಯ ಇನ್ನೂ ಪರಿಶೀಲನೆ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ತಪ್ಪುಗಳ ಎಣಿಕೆ ಇಲ್ಲ. ವಾಣಿಜ್ಯೇತರ ಬಳಕೆಗೆ ಮಾತ್ರ.</p><p class="l-en">This page\'s text hasn\'t been checked yet, so no mistakes are counted. For non-commercial use only.</p>';
+      const p = note.firstChild, a = (h, t) => Object.assign(document.createElement('a'), { href: h, textContent: t });
+      p.append(`${c.poem}, ${c.author} (${c.author_en}), `, a(`https://archive.org/details/${c.item}`, c.title), ` (${c.year}), ${c.publisher}. `, a(c.licence_url, c.licence), '. Scan: Internet Archive.');
+      document.querySelector('main').prepend(note);
+      document.querySelector('input[name=mode][value=page]').checked = true;
+      document.getElementById('truth').value = '';
+      run(new File([img], `${n}.jpg`, { type: 'image/jpeg' }), 1, `${c.poem}, ${c.author}`);
+    };
+    go();
+  }
   if (!hw) return;
   document.querySelectorAll('#examples li:has(> button)').forEach(e => e.remove());  // whole printed pages aren't for the handwriting reader
   document.querySelector('#examples + p')?.remove();  // that note is about the printed examples
