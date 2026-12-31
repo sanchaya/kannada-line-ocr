@@ -59,7 +59,7 @@ jobs:
           if [[ "$START" == release:* ]]; then gh release download "${START#release:}" --pattern last.pt --dir start && mv start/last.pt ckpt/last.pt; echo "Starting from $START."
           elif [ -n "$START" ]; then cp "$START" ckpt/last.pt; echo "Starting from $START."; fi
           # SOK book lines (sok_lines.py), if the sok-lines workflow has made them
-          if gh release download sok-lines --pattern sok-lines.zip --dir data 2>/dev/null; then
+          if GH_TOKEN="${{ secrets.OCR_RESULTS_TOKEN }}" gh release download sok-lines -R sanchaya/kannada-ocr-results --pattern sok-lines.zip --dir data 2>/dev/null; then
             (cd data && unzip -q sok-lines.zip && rm sok-lines.zip)
             # check the labels again with sok_lines.py's current rules, which may be newer than the lines
             curl -sfL -o words-all.tsv.gz https://raw.githubusercontent.com/${{ github.repository }}/corpus-data/words-all.tsv.gz && .venv/bin/python sok_lines.py relabel data/sok-lines words-all.tsv.gz

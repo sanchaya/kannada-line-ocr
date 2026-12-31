@@ -1,6 +1,6 @@
 name: SOK lines for training
-# Picks pages from the SOK re-read results (releases ia-full-results-*), fetches them from archive.org, reads them
-# again with the model and keeps the lines that pass sok_lines.py's checks. Output: release "sok-lines" (sok-lines.zip,
+# Picks pages from the SOK re-read results (releases ia-full-results-* in sanchaya/kannada-ocr-results), fetches them from archive.org, reads them
+# again with the model and keeps the lines that pass sok_lines.py's checks. Output: private release "sok-lines" (sok-lines.zip,
 # log.json). The train workflow mixes these lines in at their own share. SOK test-set books are never picked.
 on:
   workflow_dispatch:
@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 340
     env:
       GH_TOKEN: ${{ github.token }}
+      # SOK text lives in the private results repo; only the model comes from this one
+      RESULTS: sanchaya/kannada-ocr-results
+      RESULTS_TOKEN: ${{ secrets.OCR_RESULTS_TOKEN }}
       CKPT: ${{ inputs.ckpt }}
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +33,7 @@ jobs:
       - name: Fetch the re-read results, word counts and model
         run: |
           mkdir -p zips m
-          for r in ia-full-results-0 ia-full-results-1; do gh release download "$r" --pattern 'batch-*.zip' --dir zips; done
+          for r in ia-full-results-0 ia-full-results-1; do GH_TOKEN="$RESULTS_TOKEN" gh release download "$r" -R "$RESULTS" --pattern 'batch-*.zip' --dir zips; done
           curl -sfL -o words-all.tsv.gz https://raw.githubusercontent.com/${{ github.repository }}/corpus-data/words-all.tsv.gz
           if [[ "$CKPT" == release:* ]]; then gh release download "${CKPT#release:}" --pattern last.pt --dir m; else cp "$CKPT" m/last.pt; fi
           ls zips | wc -l
@@ -41,6 +44,6 @@ jobs:
       - name: Publish
         run: |
           cd out && zip -qr sok-lines.zip sok-lines && cp sok-lines/log.json . && cp ../picks.json .
-          gh release view sok-lines >/dev/null 2>&1 || gh release create sok-lines --title "SOK book lines for training" --notes "Lines from Servants Of Knowledge's re-read books that passed the word-list checks (sok_lines.py), with their page images' line pictures. log.json counts them."
-          gh release upload sok-lines sok-lines.zip log.json picks.json --clobber
+          export GH_TOKEN="$RESULTS_TOKEN"; gh release view sok-lines -R "$RESULTS" >/dev/null 2>&1 || gh release create sok-lines -R "$RESULTS" --title "SOK book lines for training" --notes "Lines from Servants Of Knowledge's re-read books that passed the word-list checks (sok_lines.py), with their page images' line pictures. log.json counts them."
+          gh release upload sok-lines -R "$RESULTS" sok-lines.zip log.json picks.json --clobber
           cat log.json >> "$GITHUB_STEP_SUMMARY"
