@@ -8,7 +8,7 @@ with Tesseract in the browser. This is the record of what was tried, what worked
 
 ## Where it stands (Dec 29, 2026)
 
-- **Model on the test page:** round 7 averaged with its start, 1.93% of characters wrong (round 6: 2.08%) on the 16 MILE-IISc test pages
+- **Model on the test page:** round 8 averaged with its start, 1.91% of characters wrong (round 7: 1.93%) on the 16 MILE-IISc test pages
   against Tesseract's 4.75%. It is ahead of Tesseract on every printed set it is scored on: 2.02% against 3.93% on
   234 more MILE pages, and 1.44%, 0.72% and 1.85% against 6.41%, 2.52% and 6.14% on the held-out Sanskrit, Tulu and
   Konkani pages. Whole pages: 1.80% on the 14 fully transcribed test pages (2.34% on all 16), Tesseract 5.6%.
@@ -183,7 +183,8 @@ browser; no image is uploaded anywhere.
 | 4 | real scanned lines and more fonts, from the average | 1,225,344 | 2.29% | 4.75% |
 | 4 and 5 averaged | round 5 added letter-spaced words | 1,450,976 | 2.11% | |
 | 6, averaged with its start | | 1,846,208 | 2.08% | 4.75% |
-| 7, averaged with its start | | 2,267,168 | **1.93%** | 4.75% |
+| 7, averaged with its start | | 2,267,168 | 1.93% | 4.75% |
+| 8, averaged with its start, SOK book lines added | | 2,537,888 | **1.91%** | 4.75% |
 
 Every round is listed with its date in [docs/RESULTS.md](docs/RESULTS.md).
 
