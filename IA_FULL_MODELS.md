@@ -6,6 +6,7 @@ The full read of SOK's Kannada books (workflow ia-full.yml, plan and models in r
 - Batches started from 2026-12-28 16:10 UTC to 2026-12-29 03:35 UTC: the average of rounds 4 and 5 (seeds/lstm-r4r5.pt, step 45343, 2.11% CER), kept in release ia-full as model-step45343.pt.
 - Batches started from 2026-12-29 03:35 UTC (Om: "Switch to round 6"): round 6 from release model (step 57694, 2.08% CER), now model.pt in release ia-full. Batches read before this switch are not re-read, apart from the round-4 batches above.
 - Batches started from 2026-12-30 01:27 UTC (Om: "Yes" to switching to round 7): round 7 averaged with its start from release model (step 70849, 1.93% CER), now model.pt in release ia-full; round 6 kept as model-step57694.pt. Batches read before this switch are not re-read.
+- Batches started from 2026-12-31 16:43 UTC (Om: "Switch to round 8"): round 8 averaged with its start from release model-r8 (step 79309, 1.91% CER, sha256 23e2cc03...), now model.pt in release ia-full; round 7 kept as model-step70849.pt. Batches read before this switch are not re-read.
 
 Each batch's batch.json names the sha256 and step of the model that read it ("model"); that is the record to go by.
 
