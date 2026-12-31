@@ -1,6 +1,6 @@
 # The Kannada corpus
 
-A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html) Downloads are off for now, and the cleaned book text is kept private.
+A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html). Downloads are off for now, and the cleaned book text is kept private.
 
 The full read covers 37,302 books and about 3.15 million pages in 1,420 batches. It runs on GitHub Actions and takes about two weeks, so the corpus grows every day until it is done.
 
