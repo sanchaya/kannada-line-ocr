@@ -4,18 +4,27 @@ permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - run: |
-          set -x
-          O='Origin: https://review.sanchaya.net'
-          curl -sSL -D - -o /dev/null -H 'Range: bytes=100-199' -H "$O" https://github.com/sanchaya/kannada-line-ocr/releases/download/ia-full-results-0/batch-0000.zip | grep -iE '^HTTP|access-control|content-range|content-length' || true
-          gh release download ia-full-results-1 -R sanchaya/kannada-line-ocr -p batch-0699.zip -D z && cd z && unzip -q batch-0699.zip && ls | head -20 && python3 -c "import json;b=json.load(open('batch.json'));print(b['books'][:3], b.get('model'))"
-          ID=$(python3 -c "import json;print(json.load(open('batch.json'))['books'][1]['identifier'])")
-          python3 -c "import json;d=json.load(open('$ID.json'));print(type(d), len(d), str(d[0] if isinstance(d,list) else {k:d[k] for k in list(d)[:6]})[:300]); print(open('$ID.txt').read().count(chr(12)))" | cut -c1-400
-          curl -sS "https://archive.org/metadata/$ID" | python3 -c "import json,sys;m=json.load(sys.stdin);[print(f['name'],f.get('size')) for f in m['files'] if 'hocr' in f['name'] or 'djvu' in f['name'] or 'txt' in f['name']]"
-          for f in ${ID}_hocr_searchtext.txt.gz ${ID}_hocr_pageindex.json.gz ${ID}_djvu.txt; do curl -sSIL -H "$O" "https://archive.org/download/$ID/$f" | grep -iE '^HTTP|access-control|content-type|content-encoding|content-length'; done
-          curl -sSIL -H "$O" "https://archive.org/download/$ID/page/n5_w800.jpg" | grep -iE '^HTTP|access-control|content-type|location'
-          curl -sSL "https://archive.org/download/$ID/${ID}_hocr_pageindex.json.gz" | gunzip | head -c 300; echo
-          curl -sSL "https://archive.org/download/$ID/${ID}_hocr_searchtext.txt.gz" | gunzip | head -c 600; echo
-          curl -sSL "https://archive.org/download/$ID/${ID}_djvu.txt" | python3 -c "import sys;t=sys.stdin.read();print(len(t), t.count('\f'))"
+          cat > p.py <<'PY'
+          import json, urllib.request, urllib.parse, gzip
+          O = {'Origin': 'https://review.sanchaya.net', 'User-Agent': 'kannada-line-ocr review probe'}
+          def get(u, h={}):
+              r = urllib.request.urlopen(urllib.request.Request(u, headers={**O, **h}))
+              return r, r.read()
+          for ident in ['kpl.janashakthiissue-482020', '1909kannadaeleme0000kran']:
+              r, b = get(f'https://archive.org/metadata/{ident}')
+              print('metadata ACAO', r.headers.get('Access-Control-Allow-Origin'))
+              m = json.loads(b); files = [f['name'] for f in m['files']]
+              st = next(f for f in files if f.endswith('_hocr_searchtext.txt.gz')); pi = next(f for f in files if f.endswith('_hocr_pageindex.json.gz'))
+              q = lambda s: urllib.parse.quote(s, safe='/')
+              r, sb = get(f'https://archive.org/download/{ident}/{q(st)}'); print(r.url[:60], r.headers.get('Content-Type'), r.headers.get('Content-Encoding'), r.headers.get('Access-Control-Allow-Origin'), sb[:2])
+              r, pb = get(f'https://archive.org/download/{ident}/{q(pi)}'); print(r.headers.get('Content-Type'), r.headers.get('Content-Encoding'), pb[:2])
+              t = gzip.decompress(sb).decode(); idx = json.loads(gzip.decompress(pb))
+              print(len(t), len(idx), idx[:3], repr(t[idx[1][0]:idx[1][0]+80]), repr(t[idx[1][1]-40:idx[1][1]+5]))
+              print('scandata pages', m.get('metadata', {}).get('imagecount'))
+              for u in [f'https://archive.org/download/{ident}/page/leaf5_w600.jpg', f'https://archive.org/download/{ident}/page/n5_w600.jpg']:
+                  try: r, b = get(u); print(u[-20:], r.headers.get('Content-Type'), len(b))
+                  except Exception as e: print(u[-20:], e)
+          PY
+          python3 p.py
