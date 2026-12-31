@@ -3,7 +3,7 @@
   const repo = 'https://github.com/sanchaya/kannada-line-ocr';
   const pages = [['try.html', 'Try it'], ['inscriptions.html', 'Inscriptions & palm leaves'], ['how.html', 'How it works'],
                  ['model.html', 'Model'], ['training.html', 'Training'], ['results.html', 'Results'], ['proofread.html', 'Proofread'],
-                 ['SOK books', [['corpus.html', 'Corpus'], ['catalogue.html', 'Catalogue'], ['handwriting.html', 'Handwriting'], ['spotting.html', 'Languages'], ['typeface.html', 'Typeface and date'], ['testset.html', 'Test set']]], ['admin/', 'Admin'], ['about.html', 'About']];
+                 ['SOK books', [['corpus-doc.html', 'Corpus'], ['catalogue.html', 'Catalogue'], ['handwriting.html', 'Handwriting'], ['spotting.html', 'Languages'], ['typeface.html', 'Typeface and date'], ['testset.html', 'Test set']]], ['admin/', 'Admin'], ['about.html', 'About']];
   const here = location.pathname.split('/').pop() || './';
   const cur = here === 'index.html' ? './' : here;
   const item = ([h, t]) => `<li><a href="${h}"${h === cur ? ' aria-current="page"' : ''}>${t}</a></li>`;

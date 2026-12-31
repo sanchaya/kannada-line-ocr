@@ -23,7 +23,7 @@ Try it: [test page](https://sanchaya.github.io/kannada-line-ocr/) · [How it wor
 [Handwriting](docs/HANDWRITING.md) (fine-tuning it to read handwritten Kannada) ·
 [Languages](docs/SPOTTING.md) (tagging each page as Kannada, Sanskrit, Tulu or Konkani, and reading it with that language's letter model and word list).
 
-Kannada corpus: the text of every SOK book from the full read, cleaned, counted and searchable at [corpus.html](https://sanchaya.github.io/kannada-line-ocr/corpus.html); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
+Kannada corpus: the text of every SOK book from the full read, cleaned and counted (search and downloads are off for now); how it is made in [docs/CORPUS.md](docs/CORPUS.md) (`corpus.py`, workflow `corpus.yml`).
 
 SOK test set: about 50 pages from SOK's own books across eras, magazines, verse and Sanskrit, Tulu and Konkani, proofread by hand and kept out of training, to score our model and Tesseract on the pages SOK scans. How it works in [docs/TESTSET.md](docs/TESTSET.md), also at [testset.html](https://sanchaya.github.io/kannada-line-ocr/testset.html) (`testset.py`, workflow `testset.yml`); proofread them at [proofread.html?test=sok](https://sanchaya.github.io/kannada-line-ocr/proofread.html?test=sok).
 

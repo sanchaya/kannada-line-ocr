@@ -3,7 +3,7 @@ name: Kannada corpus from the full read
 # running totals and rewrites the search files. Runs every day while the full read goes on, and by hand.
 #   release corpus-K      (private repo sanchaya/kannada-ocr-results) corpus-NNNN.zip per batch: texts/ID.txt, lines/ID.tsv, stats.json, words.tsv.gz
 #   release corpus        state.pkl.gz (running totals), words.tsv, words-all.tsv.gz, books.json, stats.json
-#   branch corpus-data    the search files the site reads (rewritten each run, no history kept)
+#   branch corpus-data    words-all.tsv.gz for train.yml and sok-lines.yml (rewritten each run, no history kept)
 # Nothing is sent to the Archive.
 on:
   workflow_dispatch:
@@ -70,11 +70,12 @@ jobs:
           gh release view corpus >/dev/null 2>&1 || gh release create corpus --title "Kannada corpus: word lists and totals" --notes "$notes"
           gh release edit corpus --notes "$notes"
           gh release upload corpus work/state.pkl.gz work/state-batches.txt work/site/words.tsv work/site/words-all.tsv.gz work/site/books.json work/site/stats.json work/site/lex-corpus.txt --clobber
-      - name: Search files to the corpus-data branch
+      - name: Word list to the corpus-data branch
         run: |
-          cd work/site
-          printf 'Search files for the Kannada corpus page (docs/corpus.html), made by corpus.py site. Rewritten on every run.\nLicence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), Sanchaya. See docs/CORPUS.md on main.\n' > README.md
+          # search is off for now (Om, Dec 31): only the word list training reads goes here
+          mkdir -p work/data && cp work/site/words-all.tsv.gz work/data/ && cd work/data
+          printf 'words-all.tsv.gz for the training workflows, made by corpus.py site. Rewritten on every run.\nLicence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), Sanchaya. See docs/CORPUS.md on main.\n' > README.md
           git init -q -b corpus-data
           git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Corpus search files"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Corpus word list"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:corpus-data

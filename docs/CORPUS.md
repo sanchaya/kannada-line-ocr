@@ -1,6 +1,6 @@
 # The Kannada corpus
 
-A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html). Downloads are off for now, and the cleaned book text is kept private.
+A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. Search and downloads are off for now, and the cleaned book text is kept private.
 
 The full read covers 37,302 books and about 3.15 million pages in 1,420 batches. It runs on GitHub Actions and takes about two weeks, so the corpus grows every day until it is done.
 
@@ -9,7 +9,6 @@ The full read covers 37,302 books and about 3.15 million pages in 1,420 batches.
 - **Cleaned text**, one zip per batch of about 3,000 pages: `texts/ID.txt` holds each book's kept lines, and each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv` gives the page, line, confidence, flag and text of every kept line, with each book's counts and word counts beside them.
 - **Word lists**: `words.tsv`, words seen 5 or more times in 3 or more books, with their count and number of books (words people confirmed on the word check page are in it however rare, and words they found to be misreadings are left out); `lex-corpus.txt`, the same words in the spelling `lexicon.py` matches on (the spell check does not use it, see below); `words-all.tsv.gz`, every word seen twice or more, misreadings included.
 - **Book list**, `books.json`: every book's identifier, title, year, licence, pages, kept lines, words, share of known words and batch.
-- **Search files**: what the [search page](https://sanchaya.github.io/kannada-line-ocr/corpus.html) reads, one file per first letter and sign.
 
 None of these is offered for download for now.
 
@@ -28,7 +27,7 @@ None of these is offered for download for now.
 3. **Flag what may be wrong.** Kept lines read with under 80% confidence are marked `low` in `lines/ID.tsv`. They stay in the text, but are not counted in the word lists.
 4. **Leave out whole items.** Lists of people, such as voter rolls, are not put in the corpus, because they hold names, ages and addresses of private people. Items whose Archive rights say they are protected by copyright are left out too.
 5. **Count.** A word is a run of Kannada letters and signs with at least one letter; digits, Latin letters and punctuation split words. Counts come from the kept lines that are not flagged low. Each book also gets the share of its words found in the [Kittel and Alar word lists](https://github.com/sanchaya/kannada-line-ocr/blob/main/docs/words/README.md) (`known`): a rough guide to how well it read, and low for books in Sanskrit, Tulu or Konkani in Kannada script.
-6. **Fold in and publish.** Each new batch's counts are added to the running totals, and the word lists, book list and search files are written again.
+6. **Fold in and publish.** Each new batch's counts are added to the running totals, and the word lists and book list are written again.
 
 `python3 corpus.py test` checks the rules; `python3 corpus.py book ID.json` prints one book's cleaned text, to try them on a book.
 
@@ -46,7 +45,7 @@ From the first 35 batches (490 books, 93,042 pages), built on 28 December 2026:
 | Words found in the Kittel or Alar word lists | 93% |
 | One batch's zip | 3 to 10 MB |
 
-Many lines left out as noise are English: these batches hold government gazettes and reports in English, which the model reads as Kannada-looking noise. For the whole collection the corpus comes to roughly 400 million words and about 10 GB of zips. The search page shows the counts as they stand.
+Many lines left out as noise are English: these batches hold government gazettes and reports in English, which the model reads as Kannada-looking noise. For the whole collection the corpus comes to roughly 400 million words and about 10 GB of zips.
 
 ## The corpus words and the spell check
 
@@ -64,8 +63,8 @@ What does go in is what people check. Words confirmed on the word check page (`w
 ## Licences
 
 - **Book text.** Each book's text comes from its Internet Archive item and carries that item's terms; `books.json` lists the licence or rights of each one. Of the 37,361 items, 5,402 carry a Creative Commons licence or public domain mark (most CC BY-NC 4.0 or CC BY-NC-SA 4.0); the rest state none. Servants Of Knowledge put these books on the Archive as government publications or as works cleared for public release.
-- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `lex-corpus.txt`, `books.json`, the search files): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the same as the Kittel word list. Credit them as “Kannada corpus word counts, Sanchaya (github.com/sanchaya/kannada-line-ocr)”, and share what you make from them under the same licence.
-- **Code** (`corpus.py`, the workflow and the search page): as the rest of this repository.
+- **Word counts, word lists and the book list** (`words.tsv`, `words-all.tsv.gz`, `lex-corpus.txt`, `books.json`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the same as the Kittel word list. Credit them as “Kannada corpus word counts, Sanchaya (github.com/sanchaya/kannada-line-ocr)”, and share what you make from them under the same licence.
+- **Code** (`corpus.py`, the workflow): as the rest of this repository.
 
 ## Limits
 
@@ -76,4 +75,3 @@ What does go in is what people check. Words confirmed on the word check page (`w
 - **The rules leave some real lines out and keep some noise.** Very short lines of real words (two short words) can be taken as noise; noise with a long run of letters can stay.
 - **Counts are rounded down for very rare words.** Once the totals hold 8 million distinct words, words seen only once are let go to keep within a runner's memory.
 - **One reading per batch.** If a batch is read again with a newer model, the corpus keeps the first full reading until the totals are made again from scratch.
-- **Search finds whole words and their starts**, only among words seen 5+ times in 3+ books, and shows the 10 books that use a word most (3 for words seen fewer than 50 times). There is no full-text search inside the books.

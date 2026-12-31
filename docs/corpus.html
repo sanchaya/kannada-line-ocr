@@ -9,43 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261229f">
-<link rel="stylesheet" href="corpus.css?v=20261228a">
 <script src="nav.js?v=20261229f" defer></script>
 </head>
-<body class="how corpus" data-tabs>
+<body class="how">
 <header>
   <div>
     <h1>Kannada corpus <span>ಕನ್ನಡ ಪಠ್ಯ ಸಂಗ್ರಹ</span></h1>
-    <p>The text of Servants Of Knowledge's Kannada books on the Internet Archive, read again with our model, cleaned and counted.
-      It grows every day while the full read goes on. <a href="corpus-doc.html">How it is made, sizes, licences and limits</a>.</p>
+    <p>The corpus search is off for now. <a href="corpus-doc.html">About the corpus</a> says how it is made.</p>
   </div>
 </header>
-<main>
-  <section class="card" id="c-stats" role="status">Loading the corpus…</section>
-
-  <section class="card">
-    <h2>Find a word</h2>
-    <form id="w-form" class="c-row">
-      <input type="search" id="w-q" lang="kn" placeholder="ಕನ್ನಡ" aria-label="A Kannada word" autocomplete="off">
-      <button type="submit">Search</button>
-    </form>
-    <p class="sub">How often a word appears, in how many books, and the books that use it most. Words that start the same way are listed too.
-      Only words seen 5 or more times in 3 or more books are searchable.</p>
-    <div id="w-out"></div>
-  </section>
-
-  <section class="card">
-    <h2>Find a book</h2>
-    <form id="b-form" class="c-row">
-      <input type="search" id="b-q" placeholder="Title, Archive identifier or year" aria-label="Title, identifier or year" autocomplete="off">
-      <button type="submit">Search</button>
-    </form>
-    <p class="sub">Each book's cleaned text is in its batch's zip, as <code>texts/ID.txt</code>. “Known” is the share of its words found in the Kittel and Alar word lists: a rough guide to how well it read.</p>
-    <div id="b-out" class="scroll"></div>
-  </section>
-
-</main>
-<footer><p class="page-note"><a href="corpus-doc.html">About the corpus</a> · <a href="https://github.com/sanchaya/kannada-line-ocr/blob/main/corpus.py">corpus.py</a></p></footer>
-<script src="corpus.js?v=20261231a"></script>
 </body>
 </html>
