@@ -239,11 +239,13 @@ def check():
         if any(s in page for s in stems | ids):
             bad.append(f'{p}: lines from test page {page}')
         bad += [f'{p}: a line shares text with a checked test page: {l["text"][:40]}' for l in d.get('lines', []) if shares(norm(l.get('text', '')), test)]
-    for tsv in [os.path.join(HERE, d, 'lines.tsv') for d in ('real', 'data/real-scans')]:
+    for tsv in [os.path.join(HERE, d, 'lines.tsv') for d in ('real', 'data/real-scans', 'data/sok-lines')]:
         if not os.path.exists(tsv):
             continue
         for l in open(tsv, encoding='utf-8'):
-            t = l.rstrip('\n').split('\t', 1)[-1]
+            f, t = (l.rstrip('\n').split('\t', 1) + [''])[:2]
+            if any(f.startswith(i + '_') for i in ids):
+                bad.append(f'{tsv}: a line from test book {f}')
             if shares(norm(t), test):
                 bad.append(f'{tsv}: a line shares text with a checked test page: {t[:40]}')
     for b in ids & training_books():

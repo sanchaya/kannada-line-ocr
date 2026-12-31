@@ -17,5 +17,7 @@ CKPT=${CKPT:-ckpt/last.pt}
 # Real lines are mixed in: MILE-IISc scans (fetch_scans.sh, data/real-scans) and lines corrected on the test page (real/)
 [ -d data/scans ] || ./fetch_scans.sh || echo "could not fetch the scanned lines: training without them"
 REAL=$(for d in data/real-scans real; do [ -s $d/lines.tsv ] && echo $d; done | paste -sd, - || true)
-[ "$MIN" = 0 ] || .venv/bin/python train.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MIN" --ckpt "$CKPT" --batch "$BATCH" --workers "$WORKERS" ${SEED:+--seed "$SEED"} ${BRANCH:+--branch} ${REAL:+--real "$REAL"} ${ARCH:+--arch "$ARCH"}
+# SOK book lines (sok_lines.py; the train workflow fetches them) get their own smaller share
+SOK=$([ -s data/sok-lines/lines.tsv ] && echo data/sok-lines || true)
+[ "$MIN" = 0 ] || .venv/bin/python train.py --corpus data/corpus/texts --fonts "$FONTS" --minutes "$MIN" --ckpt "$CKPT" --batch "$BATCH" --workers "$WORKERS" ${SEED:+--seed "$SEED"} ${BRANCH:+--branch} ${REAL:+--real "$REAL"} ${SOK:+--sok "$SOK"} ${ARCH:+--arch "$ARCH"}
 FONTS="$FONTS" CKPT="$CKPT" ./score.sh

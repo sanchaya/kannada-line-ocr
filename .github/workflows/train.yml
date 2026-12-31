@@ -14,7 +14,10 @@ on:
         options: [lstm, transformer]
         default: lstm
       start:
-        description: Start from this checkpoint file in the repo (e.g. seeds/lstm-r4r5.pt) instead of the release's last one
+        description: Start from this checkpoint file in the repo (e.g. seeds/lstm-r4r5.pt), or release:NAME for that release's last.pt, instead of this run's release
+        default: ''
+      release:
+        description: Release to resume from and publish to (empty for model or model-transformer); a trial round can publish to its own
         default: ''
       fresh:
         description: Start a new model instead of resuming the last one
@@ -36,7 +39,7 @@ jobs:
       FRESH: ${{ inputs.fresh }}
       START: ${{ inputs.start }}
       ARCH: ${{ inputs.arch || 'lstm' }}
-      RELEASE: ${{ (inputs.arch == 'transformer') && 'model-transformer' || 'model' }}
+      RELEASE: ${{ inputs.release || ((inputs.arch == 'transformer') && 'model-transformer' || 'model') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,7 +56,10 @@ jobs:
         run: |
           mkdir -p ckpt
           if [ "$FRESH" != true ]; then gh release download "$RELEASE" --pattern last.pt --pattern history.csv --dir ckpt || echo "No earlier checkpoint: starting a new model."; fi
-          if [ -n "$START" ]; then cp "$START" ckpt/last.pt; echo "Starting from $START."; fi
+          if [[ "$START" == release:* ]]; then gh release download "${START#release:}" --pattern last.pt --dir start && mv start/last.pt ckpt/last.pt; echo "Starting from $START."
+          elif [ -n "$START" ]; then cp "$START" ckpt/last.pt; echo "Starting from $START."; fi
+          # SOK book lines (sok_lines.py), if the sok-lines workflow has made them
+          gh release download sok-lines --pattern sok-lines.zip --dir data 2>/dev/null && (cd data && unzip -q sok-lines.zip && rm sok-lines.zip && wc -l sok-lines/lines.tsv) || echo "No SOK lines: training without them."
           # keep where this run started, so it can be averaged with the result at the end
           [ -f ckpt/last.pt ] && cp ckpt/last.pt ckpt/start.pt || true
       - name: Merge in the Mac's checkpoint

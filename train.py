@@ -44,8 +44,9 @@ class CRNN(nn.Module):
 
 
 class Lines(IterableDataset):
-    def __init__(self, corpus_dir, font_dirs, seed, real=None, real_share=0.0):
+    def __init__(self, corpus_dir, font_dirs, seed, real=None, real_share=0.0, sok=None, sok_share=0.0):
         self.corpus_dir, self.font_dirs, self.seed, self.real, self.share = corpus_dir, font_dirs, seed, real, real_share
+        self.sok, self.sok_share = sok, sok_share
 
     def __iter__(self):
         wi = get_worker_info()
@@ -53,9 +54,12 @@ class Lines(IterableDataset):
         corpus = synth.Corpus(sorted(glob.glob(self.corpus_dir + '/*.txt')), set(synth.charset()))
         fonts = synth.Fonts(self.font_dirs)
         real = [x for d in self.real.split(',') for x in corrections.load(d)] if self.real else []
+        sok = corrections.load(self.sok) if self.sok else []
         while True:
-            if real and rng.random() < self.share:  # a real scanned line with checked text
-                img, t = rng.choice(real)
+            r = rng.random()
+            if (real and r < self.share) or (sok and self.share <= r < self.share + self.sok_share):
+                # a real scanned line with checked text, or a SOK book's line that passed the word lists (sok_lines.py)
+                img, t = rng.choice(real if real and r < self.share else sok)
                 yield synth.to_input(synth.degrade(img, rng) if rng.random() < 0.3 else img), t
                 continue
             x, t, _ = synth.sample(corpus, fonts, rng)
@@ -123,6 +127,8 @@ def main():
     ap.add_argument('--seed', type=int, help='seed for drawing lines (default: the step); give each machine its own')
     ap.add_argument('--real', help='folders of real lines with checked text (corrections.py), comma-separated; mixed in with the drawn lines')
     ap.add_argument('--real-share', type=float, default=0.2, help='share of each batch taken from --real')
+    ap.add_argument('--sok', help='folder of SOK book lines from sok_lines.py, kept to their own smaller share')
+    ap.add_argument('--sok-share', type=float, default=0.1, help='share of each batch taken from --sok')
     ap.add_argument('--arch', choices=['lstm', 'transformer'], default='lstm', help='for a new checkpoint; a resumed one keeps its own')
     ap.add_argument('--branch', action='store_true', help='keep the base of a checkpoint that is still being trained apart (Mac kit)')
     a = ap.parse_args()
@@ -156,7 +162,7 @@ def main():
                     'fonts': a.fonts, 'arch': arch, 'base': base, 'base_seen': base_seen}, a.ckpt + '.tmp')
         os.replace(a.ckpt + '.tmp', a.ckpt)  # never leave a half-written checkpoint
 
-    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1, real=a.real, real_share=a.real_share), batch_size=a.batch, collate_fn=collate,
+    dl = DataLoader(Lines(a.corpus, a.fonts.split(','), seed=a.seed if a.seed is not None else step + 1, real=a.real, real_share=a.real_share, sok=a.sok, sok_share=a.sok_share), batch_size=a.batch, collate_fn=collate,
                     num_workers=a.workers, persistent_workers=a.workers > 0)
     ctc = nn.CTCLoss(zero_infinity=True)
     t0 = last_save = time.time()
