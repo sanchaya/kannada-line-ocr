@@ -7,5 +7,8 @@ jobs:
     steps:
       - env: { GH_TOKEN: "${{ secrets.OCR_RESULTS_TOKEN }}" }
         run: |
-          gh api repos/sanchaya/kannada-ocr-results --jq '.private,.permissions'
-          gh api "repos/sanchaya/kannada-ocr-results/releases?per_page=100" --jq '.[]|[.tag_name,(.assets|length)]|@tsv'
+          R=sanchaya/kannada-ocr-results
+          gh api repos/$R --jq '.private'
+          gh api "repos/$R/releases?per_page=100" --jq '.[]|[.tag_name,(.assets|length)]|@tsv'
+          sha=$(gh api repos/$R/git/ref/heads/main --jq .object.sha)
+          gh api -X POST repos/$R/git/refs -f ref=refs/heads/key-test -f sha=$sha --jq .ref && gh api -X DELETE repos/$R/git/refs/heads/key-test && echo "write ok"
