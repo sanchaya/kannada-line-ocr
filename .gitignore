@@ -7,3 +7,4 @@ __pycache__/
 fonts/extra/
 mac/
 !docs/testset/sok/score.json
+!docs/textcheck/data/
