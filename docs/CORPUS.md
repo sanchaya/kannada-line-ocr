@@ -1,6 +1,6 @@
 # The Kannada corpus
 
-A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html) or download it.
+A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html) and download its word lists; the cleaned book text itself is kept private for now.
 
 The full read covers 37,302 books and about 3.15 million pages in 1,420 batches. It runs on GitHub Actions and takes about two weeks, so the corpus grows every day until it is done.
 
@@ -8,7 +8,7 @@ The full read covers 37,302 books and about 3.15 million pages in 1,420 batches.
 
 | What | Where | What is in it |
 |---|---|---|
-| Cleaned text, one zip per batch of about 3,000 pages | releases `corpus-0`, `corpus-1`, `corpus-2`, file `corpus-NNNN.zip` | `texts/ID.txt`: each book's kept lines; each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv`: page, line, confidence, flag and text of every kept line. `stats.json`: each book's counts. `words.tsv.gz`: word, book, count |
+| Cleaned text, one zip per batch of about 3,000 pages | releases `corpus-0`, `corpus-1`, `corpus-2`, file `corpus-NNNN.zip`, in the private repo `sanchaya/kannada-ocr-results`: the book text is not public for now | `texts/ID.txt`: each book's kept lines; each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv`: page, line, confidence, flag and text of every kept line. `stats.json`: each book's counts. `words.tsv.gz`: word, book, count |
 | Word list | release `corpus`, `words.tsv` | words seen 5 or more times in 3 or more books, with their count and number of books, most used first. Words people confirmed on the word check page are in it however rare, and words they found to be misreadings are left out |
 | Word list in spelling-check form | release `corpus`, `lex-corpus.txt` | the same words, one per line, in the spelling `lexicon.py` matches on. The spell check does not use it (see below) |
 | Long word list | release `corpus`, `words-all.tsv.gz` | every word seen twice or more, misreadings included |
