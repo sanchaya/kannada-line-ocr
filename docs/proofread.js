@@ -16,7 +16,14 @@ let tests = null, test = null;  // manifest rows; the row being checked
 const textOf = l => l.fixed ?? l.text;
 const lists = () => typeof words !== 'undefined' && words;
 const unknown = t => lists() ? (t || '').split(WORDS).filter((p, i) => i % 2 && !known(p)) : [];
-const why = l => [l.conf < LOW && `confidence ${Math.round(l.conf)}%`, (n => n && `${n} word${n > 1 ? 's' : ''} not in the lists`)(unknown(textOf(l)).length)].filter(Boolean);
+// the text checker (textcheck/kntc.js): likeliest fixes first, and real words that another word fits much better
+const SURE = 0.8;  // below this its own flags were wrong about as often as right on held-out pages
+let tc = null; const tcSeen = new Map();
+if (window.KNTC) KNTC.load('textcheck/data/').then(c => { tc = c; if (page) render(); }).catch(() => {});
+const checked = t => { if (!tc || !t) return []; if (!tcSeen.has(t)) tcSeen.set(t, tc.check(t)); return tcSeen.get(t); };
+const sure = t => checked(t).filter(x => x.confidence >= SURE && x.suggestions.length && !unknown(t).includes(t.slice(x.start, x.end)));
+const why = l => [l.conf < LOW && `confidence ${Math.round(l.conf)}%`, (n => n && `${n} word${n > 1 ? 's' : ''} not in the lists`)(unknown(textOf(l)).length),
+  (n => n && `${n} word${n > 1 ? 's' : ''} may be misread`)(sure(textOf(l)).length)].filter(Boolean);
 const flagged = l => why(l).length > 0;
 const show = (el, t) => { if (t) markWords(el, t); else el.textContent = ''; };  // an empty line stays empty to type in
 
@@ -195,10 +202,13 @@ function fixes(i) {
   const l = page.lines[i], fx = P('pr-list').children[i]?.querySelector('.fx');
   if (!fx) return;
   const tessWords = (l.tess || '').split(WORDS).filter((p, k) => k % 2 && known(p));
-  for (const w of [...new Set(unknown(textOf(l)))]) {
-    const near = suggest(w).concat(tessWords.filter(t => t !== w && lev(t, w) <= 2));
+  const t0 = textOf(l), tcs = new Map(checked(t0).map(x => [t0.slice(x.start, x.end), x.suggestions]));
+  const todo = [...new Set(unknown(t0))].map(w => [w, null]).concat(sure(t0).map(x => [t0.slice(x.start, x.end), x.kind]));
+  for (const [w, k] of todo) {
+    const near = (tcs.get(w) || []).concat(k ? [] : suggest(w), tessWords.filter(t => t !== w && lev(t, w) <= 2));
     if (!near.length) continue;
     const g = make('span', 'grp'); g.append(make('span', 'unk', w), ' → ');
+    if (k) g.title = k === 'context' ? 'In the lists, but a word one letter away fits this sentence much better' : 'Likely misread';
     for (const s of [...new Set(near)].slice(0, 5)) {
       const b = make('button', 'chip', s); b.type = 'button'; b.lang = 'kn'; b.title = `Put ${s} in place of ${w}`;
       b.addEventListener('mousedown', e => e.preventDefault());  // keep the caret in the line
