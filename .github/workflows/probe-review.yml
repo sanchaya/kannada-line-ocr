@@ -5,26 +5,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          cat > p.py <<'PY'
-          import json, urllib.request, urllib.parse, gzip
-          O = {'Origin': 'https://review.sanchaya.net', 'User-Agent': 'kannada-line-ocr review probe'}
-          def get(u, h={}):
-              r = urllib.request.urlopen(urllib.request.Request(u, headers={**O, **h}))
-              return r, r.read()
-          for ident in ['kpl.janashakthiissue-482020', '1909kannadaeleme0000kran']:
-              r, b = get(f'https://archive.org/metadata/{ident}')
-              print('metadata ACAO', r.headers.get('Access-Control-Allow-Origin'))
-              m = json.loads(b); files = [f['name'] for f in m['files']]
-              st = next(f for f in files if f.endswith('_hocr_searchtext.txt.gz')); pi = next(f for f in files if f.endswith('_hocr_pageindex.json.gz'))
-              q = lambda s: urllib.parse.quote(s, safe='/')
-              r, sb = get(f'https://archive.org/download/{ident}/{q(st)}'); print(r.url[:60], r.headers.get('Content-Type'), r.headers.get('Content-Encoding'), r.headers.get('Access-Control-Allow-Origin'), sb[:2])
-              r, pb = get(f'https://archive.org/download/{ident}/{q(pi)}'); print(r.headers.get('Content-Type'), r.headers.get('Content-Encoding'), pb[:2])
-              t = gzip.decompress(sb).decode(); idx = json.loads(gzip.decompress(pb))
-              print(len(t), len(idx), idx[:3], repr(t[idx[1][0]:idx[1][0]+80]), repr(t[idx[1][1]-40:idx[1][1]+5]))
-              print('scandata pages', m.get('metadata', {}).get('imagecount'))
-              for u in [f'https://archive.org/download/{ident}/page/leaf5_w600.jpg', f'https://archive.org/download/{ident}/page/n5_w600.jpg']:
-                  try: r, b = get(u); print(u[-20:], r.headers.get('Content-Type'), len(b))
-                  except Exception as e: print(u[-20:], e)
-          PY
-          python3 p.py
+      - env: { GH_TOKEN: "${{ secrets.OCR_RESULTS_TOKEN }}" }
+        run: |
+          gh api repos/sanchaya/kannada-ocr-results --jq '.private,.permissions'
+          gh api "repos/sanchaya/kannada-ocr-results/releases?per_page=100" --jq '.[]|[.tag_name,(.assets|length)]|@tsv'
