@@ -1,20 +1,17 @@
 # The Kannada corpus
 
-A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html) and download its word lists; the cleaned book text itself is kept private for now.
+A Kannada text collection made from Servants Of Knowledge's Kannada books on the Internet Archive, read again page by page with this project's model (the [full read](../ia_full.py)). Every book's text is cleaned, kept with its Archive identifier and page numbers, and counted into word lists. You can [search it here](https://sanchaya.github.io/kannada-line-ocr/corpus.html) Downloads are off for now, and the cleaned book text is kept private.
 
 The full read covers 37,302 books and about 3.15 million pages in 1,420 batches. It runs on GitHub Actions and takes about two weeks, so the corpus grows every day until it is done.
 
-## What you get
+## What it holds
 
-| What | Where | What is in it |
-|---|---|---|
-| Cleaned text, one zip per batch of about 3,000 pages | releases `corpus-0`, `corpus-1`, `corpus-2`, file `corpus-NNNN.zip`, in the private repo `sanchaya/kannada-ocr-results`: the book text is not public for now | `texts/ID.txt`: each book's kept lines; each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv`: page, line, confidence, flag and text of every kept line. `stats.json`: each book's counts. `words.tsv.gz`: word, book, count |
-| Word list | release `corpus`, `words.tsv` | words seen 5 or more times in 3 or more books, with their count and number of books, most used first. Words people confirmed on the word check page are in it however rare, and words they found to be misreadings are left out |
-| Word list in spelling-check form | release `corpus`, `lex-corpus.txt` | the same words, one per line, in the spelling `lexicon.py` matches on. The spell check does not use it (see below) |
-| Long word list | release `corpus`, `words-all.tsv.gz` | every word seen twice or more, misreadings included |
-| Book list | release `corpus`, `books.json` | every book: identifier, title, year, licence, pages, kept lines, words, share of known words, batch |
-| Running totals | release `corpus`, `state.pkl.gz` | what `corpus.py merge` adds each new batch to |
-| Search files | branch `corpus-data` | what the [search page](https://sanchaya.github.io/kannada-line-ocr/corpus.html) reads: `stats.json`, `books.json` and `w/*.json`, one file per first letter and sign |
+- **Cleaned text**, one zip per batch of about 3,000 pages: `texts/ID.txt` holds each book's kept lines, and each page opens with a line `## page N`, where N is the Archive's page (leaf) counted from 1. `lines/ID.tsv` gives the page, line, confidence, flag and text of every kept line, with each book's counts and word counts beside them.
+- **Word lists**: `words.tsv`, words seen 5 or more times in 3 or more books, with their count and number of books (words people confirmed on the word check page are in it however rare, and words they found to be misreadings are left out); `lex-corpus.txt`, the same words in the spelling `lexicon.py` matches on (the spell check does not use it, see below); `words-all.tsv.gz`, every word seen twice or more, misreadings included.
+- **Book list**, `books.json`: every book's identifier, title, year, licence, pages, kept lines, words, share of known words and batch.
+- **Search files**: what the [search page](https://sanchaya.github.io/kannada-line-ocr/corpus.html) reads, one file per first letter and sign.
+
+None of these is offered for download for now.
 
 `ID` is the Archive identifier, so `https://archive.org/details/ID` is the book's page, and `## page N` is the same page as the Archive's page N.
 
@@ -79,4 +76,4 @@ What does go in is what people check. Words confirmed on the word check page (`w
 - **The rules leave some real lines out and keep some noise.** Very short lines of real words (two short words) can be taken as noise; noise with a long run of letters can stay.
 - **Counts are rounded down for very rare words.** Once the totals hold 8 million distinct words, words seen only once are let go to keep within a runner's memory.
 - **One reading per batch.** If a batch is read again with a newer model, the corpus keeps the first full reading until the totals are made again from scratch.
-- **Search finds whole words and their starts**, only among words seen 5+ times in 3+ books, and shows the 10 books that use a word most (3 for words seen fewer than 50 times). Full-text search inside every book needs the downloads.
+- **Search finds whole words and their starts**, only among words seen 5+ times in 3+ books, and shows the 10 books that use a word most (3 for words seen fewer than 50 times). There is no full-text search inside the books.

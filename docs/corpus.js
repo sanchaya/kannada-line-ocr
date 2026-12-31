@@ -2,7 +2,6 @@
 (() => {
   const DATA = new URLSearchParams(location.search).get('data') ||
     'https://raw.githubusercontent.com/sanchaya/kannada-line-ocr/corpus-data/';
-  const DL = 'https://github.com/sanchaya/kannada-line-ocr/releases/download/';
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = n => Number(n).toLocaleString('en-IN');
@@ -19,11 +18,8 @@
     return [...k].map(c => c.codePointAt(0).toString(16).padStart(4, '0')).join('-');
   }
 
-  function bookLinks(id, batch) {
-    const ia = `<a href="https://archive.org/details/${encodeURIComponent(id)}">Archive</a>`;
-    if (batch < 0) return ia;
-    const b = String(batch).padStart(4, '0');
-    return `${ia} · <a href="${DL}corpus-${Math.floor(batch / 500)}/corpus-${b}.zip" title="texts/${esc(id)}.txt inside">Text (batch ${batch})</a>`;
+  function bookLinks(id) {
+    return `<a href="https://archive.org/details/${encodeURIComponent(id)}">Archive</a>`;
   }
   const row = i => { const r = books.rows[i]; return Object.fromEntries(books.fields.map((f, k) => [f, r[k]])); };
 
