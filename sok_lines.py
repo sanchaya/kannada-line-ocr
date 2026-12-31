@@ -14,29 +14,41 @@ U, M = '\u0cc1', '\u0c82'
 KN = re.compile('[\u0C80-\u0CFF\u200C\u200D]+')
 # modern verb endings: a book with them is not Old Kannada, whose words can end in ಂ where modern ones end in ು
 MODERN = re.compile('(ತ್ತದೆ|ತ್ತಾರೆ|ತ್ತಾನೆ|ತ್ತಾಳೆ|ತ್ತೇನೆ|ದ್ದಾರೆ|ದ್ದಾನೆ|ಲಾಗಿದೆ|ಇದೆ|ಆಗಿದೆ)$')
-CLEAN_CONF, SWAP_CONF, MIN_COUNT, RATIO = 0.97, 0.8, 20, 20
+CLEAN_CONF, SWAP_CONF, MIN_COUNT, RATIO = 0.97, 0.8, 20, 5
 
 
 class Words:
     def __init__(self, counts_gz):
         import lexicon
-        self.norm, self.lists, self.c = lexicon.norm, lexicon.load() or set(), {}
+        self.norm, self.lists, self.c, self.nb, self.alpha = lexicon.norm, lexicon.load() or set(), {}, {}, None
         for l in gzip.open(counts_gz, 'rt', encoding='utf-8'):
             w, c, _ = l.rstrip('\n').split('\t')
             if w != 'word':
                 self.c[w] = int(c)
 
     def swapped(self, w):
-        """w with one ಂ read as ು where that form is RATIO times commoner in the corpus, else None"""
-        for i, ch in enumerate(w):
-            if ch == M and i > 0:
-                v = w[:i] + U + w[i + 1:]
-                if self.c.get(v, 0) >= RATIO * max(1, self.c.get(w, 0)) and self.known(v):
-                    return v
-        return None
+        """w with some of its ಂ read as ು, where that form is RATIO times commoner in the corpus, else None.
+        The misreads recur across books, so a misread like ಹಂಡಂಗಿ is in the counts too, only rarer."""
+        at = [i for i, ch in enumerate(w) if ch == M and i > 0][:4]
+        best = None
+        for mask in range(1, 1 << len(at)):
+            v = ''.join(U if i in {at[b] for b in range(len(at)) if mask >> b & 1} else ch for i, ch in enumerate(w))
+            if self.c.get(v, 0) > self.c.get(best, 0):
+                best = v
+        return best if best and self.c[best] >= RATIO * max(1, self.c.get(w, 0)) and self.known(best) else None
 
     def known(self, w):
-        return self.norm(w) in self.lists or self.c.get(w, 0) >= MIN_COUNT
+        """In the word lists or common in the corpus, and no one-letter change of it far commoner: the corpus counts
+        come from our own reads, so a recurring misread (ತವ್ಮ for ತಮ್ಮ) is common too, but its right form far more."""
+        listed, c = self.norm(w) in self.lists, self.c.get(w, 0)
+        if not (listed or c >= MIN_COUNT):
+            return False
+        if w not in self.nb:
+            alpha = self.alpha or sorted({ch for v in self.c for ch in v if '\u0C80' <= ch <= '\u0CFF'})
+            self.alpha = alpha
+            self.nb[w] = max([self.c.get(v, 0) for i in range(len(w) + 1) for ch in alpha + ['']
+                              for v in (w[:i] + ch + w[i:], w[:i] + ch + w[i + 1:]) if v != w] or [0])
+        return self.nb[w] < (50 if listed else 20) * max(1, c)
 
     def label(self, text, conf, swap):
         """(kind, text to train on) or None"""
@@ -156,10 +168,28 @@ def read(picks_json, counts, ckpt, out, stop_after=4.5 * 3600):
     print(json.dumps(log, ensure_ascii=False)[:2000])
 
 
+def relabel(folder, counts):
+    """Check a sok-lines folder's labels again with the current rules: drop lines that fail, fix swap lines further."""
+    W, rows, kinds = Words(counts), {}, collections.Counter()
+    for l in open(os.path.join(folder, 'lines.tsv'), encoding='utf-8'):
+        name, text = l.rstrip('\n').split('\t', 1)
+        r = W.label(text, 1.0, '_swap' in name)
+        if r and name not in rows:
+            rows[name] = r[1]; kinds['swap' if '_swap' in name else 'clean'] += 1
+    with open(os.path.join(folder, 'lines.tsv'), 'w', encoding='utf-8') as f:
+        f.writelines(f'{k}\t{v}\n' for k, v in rows.items())
+    for n in os.listdir(folder):
+        if n.endswith('.png') and n not in rows:
+            os.remove(os.path.join(folder, n))
+    print(dict(kinds))
+
+
 def selftest():
     W = Words.__new__(Words)
-    W.norm, W.lists = (lambda w: w), {'ಮಾತು', 'ಎಂದು', 'ಹೇಳಿದನು'}
-    W.c = {'ಮಾತು': 5000, 'ಎಂದು': 9000, 'ಎಂದಂ': 10, 'ಹೇಳಿದನು': 900}
+    W.norm, W.lists, W.nb, W.alpha = (lambda w: w), {'ಮಾತು', 'ಎಂದು', 'ಹೇಳಿದನು'}, {}, None
+    W.c = {'ಮಾತು': 5000, 'ಎಂದು': 9000, 'ಎಂದಂ': 10, 'ಹೇಳಿದನು': 900, 'ಹಂಡಂಗಿ': 102, 'ಹಂಡುಗಿ': 300, 'ಹುಡುಗಿ': 11349}
+    assert W.swapped('ಹಂಡಂಗಿ') == 'ಹುಡುಗಿ' and W.swapped('ಮಾತು') is None
+    W.c.update({'ತಮ್ಮ': 367649, 'ತವ್ಮ': 1556}); assert W.known('ತಮ್ಮ') and not W.known('ತವ್ಮ')
     assert W.label('ಮಾತು ಎಂದಂ ಹೇಳಿದನು', 0.9, True) == ('swap', 'ಮಾತು ಎಂದು ಹೇಳಿದನು')
     assert W.label('ಮಾತು ಎಂದಂ ಹೇಳಿದನು', 0.99, False) is None
     assert W.label('ಮಾತು ಎಂದು ಹೇಳಿದನು', 0.99, False) == ('clean', 'ಮಾತು ಎಂದು ಹೇಳಿದನು')
@@ -173,11 +203,14 @@ if __name__ == '__main__':
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('pick'); p.add_argument('zips'); p.add_argument('counts'); p.add_argument('out')
     r = sub.add_parser('read'); r.add_argument('picks'); r.add_argument('counts'); r.add_argument('ckpt'); r.add_argument('out')
+    s = sub.add_parser('relabel'); s.add_argument('folder'); s.add_argument('counts')
     sub.add_parser('selftest')
     a = ap.parse_args()
     if a.cmd == 'pick':
         pick(a.zips, a.counts, a.out)
     elif a.cmd == 'read':
         read(a.picks, a.counts, a.ckpt, a.out)
+    elif a.cmd == 'relabel':
+        relabel(a.folder, a.counts)
     else:
         selftest()
