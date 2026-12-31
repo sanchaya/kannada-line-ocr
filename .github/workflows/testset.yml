@@ -42,9 +42,11 @@ jobs:
           get() { id=$(gh api "repos/$REPO/releases/tags/$1" -q ".assets[]|select(.name==\"$2\")|.id"); gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$id" > "$3"; }
           mkdir -p in r
           get ia-full books.csv in/books.csv
-          for tag in $(gh api "repos/$REPO/releases?per_page=100" -q '.[].tag_name' | grep '^ia-full-results-'); do
-            for a in $(gh api "repos/$REPO/releases/tags/$tag" -q '.assets[]|select(.name|endswith(".zip"))|"\(.id),\(.name)"'); do
-              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/${a%%,*}" > in/b.zip
+          # the batch zips live in the private repo
+          R=sanchaya/kannada-ocr-results; export RT='${{ secrets.OCR_RESULTS_TOKEN }}'
+          for tag in $(GH_TOKEN=$RT gh api "repos/$R/releases?per_page=100" -q '.[].tag_name' | grep '^ia-full-results-'); do
+            for a in $(GH_TOKEN=$RT gh api "repos/$R/releases/tags/$tag" -q '.assets[]|select(.name|endswith(".zip"))|"\(.id),\(.name)"'); do
+              GH_TOKEN=$RT gh api -H "Accept: application/octet-stream" "repos/$R/releases/assets/${a%%,*}" > in/b.zip
               unzip -q -o in/b.zip '*.json' -d "r/${a#*,}" || true
               rm in/b.zip
             done

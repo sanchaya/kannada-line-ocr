@@ -14,6 +14,9 @@ concurrency:
   cancel-in-progress: false
 env:
   GH_TOKEN: ${{ github.token }}
+  # the batch zips live in the private repo sanchaya/kannada-ocr-results
+  RESULTS: sanchaya/kannada-ocr-results
+  RESULTS_TOKEN: ${{ secrets.OCR_RESULTS_TOKEN }}
 jobs:
   suggest:
     runs-on: ubuntu-latest
@@ -34,10 +37,10 @@ jobs:
           gh release download catalogue --pattern found.jsonl.gz --dir catalogue 2>/dev/null && gunzip catalogue/found.jsonl.gz || : > catalogue/found.jsonl
           # books read by an older version of the reader are read again
           python3 -c "import json, catalogue as c; rows = [json.loads(l) for l in open('catalogue/found.jsonl')]; rows = [r for r in rows if r.get('v') == c.READ_V]; open('catalogue/found.jsonl', 'w').writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in rows); print('\n'.join(sorted({r['zip'] for r in rows})))" > done.txt
-          for tag in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .tag_name' | sort); do
-            for z in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -E '^batch-[0-9]+(-part)?\.zip$' | sort); do
+          for tag in $(GH_TOKEN=$RESULTS_TOKEN gh api --paginate "repos/$RESULTS/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .tag_name' | sort); do
+            for z in $(GH_TOKEN=$RESULTS_TOKEN gh release view "$tag" -R "$RESULTS" --json assets --jq '.assets[].name' | grep -E '^batch-[0-9]+(-part)?\.zip$' | sort); do
               grep -qx "$tag/$z" done.txt && continue
-              gh release download "$tag" --pattern "$z" --dir zips --clobber
+              GH_TOKEN=$RESULTS_TOKEN gh release download "$tag" -R "$RESULTS" --pattern "$z" --dir zips --clobber
               python3 catalogue.py read "zips/$z" --name "$tag/$z" >> catalogue/found.jsonl
               rm -f "zips/$z"
             done

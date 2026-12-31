@@ -1,5 +1,5 @@
 # Re-reads sample pages of Servants Of Knowledge's Kannada books on the Internet Archive with our model and with
-# Tesseract, beside the Archive's own OCR, and keeps the results in the release "ia-reread". Nothing is sent to the Archive.
+# Tesseract, beside the Archive's own OCR, and keeps the results in the release "ia-reread" of the private repo sanchaya/kannada-ocr-results. Nothing is sent to the Archive.
 # Only books with an open licence or from 1925 or before are picked, since their page pictures and text are kept in public.
 name: Re-read Internet Archive books
 on:
@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 340
     env:
       GH_TOKEN: ${{ github.token }}
+      RESULTS: sanchaya/kannada-ocr-results
+      RESULTS_TOKEN: ${{ secrets.OCR_RESULTS_TOKEN }}
       RELEASE: ia-reread
       IDS: ${{ inputs.ids }}
       BOOKS: ${{ inputs.books }}
@@ -60,5 +62,6 @@ jobs:
           cd out/ia
           [ -f summary.json ] && python3 -c "import json; [print(json.dumps(b, ensure_ascii=False)) for b in json.load(open('summary.json'))['books']]" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
           zip -q -r "run-$GITHUB_RUN_ID.zip" . -x '*.zip'
+          export GH_TOKEN=$RESULTS_TOKEN GH_REPO=$RESULTS
           gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --title "Internet Archive re-reads" --notes "Sample pages of Servants Of Knowledge's Kannada books on the Internet Archive, read by our model and Tesseract beside the Archive's own OCR. One zip per run: books.csv lists every Kannada book in the collection; ID.json holds each book's readings; ID_LEAF.jpg the pages read. Only books with an open licence or from 1925 or before."
           gh release upload "$RELEASE" "run-$GITHUB_RUN_ID.zip" books.csv --clobber

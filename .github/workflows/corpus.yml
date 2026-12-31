@@ -1,7 +1,7 @@
 name: Kannada corpus from the full read
 # Cleans each batch of the full read (releases ia-full-results-K) into corpus text, folds its word counts into the
 # running totals and rewrites the search files. Runs every day while the full read goes on, and by hand.
-#   release corpus-K      corpus-NNNN.zip per batch: texts/ID.txt, lines/ID.tsv, stats.json, words.tsv.gz
+#   release corpus-K      (private repo sanchaya/kannada-ocr-results) corpus-NNNN.zip per batch: texts/ID.txt, lines/ID.tsv, stats.json, words.tsv.gz
 #   release corpus        state.pkl.gz (running totals), words.tsv, words-all.tsv.gz, books.json, stats.json
 #   branch corpus-data    the search files the site reads (rewritten each run, no history kept)
 # Nothing is sent to the Archive.
@@ -20,6 +20,9 @@ concurrency:
   cancel-in-progress: false
 env:
   GH_TOKEN: ${{ github.token }}
+  # the batch zips and the cleaned book text live in the private repo; the word lists and totals stay public here
+  RESULTS: sanchaya/kannada-ocr-results
+  RESULTS_TOKEN: ${{ secrets.OCR_RESULTS_TOKEN }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,15 +42,16 @@ jobs:
         env:
           MAX: ${{ inputs.max || '300' }}
         run: |
-          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | select(.name | test("^batch-[0-9]+\\.zip$")) | [.name, .id] | @tsv'
+          export GH_TOKEN=$RESULTS_TOKEN GH_REPO=$RESULTS
+          for id in $(gh api --paginate "repos/$RESULTS/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
+            gh api --paginate "repos/$RESULTS/releases/$id/assets?per_page=100" --jq '.[] | select(.name | test("^batch-[0-9]+\\.zip$")) | [.name, .id] | @tsv'
           done | sort > work/ready.tsv
           # batches whose read is finished (no -part) and that the totals don't have yet
           grep -v -F -f <(sed 's/$/.zip/' work/state-batches.txt) work/ready.tsv | head -n "$MAX" > work/todo.tsv || true
           echo "$(wc -l < work/ready.tsv) batches read so far; $(wc -l < work/state-batches.txt) already in the corpus; cleaning $(wc -l < work/todo.tsv) now." | tee -a "$GITHUB_STEP_SUMMARY"
           while IFS=$'\t' read -r name id; do
             b=${name%.zip}; n=$((10#${b#batch-}))
-            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > "work/z/$name"
+            gh api "repos/$RESULTS/releases/assets/$id" -H 'Accept: application/octet-stream' > "work/z/$name"
             python3 corpus.py batch "work/z/$name" work/books.csv "work/b/$b"
             c=$(printf 'corpus-%04d.zip' "$n"); (cd "work/b/$b" && zip -qr "../../c/$c" .)
             tag="corpus-$((n / 500))"

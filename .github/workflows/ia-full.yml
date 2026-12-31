@@ -1,7 +1,7 @@
 name: Read all SOK Kannada books
 # Reads every page of Servants Of Knowledge's Kannada books on the Internet Archive with our model, ~3,000 pages a job.
 # The first run lists the books, splits them into batches and pins the model (release ia-full: plan.json, model.pt).
-# Each batch's text goes to release ia-full-results-K as batch-NNNN.zip; a run skips batches already there and starts
+# Each batch's text goes to release ia-full-results-K of the private repo sanchaya/kannada-ocr-results as batch-NNNN.zip; a run skips batches already there and starts
 # the next run itself, so the whole job resumes after any stop. Nothing is sent to the Archive.
 on:
   workflow_dispatch:
@@ -33,6 +33,8 @@ concurrency:
   cancel-in-progress: false
 env:
   GH_TOKEN: ${{ github.token }}
+  RESULTS: sanchaya/kannada-ocr-results
+  RESULTS_TOKEN: ${{ secrets.OCR_RESULTS_TOKEN }}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -62,15 +64,26 @@ jobs:
           COUNT: ${{ inputs.count }}
           SWEEP: ${{ inputs.sweep }}
         run: |
+          # results live in the private repo; the old public copies count too until they are deleted
           : > done.txt
-          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | "\(.name) \(.updated_at)"' >> done.txt
+          for repo in "$GITHUB_REPOSITORY" "$RESULTS"; do
+            tok=$GH_TOKEN; [ "$repo" = "$RESULTS" ] && tok=$RESULTS_TOKEN
+            for id in $(GH_TOKEN=$tok gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("ia-full-results-")) | .id'); do
+              GH_TOKEN=$tok gh api --paginate "repos/$repo/releases/$id/assets?per_page=100" --jq ".[] | \"$repo \\(.name) \\(.updated_at) \\(.size)\"" >> done.txt
+            done
           done
+          GH_TOKEN=$RESULTS_TOKEN gh api "repos/$RESULTS/contents/copied.tsv" -H 'Accept: application/vnd.github.raw' > copied.tsv || : > copied.tsv
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           n = len(json.load(open('plan/plan.json'))['batches'])
           redo = json.load(open('ia_full_redo.json'))
-          when = dict(l.split() for l in open('done.txt') if l.strip())
+          # a zip copied from the public repo keeps the public upload time (copied.tsv), not the copy's own
+          src = {r[1]: (r[2], r[3]) for r in (l.rstrip('\n').split('\t') for l in open('copied.tsv')) if len(r) >= 4}
+          when = {}
+          for repo, name, t, size in (l.split() for l in open('done.txt') if l.strip()):
+              if repo == os.environ['RESULTS'] and src.get(name, ('',))[0] == size:
+                  t = src[name][1]  # shortcut: a re-read zip of exactly the old size would be taken for the copy; very unlikely
+              when[name] = max(t, when.get(name, t))
           def done(b):  # its zip is there, and newer than the swap if it was read with the old model
               t = when.get(f'batch-{b:04d}.zip')
               return t is not None and (b not in redo['batches'] or t > redo['after'])
@@ -122,6 +135,7 @@ jobs:
           name=$(printf 'batch-%04d' "$B"); [ $code = 0 ] || name="$name-part"
           (cd out/full && zip -qr "../../$name.zip" .)
           tag="ia-full-results-$((B / 500))"
+          export GH_TOKEN=$RESULTS_TOKEN GH_REPO=$RESULTS
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "All SOK Kannada books: text, batches $((B / 500 * 500))-$((B / 500 * 500 + 499))" --notes "Our model's text for every page; one zip per batch of plan.json in release ia-full. Each book: ID.txt (pages split by a form feed) and ID.json (line boxes, text, confidence); spot.csv and spot-pages.jsonl tag each page's script and language (leads, not facts)." || true
           gh release upload "$tag" "$name.zip" --clobber
   next:
